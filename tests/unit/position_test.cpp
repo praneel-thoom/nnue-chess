@@ -1,9 +1,14 @@
-// FEN validation, UCI move text and pre-move facts of Position.
+// FEN validation, UCI move text, pre-move facts, tactical moves and draw queries of Position.
 #include "board/position.hpp"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstdint>
 #include <string>
+#include <vector>
+
+#include "support/random_games.hpp"
 
 namespace engine {
 namespace {
@@ -320,6 +325,157 @@ TEST(PositionMoveFacts, FixedCases) {
     EXPECT_EQ(describe(pos->move_facts(*move)), c.expected);
     EXPECT_EQ(pos->fen(), c.fen);
   }
+}
+
+// Captures and queen promotions.
+
+std::vector<std::string> sorted_uci(const MoveList& moves) {
+  std::vector<std::string> result;
+  for (const Move move : moves) result.push_back(Position::to_uci(move));
+  std::sort(result.begin(), result.end());
+  return result;
+}
+
+// Compared sorted, because the order may differ. Sorting keeps a move generated twice visible.
+void expect_tactical_moves_match(const Position& pos) {
+  MoveList all;
+  MoveList expected;
+  pos.legal_moves(all);
+  for (const Move move : all) {
+    const MoveFacts facts = pos.move_facts(move);
+    const bool promotes = facts.promotion != Piece::NONE;
+    if (promotes ? facts.promotion.type() == PieceType::QUEEN : facts.captured != Piece::NONE) {
+      expected.add(move);
+    }
+  }
+  MoveList tactical;
+  pos.legal_tactical_moves(tactical);
+  EXPECT_EQ(sorted_uci(tactical), sorted_uci(expected)) << pos.fen();
+}
+
+TEST(PositionTacticalMoves, FixedPositions) {
+  struct Case {
+    const char* why;
+    const char* fen;
+    std::vector<std::string> moves;  // sorted
+  };
+  const std::vector<Case> cases = {
+      {"en passant", "4k3/8/8/3Pp3/8/8/8/4K3 w - e6 0 1", {"d5e6"}},
+      {"castling is no capture", "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", {"a1a8", "h1h8"}},
+      {"both promotions, white", "3r3k/4P3/8/8/8/8/8/4K3 w - - 0 1", {"e7d8q", "e7e8q"}},
+      {"both promotions, black", "4k3/8/8/8/8/8/4p3/3R3K b - - 0 1", {"e2d1q", "e2e1q"}},
+      {"a quiet pawn move beside a promotion", "7k/P7/8/8/8/8/6P1/4K3 w - - 0 1", {"a7a8q"}},
+      {"blocked pawn cannot promote", "n6k/P7/8/8/8/8/8/4K3 w - - 0 1", {}},
+      {"pawn on its second rank", "4k3/p7/8/8/8/8/8/4K3 b - - 0 1", {}},
+      {"pinned knight cannot capture", "4k3/8/8/3p4/1b6/2N5/8/4K3 w - - 0 1", {}},
+      {"pinned rook captures along the pin", "4k3/4r3/8/8/8/8/2p1R3/4K3 w - - 0 1", {"e2e7"}},
+      {"pinned pawn cannot promote", "8/K2P3r/8/8/8/8/8/7k w - - 0 1", {}},
+      {"one capture removes the checker", "4k3/8/8/8/8/3p4/R3r3/4K2R w - - 0 1", {"a2e2"}},
+  };
+  for (const Case& c : cases) {
+    SCOPED_TRACE(c.why);
+    const auto pos = Position::from_fen(c.fen);
+    ASSERT_TRUE(pos.has_value());
+    MoveList tactical;
+    pos->legal_tactical_moves(tactical);
+    EXPECT_EQ(sorted_uci(tactical), c.moves);
+    // A second call replaces the list rather than extending it.
+    pos->legal_tactical_moves(tactical);
+    EXPECT_EQ(sorted_uci(tactical), c.moves);
+    expect_tactical_moves_match(*pos);
+  }
+}
+
+TEST(PositionTacticalMoves, RandomGames) {
+  testing::for_each_random_game(6, [](Position& pos, std::uint64_t seed) {
+    testing::play_random_game(pos, seed, [](Position& p) { expect_tactical_moves_match(p); });
+  });
+}
+
+// Draw queries.
+
+void play(Position& pos, const char* text) {
+  const auto move = pos.parse_uci(text);
+  ASSERT_TRUE(move.has_value()) << pos.fen() << " " << text;
+  pos.make(*move);
+}
+
+TEST(PositionDraws, RepetitionDependsOnTheDistanceFromTheRoot) {
+  constexpr const char* kShuffle[] = {"g1f3", "g8f6", "f3g1", "f6g8"};
+  Position pos = Position::startpos();
+  for (const char* move : kShuffle) {
+    for (int ply = 0; ply <= 10; ++ply) EXPECT_FALSE(pos.is_repetition(ply)) << move << " " << ply;
+    play(pos, move);
+  }
+  // Now the start position has occurred once before, 4 plies ago. At ply 4 that was the root.
+  for (int ply = 0; ply <= 4; ++ply) EXPECT_FALSE(pos.is_repetition(ply)) << ply;
+  for (int ply = 5; ply <= 10; ++ply) EXPECT_TRUE(pos.is_repetition(ply)) << ply;
+
+  // Every later position of the second round has also occurred once, 4 plies earlier.
+  for (const char* move : kShuffle) {
+    EXPECT_FALSE(pos.is_repetition(0)) << move;
+    play(pos, move);
+  }
+  // The third occurrence counts wherever the root is.
+  for (int ply = 0; ply <= 10; ++ply) EXPECT_TRUE(pos.is_repetition(ply)) << ply;
+
+  // Without the last move, f3g1 has been played twice, so that position occurred once before.
+  pos.unmake();
+  EXPECT_FALSE(pos.is_repetition(0));
+  EXPECT_FALSE(pos.is_repetition(4));
+  EXPECT_TRUE(pos.is_repetition(5));
+}
+
+// The matching position is the one before a null move, so its key must have been recorded too. The
+// clock starts above 0 because null moves do not advance it, and it limits how far back the
+// library looks.
+TEST(PositionDraws, RepetitionAcrossNullMoves) {
+  auto pos = Position::from_fen("4k1n1/8/8/8/8/8/8/K2R4 w - - 10 30");
+  ASSERT_TRUE(pos.has_value());
+  pos->make_null();
+  play(*pos, "g8f6");
+  pos->make_null();
+  play(*pos, "f6g8");
+  for (int ply = 0; ply <= 4; ++ply) EXPECT_FALSE(pos->is_repetition(ply)) << ply;
+  for (int ply = 5; ply <= 6; ++ply) EXPECT_TRUE(pos->is_repetition(ply)) << ply;
+}
+
+TEST(PositionDraws, InsufficientMaterial) {
+  struct Case {
+    const char* fen;
+    bool drawn;
+  };
+  constexpr Case kCases[] = {
+      {"4k3/8/8/8/8/8/8/4K3 w - - 0 1", true},
+      {"4k3/8/8/8/8/8/8/4KN2 w - - 0 1", true},
+      {"4kb2/8/8/8/8/8/8/4K3 w - - 0 1", true},
+      // c1 and f8 are both dark; c1 and c8 are not.
+      {"4kb2/8/8/8/8/8/8/2B1K3 w - - 0 1", true},
+      {"2b1k3/8/8/8/8/8/8/2B1K3 w - - 0 1", false},
+      {"4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", false},
+      {"4k3/8/8/8/8/8/8/R3K3 w - - 0 1", false},
+  };
+  for (const Case& c : kCases) {
+    const auto pos = Position::from_fen(c.fen);
+    ASSERT_TRUE(pos.has_value()) << c.fen;
+    EXPECT_EQ(pos->is_insufficient_material(), c.drawn) << c.fen;
+  }
+}
+
+TEST(PositionDraws, HalfmoveClock) {
+  auto pos = Position::from_fen("4k3/8/8/8/8/5p2/P7/4K1N1 w - - 42 60");
+  ASSERT_TRUE(pos.has_value());
+  EXPECT_EQ(pos->halfmove_clock(), 42);
+  play(*pos, "e1f2");
+  EXPECT_EQ(pos->halfmove_clock(), 43);
+  play(*pos, "e8e7");
+  EXPECT_EQ(pos->halfmove_clock(), 44);
+  play(*pos, "a2a3");
+  EXPECT_EQ(pos->halfmove_clock(), 0);
+  play(*pos, "e7e8");
+  EXPECT_EQ(pos->halfmove_clock(), 1);
+  play(*pos, "g1f3");
+  EXPECT_EQ(pos->halfmove_clock(), 0);
 }
 
 // Misuse is caught by asserts, which only exist in debug builds.

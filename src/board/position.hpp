@@ -72,6 +72,21 @@ class Position {
   bool in_check() const;
   // Replaces the contents of `out` with all legal moves.
   void legal_moves(MoveList& out) const;
+  // Replaces the contents of `out` with the legal moves that can change the material balance at
+  // once: captures, en passant included, and promotions to a queen with or without capture.
+  // Underpromotions are left out. An empty list does not mean that there is no legal move.
+  void legal_tactical_moves(MoveList& out) const;
+
+  // Draw tests for a search node `ply` plies below the root of the search.
+  //
+  // True if this position occurred at least twice before (threefold repetition), or once before
+  // at a point strictly after the root, that is fewer than `ply` plies ago. With `ply` 0 only a
+  // threefold repetition counts. See docs/decisions.md D-015.
+  bool is_repetition(int ply) const;
+  // Bare kings, one minor piece, or two bishops on squares of the same colour. No side can mate.
+  bool is_insufficient_material() const;
+  // Plies since the last capture or pawn move. The game is drawn at 100 unless that ply mated.
+  int halfmove_clock() const;
 
   // UCI text, with castling written as the king's own move (e1g1).
   static std::string to_uci(Move move);
@@ -84,8 +99,13 @@ class Position {
  private:
   explicit Position(const chess::Board& board) : board_(board) {}
 
+  struct Played {
+    Move move;
+    std::uint64_t key;  // of the position before the move
+  };
+
   chess::Board board_;
-  std::vector<Move> moves_;  // moves made so far, null moves included
+  std::vector<Played> played_;  // moves made so far, null moves included
 };
 
 }  // namespace engine
