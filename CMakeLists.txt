@@ -1,0 +1,66 @@
+cmake_minimum_required(VERSION 3.24)
+project(nnue_chess LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+option(NNUE_SANITIZE "Build with ASan and UBSan" OFF)
+option(NNUE_WERROR "Treat warnings in our targets as errors" OFF)
+option(NNUE_BUILD_TESTS "Build GoogleTest suites" ON)
+option(NNUE_BUILD_BENCH "Build Google Benchmark microbenches" OFF)
+set(NNUE_SIMD "AUTO" CACHE STRING "SIMD path: AUTO, SCALAR, NEON, AVX2")
+set_property(CACHE NNUE_SIMD PROPERTY STRINGS AUTO SCALAR NEON AVX2)
+
+include(cmake/Warnings.cmake)
+
+if(NNUE_SIMD STREQUAL "AUTO")
+  if(CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
+    set(NNUE_SIMD_RESOLVED "NEON")
+  elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+    set(NNUE_SIMD_RESOLVED "AVX2")
+  else()
+    set(NNUE_SIMD_RESOLVED "SCALAR")
+  endif()
+else()
+  set(NNUE_SIMD_RESOLVED "${NNUE_SIMD}")
+endif()
+message(STATUS "NNUE SIMD path: ${NNUE_SIMD_RESOLVED}")
+
+add_library(engine_core INTERFACE)
+target_include_directories(engine_core INTERFACE src third_party)
+target_compile_definitions(engine_core INTERFACE NNUE_SIMD_${NNUE_SIMD_RESOLVED}=1)
+if(NNUE_SIMD_RESOLVED STREQUAL "AVX2")
+  target_compile_options(engine_core INTERFACE -mavx2 -mbmi2 -mpopcnt)
+endif()
+
+if(NNUE_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+add_executable(engine src/main.cpp)
+target_link_libraries(engine PRIVATE engine_core)
+nnue_set_warnings(engine)
+
+if(NNUE_BUILD_TESTS)
+  enable_testing()
+  include(FetchContent)
+  FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(googletest)
+  include(GoogleTest)
+  add_subdirectory(tests)
+endif()
+
+if(NNUE_BUILD_BENCH)
+  add_subdirectory(bench)
+endif()

@@ -1,0 +1,89 @@
+# Design decisions
+
+Format: ID, date, decision, rationale, alternatives rejected, revisit condition.
+
+## D-001 Engine base: own engine on a vendored movegen library (2026-12-20)
+
+Decision: search, HCE, NNUE, datagen and UCI are implemented in this repo. Board representation and legal move generation come from Disservin/chess-library (`chess.hpp`, MIT, C++17, header only), vendored and pinned to a commit hash in `third_party/README.md`.
+
+Rationale:
+- The project's focus is the training pipeline and the inference path. Legal move generation is a solved, well-tested problem with a high bug cost.
+- Perft (INV-B1) still verifies the integration end to end.
+- Feature deltas for the NNUE (moved piece, captured piece, promotion, castling rook, en passant pawn) are computed in `src/board/` from the move before it is applied, so the logic that matters for incremental inference lives in this repo.
+- MIT license permits vendoring.
+
+Rejected:
+- Writing movegen from scratch: delays the NNUE work with little benefit to the project's goals.
+- Forking an existing engine: the baseline evaluation would not be under this project's control, which weakens the comparison.
+
+Revisit when: profiling shows movegen dominates nps, or the library's API blocks clean make/unmake hooks.
+
+## D-002 HCE: PeSTO tapered tables plus a small term set, Texel-tuned on the same data (2026-12-20)
+
+Decision: start from the published PeSTO midgame/endgame tables with phase tapering; add passed pawns, isolated and doubled pawns, king shelter, mobility and bishop pair. Tune all terms with Texel tuning on the M3 dataset.
+
+Rationale: comparing an NNUE against an untuned HCE overstates the gain. Fitting both evaluators to the same labels makes the Elo comparison about representation rather than about which evaluator was tuned.
+
+Rejected: PeSTO alone (too weak a baseline); a large HCE (out of proportion to its role as a baseline).
+
+## D-003 Network: (768 -> 256) x 2 -> 1, CReLU (2026-12-20)
+
+Decision: 768 inputs per perspective (2 colors x 6 piece types x 64 squares, mirrored for black), shared feature transformer, hidden size 256, single output, CReLU.
+
+Rationale:
+- Simplest feature set with a cheap, exact incremental update: a quiet move is one subtraction and one addition per perspective, a capture adds one more subtraction, and king moves never force a refresh.
+- Trains well on tens to hundreds of millions of positions, which is what single-machine selfplay can produce. HalfKP and HalfKA style inputs need far more data to outperform it.
+- 256 int16 lanes per perspective map cleanly to NEON (8 lanes per 128-bit register) and AVX2 (16 lanes per 256-bit register).
+- A widely used shape among small engines, so results are comparable.
+
+Planned ablations, each with its own SPRT: hidden 128 vs 256; SCReLU vs CReLU; 8 output buckets by piece count; king buckets with horizontal mirroring (requires refresh logic and a per-king-square accumulator cache, stretch only).
+
+## D-004 Quantization: QA = 255, QB = 64, SCALE = 400, int16 weights, int32 output (2026-12-20)
+
+Rationale: standard for CReLU perspective networks. int16 accumulators fit the overflow bounds in INV-T3 with margin. Integer arithmetic makes the SIMD and scalar paths bit-exact (INV-N2) and the bench signature platform independent (INV-S1).
+
+## D-005 Training stack: PyTorch, sparse inputs, memmap records (2026-12-20)
+
+Decision: feature transformer implemented as `nn.EmbeddingBag(mode="sum")` over active feature indices (at most 32 per perspective); AdamW with a cosine schedule; weight clamping to quantization-safe ranges; MSE in sigmoid space. Data read through a numpy memmap of fixed 32-byte records with vectorized decoding. Device: CPU or Apple MPS, whichever measures faster at M4.
+
+## D-006 Datagen (2026-12-20)
+
+Initial parameters, confirmed by measurement at M3: fixed nodes per move (start at 5,000), 8 random plies after a book line, adjudication of decisive games at a stable large score, the first 8 plies and noisy positions skipped (INV-D3), shards of 10M records with a SHA-256 manifest.
+
+## D-007 SPRT tooling and protocol (2026-12-20)
+
+Decision: fastchess (MIT), pinned version. Two tests, at fixed nodes and at 10+0.1, with bounds [0, 10] for NNUE vs HCE. Details in spec Section 9.
+
+Rationale for two tests: fixed nodes alone favors the evaluator that costs more per node. Fixed nodes isolates evaluation quality; the time control measures practical strength.
+
+## D-008 SIMD: scalar reference plus NEON and AVX2, selected at compile time (2026-12-20)
+
+Decision: CMake option `NNUE_SIMD` in {AUTO, SCALAR, NEON, AVX2}. The scalar path is always built and serves as the parity reference in tests. No runtime dispatch in v1.
+
+## D-009 Compute (2026-12-20)
+
+Decision: all datagen, training and testing run on a single local machine (Apple Silicon). Throughput numbers in this repo refer to that machine unless stated otherwise.
+
+## D-010 Train, validation and test split by game id (2026-12-20)
+
+Rationale: positions from one game are highly correlated, so a position-level split leaks and inflates validation scores. The test split is also the pool for the analysis section.
+
+## D-011 Additional HCE terms are hypotheses, each with its own SPRT (2026-12-20)
+
+Decision: hand-designed terms (outposts, rooks on open files, king attack, bad bishop and similar) enter the HCE one at a time. Weights come from Texel tuning, never hand-set. Each term gets an SPRT against the HCE without it, at Test A conditions with bounds [0, 5]. Every result, pass or fail, is recorded below.
+
+Rationale: terms that sound right often add nothing once search is involved. A recorded pass/fail table is more informative than a feature list, and a stronger HCE makes the NNUE comparison more credible.
+
+Limit: M3b is time-boxed. The HCE is the baseline, not the product.
+
+| Term | SPRT result | Games | Commit |
+| :- | :- | :- | :- |
+
+## D-012 Lichess deployment (2026-12-20)
+
+Decision: after M8, run the engine as a Lichess BOT through the open-source lichess-bot bridge (UCI, Python 3.11 or later) on a dedicated BOT account.
+
+Rules:
+- The OAuth token is supplied through the environment and never stored in the repository. `lichess-bot/` and `config.yml` are gitignored.
+- Casual games only until the M8b gate passes, then rated.
+- The Lichess rating is reported as a demo with game count and time control. The Elo claim remains the SPRT (spec Section 9).

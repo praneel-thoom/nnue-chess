@@ -1,0 +1,87 @@
+# nnue-chess
+
+A UCI chess engine in C++20 with a self-trained, quantized NNUE evaluation. The project covers the full pipeline: selfplay data generation, PyTorch training, integer quantization, incrementally updated inference with NEON and AVX2 kernels, and SPRT-measured strength against the engine's own handcrafted evaluation.
+
+**Status:** early development (M0). No results yet. Every number that appears in this README will link to the command and raw output that produced it.
+
+## Goals
+
+- **A strong, verifiable NNUE engine.** Every component has a correctness oracle, and every strength claim comes from a sequential probability ratio test with stated bounds.
+- **Public play on Lichess.** The engine will run as a Lichess BOT, open to challenges, with adjustable strength through node limits.
+- **Chess tutoring.** Pairing an interpretable handcrafted evaluation with a more accurate neural one makes a useful teaching tool: the handcrafted side explains a position term by term, the network gives the better verdict, and large disagreements between them mark positions where simple principles mislead. Planned features include theme-tagged training positions, eval-swing detection for game review, and practice opponents at fixed strength levels.
+
+## How it works
+
+```
+selfplay (engine + HCE, fixed nodes)
+  -> 32-byte position records (score, result), deduplicated, split by game
+  -> PyTorch training of a (768 -> 256) x 2 -> 1 network
+  -> quantized export (int16, QA = 255, QB = 64)
+  -> C++ inference: incremental accumulator, scalar / NEON / AVX2
+  -> search integration and SPRT against the handcrafted evaluation
+```
+
+**Search.** Negamax with alpha-beta pruning, iterative deepening, a transposition table and quiescence search.
+
+**Network.** 768 sparse inputs per perspective (piece type, color and square, mirrored for black), a shared 256-unit feature transformer, clipped ReLU, and a single output from both perspectives concatenated. Only the features that change are updated after each move, so evaluation is a few vector additions and one dot product.
+
+**Quantization.** Feature transformer weights and accumulators are int16; the output layer accumulates in int32. Overflow bounds are checked when a network is loaded. Integer arithmetic makes the scalar, NEON and AVX2 paths agree bit for bit.
+
+**Baseline.** A tapered handcrafted evaluation (PeSTO tables plus pawn structure, king safety and mobility terms), Texel-tuned on the same data the network trains on, so the comparison measures representation rather than tuning.
+
+## Correctness
+
+Key invariants, each enforced by a test (full list in [docs/spec.md](docs/spec.md)):
+
+- Perft matches published node counts on six standard positions.
+- The incrementally updated accumulator equals a full recomputation after every move, along millions of random game paths including castling, en passant, promotions, null moves and unmake.
+- Quantized output matches the float reference within a fixed tolerance.
+- SIMD kernels match the scalar reference exactly.
+- Evaluation is exactly symmetric under color flip.
+- The `bench` node count is identical on macOS arm64 and Linux x86.
+
+Mutation checks (deliberately injected bugs) confirm that the tests catch each targeted bug class.
+
+## Measuring strength
+
+Strength is measured with fastchess, using color-reversed game pairs from a pinned opening book and pentanomial statistics. Two tests are run: fixed nodes per move (evaluation quality) and a 10+0.1 time control (practical strength, including the network's per-node cost). Results will be reported as Elo with 95% confidence intervals, game counts and SPRT bounds.
+
+## Build
+
+Requirements: CMake 3.24 or later, Ninja, a C++20 compiler (Apple clang or GCC), and Python 3.11 or later with uv for training.
+
+```
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+ninja -C build
+cd build && ctest -L fast
+```
+
+The SIMD path is chosen automatically (NEON on arm64, AVX2 on x86_64) and can be forced with `-DNNUE_SIMD=SCALAR|NEON|AVX2`. A sanitizer build is available with `-DNNUE_SANITIZE=ON`.
+
+Training:
+
+```
+cd train
+uv sync
+uv run pytest -q
+```
+
+## Repository layout
+
+| Path | Contents |
+| :- | :- |
+| `src/` | engine: board wrapper, search, HCE, NNUE inference, datagen, UCI |
+| `train/` | data loading, model, training, quantized export |
+| `tests/` | unit, property and oracle tests |
+| `bench/` | bench signature and stored benchmark results |
+| `sprt/` | fastchess configs and stored SPRT results |
+| `docs/` | [specification](docs/spec.md) and [design decisions](docs/decisions.md) |
+| `third_party/` | vendored chess-library (MIT) |
+
+## License
+
+MIT. See [LICENSE](LICENSE). Third-party code keeps its own license (see `third_party/`).
+
+## Author
+
+Praneel Thoom
