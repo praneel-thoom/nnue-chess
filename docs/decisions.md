@@ -110,3 +110,18 @@ Rationale: the full depths visit about 594 million leaf nodes, too many for ever
 Rejected: generating the reduced counts with this engine or the vendored library, since the oracle would then check the code against itself.
 
 Revisit when: the reduced depths prove too slow in CI, or miss a bug that the full depths catch.
+
+## D-015 Search conventions (2026-12-21)
+
+Decision: fail-soft negamax with these rules.
+
+- Mate scores count plies from the root: being mated at ply p scores -(32000 - p). A draw scores 0.
+- Below the root, one earlier occurrence of a position counts as a draw if it came after the root. Occurrences up to and including the root count only when there are two, which is the threefold rule. Checkmate takes precedence over the 50-move rule. The root is never scored as a draw without searching, because a move is required.
+- Quiescence searches all evasions when in check. Otherwise it stands pat and searches captures and queen promotions, with or without capture. It detects checkmate but not stalemate, which is left to the main search.
+- An interrupted iteration is discarded.
+
+Rationale: a side that can repeat once inside the search can repeat again, so the first repetition there already shows the draw. A position that occurred once in the game is not a draw yet, and scoring it as one would misjudge a return to it. Leaving out the other quiet moves keeps quiescence nodes cheap; the cost is that a stalemating move at the last ply is scored by material until the next iteration.
+
+Rejected: counting any single earlier occurrence, including those before the root; requiring threefold repetition inside the search; generating all moves in quiescence to detect stalemate; using the partial result of an interrupted iteration while moves are not ordered.
+
+Revisit when: move ordering puts the previous best move first.
