@@ -2,6 +2,7 @@ add_executable(
   unit_tests
   unit/smoke_test.cpp
   unit/board_roundtrip_test.cpp
+  unit/perft_test.cpp
   unit/position_test.cpp
   unit/zobrist_test.cpp)
 target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
