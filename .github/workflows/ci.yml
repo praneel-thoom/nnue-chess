@@ -50,7 +50,7 @@ jobs:
         run: cd build && ctest -L "fast|oracle" -j 4
 
   macos-arm64-neon:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: deps
