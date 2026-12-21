@@ -39,7 +39,8 @@ if(NNUE_SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-add_library(engine_core STATIC src/board/perft.cpp src/board/position.cpp)
+add_library(engine_core STATIC src/board/perft.cpp src/board/position.cpp
+                               src/uci/perft_command.cpp)
 target_include_directories(engine_core PUBLIC src)
 # SYSTEM keeps warnings from the vendored header out of our -Werror builds.
 target_include_directories(engine_core SYSTEM PUBLIC third_party)
