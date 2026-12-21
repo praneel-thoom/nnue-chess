@@ -32,17 +32,22 @@ else()
 endif()
 message(STATUS "NNUE SIMD path: ${NNUE_SIMD_RESOLVED}")
 
-add_library(engine_core INTERFACE)
-target_include_directories(engine_core INTERFACE src third_party)
-target_compile_definitions(engine_core INTERFACE NNUE_SIMD_${NNUE_SIMD_RESOLVED}=1)
-if(NNUE_SIMD_RESOLVED STREQUAL "AVX2")
-  target_compile_options(engine_core INTERFACE -mavx2 -mbmi2 -mpopcnt)
-endif()
-
+# Must come before the first target: add_compile_options only affects targets created after it,
+# so a later position would silently build engine_core without the sanitizers.
 if(NNUE_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
   add_link_options(-fsanitize=address,undefined)
 endif()
+
+add_library(engine_core STATIC src/board/position.cpp)
+target_include_directories(engine_core PUBLIC src)
+# SYSTEM keeps warnings from the vendored header out of our -Werror builds.
+target_include_directories(engine_core SYSTEM PUBLIC third_party)
+target_compile_definitions(engine_core PUBLIC NNUE_SIMD_${NNUE_SIMD_RESOLVED}=1)
+if(NNUE_SIMD_RESOLVED STREQUAL "AVX2")
+  target_compile_options(engine_core PUBLIC -mavx2 -mbmi2 -mpopcnt)
+endif()
+nnue_set_warnings(engine_core)
 
 add_executable(engine src/main.cpp)
 target_link_libraries(engine PRIVATE engine_core)

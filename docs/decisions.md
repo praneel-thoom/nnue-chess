@@ -87,3 +87,13 @@ Rules:
 - The OAuth token is supplied through the environment and never stored in the repository. `lichess-bot/` and `config.yml` are gitignored.
 - Casual games only until the M8b gate passes, then rated.
 - The Lichess rating is reported as a demo with game count and time control. The Elo claim remains the SPRT (spec Section 9).
+
+## D-013 Vendored chess-library pin and exact en passant keys (2026-12-20)
+
+Decision: vendor chess-library at `e6ef6b7a54a38534864f4cdafe8354162cd3e23e` (0.9.12), unmodified. All moves go through `Position::make`, which uses `makeMove<true>`, so an en passant square is recorded only when a legal en passant capture exists.
+
+Rationale: by default the library records the square even when the capture is illegal, while its FEN parser drops it. The same position could then have two Zobrist keys depending on the path, which affects the transposition table, repetition detection, dedup (INV-D5) and INV-N3. Comparing the incremental key with a recomputed key does not detect this, so the tests also compare with the key of the reparsed FEN.
+
+Rejected: the default mode, which saves a legality check on some double pawn pushes; editing the vendored header.
+
+Revisit when: the pin is updated. Rerun INV-B1 to INV-B3.
