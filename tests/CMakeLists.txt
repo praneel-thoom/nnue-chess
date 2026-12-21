@@ -10,3 +10,9 @@ nnue_set_warnings(unit_tests)
 gtest_discover_tests(unit_tests PROPERTIES LABELS fast)
 
 # Oracle suites (protected) are added here as they are created, with LABELS oracle.
+add_executable(perft_test oracle/perft_test.cpp)
+target_link_libraries(perft_test PRIVATE engine_core GTest::gtest_main)
+nnue_set_warnings(perft_test)
+gtest_discover_tests(perft_test TEST_FILTER "Reduced/*" NO_PRETTY_VALUES PROPERTIES LABELS oracle)
+# Local only. CI selects labels with the regex "fast|oracle", so this label must match neither word.
+gtest_discover_tests(perft_test TEST_FILTER "Full/*" NO_PRETTY_VALUES PROPERTIES LABELS perft_full)
