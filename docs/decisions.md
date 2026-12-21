@@ -125,3 +125,13 @@ Rationale: a side that can repeat once inside the search can repeat again, so th
 Rejected: counting any single earlier occurrence, including those before the root; requiring threefold repetition inside the search; generating all moves in quiescence to detect stalemate; using the partial result of an interrupted iteration while moves are not ordered.
 
 Revisit when: move ordering puts the previous best move first.
+
+## D-016 Core code explanations are due at milestone close (2026-12-21)
+
+Decision: every change to core code (`src/nnue/`, `src/search/`, `src/eval/`, `train/model.py`, `train/export.py`) gets a short written explanation of what the code does and why. It is required before the milestone that contains the change closes, in addition to the milestone conditions in spec Section 7. It is no longer required before the pull request is merged.
+
+Rationale: the parts of a milestone build on each other and later ones revise earlier ones, so an explanation written at the end describes the code that remains. Pull requests are not held up by it, and the milestone gate still ensures that none is skipped.
+
+Rejected: requiring the explanation before each merge, as before; dropping the requirement.
+
+Revisit when: explanations pile up at the end of a milestone, or core code is merged that cannot be explained at the gate.
