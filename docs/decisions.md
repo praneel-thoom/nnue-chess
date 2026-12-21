@@ -97,3 +97,16 @@ Rationale: by default the library records the square even when the capture is il
 Rejected: the default mode, which saves a legality check on some double pawn pushes; editing the vendored header.
 
 Revisit when: the pin is updated. Rerun INV-B1 to INV-B3.
+
+## D-014 Perft oracle: sources and depth split (2026-12-20)
+
+Decision: `tests/oracle/perft_test.cpp` enforces INV-B1 at two sizes. The full-depth counts are those in spec Section 4.1. The FENs and the reduced-depth counts, which the spec does not list, come from the Chess Programming Wiki perft table (https://www.chessprogramming.org/Perft_Results).
+
+- Reduced, label `oracle`, run in CI: every depth from 1 up to startpos d4, Kiwipete d3, pos3 d5, pos4 d4, pos5 d3, pos6 d3.
+- Full, label `perft_full`, run locally before each milestone gate: `ctest -L perft_full`. CI selects labels with the regex `fast|oracle`, so this label must contain neither word.
+
+Rationale: the full depths visit about 594 million leaf nodes, too many for every pull request, above all in the sanitizer build. Running every reduced depth shows the shallowest depth that fails. The wiki table agrees with the spec on all six full-depth counts.
+
+Rejected: generating the reduced counts with this engine or the vendored library, since the oracle would then check the code against itself.
+
+Revisit when: the reduced depths prove too slow in CI, or miss a bug that the full depths catch.
