@@ -169,7 +169,7 @@ std::optional<Position> Position::from_fen(std::string_view fen) {
 
 void Position::make(Move move) {
   assert(move != Move(Move::NULL_MOVE) && move != Move(Move::NO_MOVE));
-  moves_.push_back(move);
+  played_.push_back({move, key()});
   // <true> records the en passant square only when a legal capture exists, as setFen does. The
   // default records it whenever a pawn attacks the square, so one position could have two keys
   // depending on how it was reached. That would split transposition table entries and hide
@@ -180,22 +180,22 @@ void Position::make(Move move) {
 // The library needs the same move back and silently corrupts the board if it gets another one.
 // Keeping our own stack makes that mistake impossible for callers.
 void Position::unmake() {
-  assert(!moves_.empty() && moves_.back() != Move(Move::NULL_MOVE));
-  board_.unmakeMove(moves_.back());
-  moves_.pop_back();
+  assert(!played_.empty() && played_.back().move != Move(Move::NULL_MOVE));
+  board_.unmakeMove(played_.back().move);
+  played_.pop_back();
 }
 
 void Position::make_null() {
   assert(!in_check());
   // Recorded so that a mismatched unmake is caught by the asserts.
-  moves_.push_back(Move(Move::NULL_MOVE));
+  played_.push_back({Move(Move::NULL_MOVE), key()});
   board_.makeNullMove();
 }
 
 void Position::unmake_null() {
-  assert(!moves_.empty() && moves_.back() == Move(Move::NULL_MOVE));
+  assert(!played_.empty() && played_.back().move == Move(Move::NULL_MOVE));
   board_.unmakeNullMove();
-  moves_.pop_back();
+  played_.pop_back();
 }
 
 MoveFacts Position::move_facts(Move move) const {
@@ -254,6 +254,56 @@ bool Position::in_check() const {
 
 void Position::legal_moves(MoveList& out) const {
   chess::movegen::legalmoves(out, board_);
+}
+
+void Position::legal_tactical_moves(MoveList& out) const {
+  using chess::movegen;
+  const Color us = side_to_move();
+
+  // Capturing promotions come in all four kinds, so three of each four are dropped here.
+  MoveList captures;
+  movegen::legalmoves<movegen::MoveGenType::CAPTURE>(captures, board_);
+  out.clear();
+  const auto keep = [&out](Move move) {
+    if (move.typeOf() != Move::PROMOTION || move.promotionType() == PieceType::QUEEN) out.add(move);
+  };
+  for (const Move move : captures) keep(move);
+
+  // The library counts a promotion on an empty square as a quiet move. Few positions have a pawn
+  // that could promote, so testing for one first saves the second call at most nodes.
+  const chess::Bitboard seventh = chess::Rank::rank(chess::Rank::RANK_7, us).bb();
+  if ((board_.pieces(PieceType::PAWN, us) & seventh).empty()) return;
+  // A separate list, because the library clears the one it is given.
+  MoveList pawn_moves;
+  movegen::legalmoves<movegen::MoveGenType::QUIET>(pawn_moves, board_, chess::PieceGenType::PAWN);
+  for (const Move move : pawn_moves) {
+    if (move.typeOf() == Move::PROMOTION) keep(move);
+  }
+}
+
+bool Position::is_repetition(int ply) const {
+  // The library compares the pieces as well as the keys, so a key collision cannot produce a
+  // false draw. It looks back only as far as the last capture or pawn move.
+  if (!board_.isRepetition(1)) return false;
+
+  // It does not say where the earlier position is, so find the latest one with this key. The
+  // same side must be to move, hence steps of 2. The scan stays inside played_ because a match
+  // is known to exist.
+  std::size_t distance = 2;
+  while (played_[played_.size() - distance].key != key()) distance += 2;
+
+  // The root lies `ply` plies back, so a smaller distance is a point after it. If the latest
+  // occurrence is not after the root, none is, and only a threefold repetition counts.
+  if (static_cast<int>(distance) < ply) return true;
+  return board_.isRepetition(2);
+}
+
+bool Position::is_insufficient_material() const {
+  return board_.isInsufficientMaterial();
+}
+
+int Position::halfmove_clock() const {
+  return static_cast<int>(board_.halfMoveClock());
 }
 
 // Translates castling from the library's e1h1 to UCI's e1g1.
