@@ -1,0 +1,149 @@
+// INV-S3: the search returns a legal move whenever one exists, wherever it is interrupted.
+#include <gtest/gtest.h>
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "board/position.hpp"
+#include "search/search.hpp"
+#include "support/random_games.hpp"
+
+namespace engine {
+namespace {
+
+SearchLimits node_limit(std::uint64_t nodes) {
+  SearchLimits limits;
+  limits.nodes = nodes;
+  return limits;
+}
+
+bool is_legal(const Position& pos, Move move) {
+  MoveList moves;
+  pos.legal_moves(moves);
+  for (const Move legal : moves) {
+    if (legal == move) return true;
+  }
+  return false;
+}
+
+// Every limit in turn interrupts the search at every node of a small tree.
+TEST(SearchLegal, EveryNodeLimit) {
+  constexpr std::uint64_t kMaxNodes = 1000;
+  for (const char* fen : {
+           "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+           "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+           // In check.
+           "4k3/8/8/8/8/8/4r3/4K2R w - - 0 1",
+       }) {
+    SCOPED_TRACE(fen);
+    auto pos = Position::from_fen(fen);
+    ASSERT_TRUE(pos.has_value());
+    const chess::Board before = pos->raw();
+    std::map<int, SearchResult> by_depth;
+    for (std::uint64_t nodes = 1; nodes <= kMaxNodes && !HasFailure(); ++nodes) {
+      SCOPED_TRACE("node limit " + std::to_string(nodes));
+      const SearchResult result = search(*pos, node_limit(nodes));
+      EXPECT_TRUE(is_legal(*pos, result.best_move));
+      EXPECT_LE(result.nodes, nodes);
+      EXPECT_TRUE(pos->raw().fullyEquals(before));
+      if (result.depth == 0) continue;
+      // An interrupted iteration must leave no trace in the answer.
+      if (!by_depth.contains(result.depth)) {
+        SearchLimits limits;
+        limits.depth = result.depth;
+        by_depth[result.depth] = search(*pos, limits);
+      }
+      const SearchResult& complete = by_depth[result.depth];
+      EXPECT_EQ(result.best_move, complete.best_move);
+      EXPECT_EQ(result.score, complete.score);
+      EXPECT_EQ(result.depth, complete.depth);
+    }
+    EXPECT_GE(by_depth.size(), 2U) << "too few depths were completed to compare anything";
+  }
+}
+
+TEST(SearchLegal, StopSetBeforeTheCall) {
+  Position pos = Position::startpos();
+  const std::atomic<bool> stop = true;
+  SearchLimits limits;
+  limits.depth = 3;  // bounds the test if the flag is ignored
+  limits.stop = &stop;
+  const SearchResult result = search(pos, limits);
+  EXPECT_TRUE(is_legal(pos, result.best_move));
+  EXPECT_EQ(result.depth, 0);
+}
+
+// The search stays on this thread because a secondary thread may have too small a stack.
+TEST(SearchLegal, StopSetByAnotherThread) {
+  constexpr std::uint64_t kBackstop = 100'000'000;
+  Position pos = Position::startpos();
+  const chess::Board before = pos.raw();
+  std::atomic<bool> stop = false;
+  SearchLimits limits = node_limit(kBackstop);
+  limits.stop = &stop;
+  // The delay only makes it likely that the search is running. The test holds without it.
+  std::thread stopper([&stop] {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    stop = true;
+  });
+  const SearchResult result = search(pos, limits);
+  stopper.join();
+  EXPECT_TRUE(is_legal(pos, result.best_move));
+  EXPECT_LT(result.nodes, kBackstop);
+  EXPECT_TRUE(pos.raw().fullyEquals(before));
+}
+
+TEST(SearchLegal, RandomGames) {
+  testing::for_each_random_game(4, [](Position& pos, std::uint64_t seed) {
+    testing::play_random_game(pos, seed, [](Position& p) {
+      MoveList moves;
+      p.legal_moves(moves);
+      const SearchResult result = search(p, node_limit(200));
+      if (moves.empty()) {
+        EXPECT_EQ(result.best_move, Move(Move::NO_MOVE)) << p.fen();
+      } else {
+        EXPECT_TRUE(is_legal(p, result.best_move)) << p.fen();
+      }
+    });
+  });
+}
+
+// The search is asked for a move, so it must give one even where the game could be claimed drawn.
+TEST(SearchLegal, DrawnRoots) {
+  struct Case {
+    const char* why;
+    const char* fen;
+    std::vector<const char*> history;
+  };
+  const std::vector<Case> cases = {
+      {"clock at 100", "4k3/8/8/8/8/8/8/K2R4 w - - 100 90", {}},
+      {"clock at 150", "4k3/8/8/8/8/8/8/K2R4 w - - 150 90", {}},
+      {"third occurrence",
+       "4k3/8/8/8/8/8/8/K2R4 w - - 0 1",
+       {"d1d2", "e8e7", "d2d1", "e7e8", "d1d2", "e8e7", "d2d1", "e7e8"}},
+      {"insufficient material", "4k3/8/8/8/8/8/8/4KN2 w - - 0 1", {}},
+  };
+  for (const Case& c : cases) {
+    SCOPED_TRACE(c.why);
+    auto pos = Position::from_fen(c.fen);
+    ASSERT_TRUE(pos.has_value());
+    for (const char* text : c.history) {
+      const auto move = pos->parse_uci(text);
+      ASSERT_TRUE(move.has_value()) << text;
+      pos->make(*move);
+    }
+    SearchLimits limits;
+    limits.depth = 3;
+    const SearchResult result = search(*pos, limits);
+    EXPECT_TRUE(is_legal(*pos, result.best_move));
+    EXPECT_EQ(result.depth, 3);
+  }
+}
+
+}  // namespace
+}  // namespace engine
