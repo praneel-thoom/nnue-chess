@@ -128,6 +128,8 @@ Revisit when: move ordering puts the previous best move first.
 
 ## D-016 Core code explanations are due at milestone close (2026-12-21)
 
+Status: superseded by D-017.
+
 Decision: every change to core code (`src/nnue/`, `src/search/`, `src/eval/`, `train/model.py`, `train/export.py`) gets a short written explanation of what the code does and why. It is required before the milestone that contains the change closes, in addition to the milestone conditions in spec Section 7. It is no longer required before the pull request is merged.
 
 Rationale: the parts of a milestone build on each other and later ones revise earlier ones, so an explanation written at the end describes the code that remains. Pull requests are not held up by it, and the milestone gate still ensures that none is skipped.
@@ -135,3 +137,13 @@ Rationale: the parts of a milestone build on each other and later ones revise ea
 Rejected: requiring the explanation before each merge, as before; dropping the requirement.
 
 Revisit when: explanations pile up at the end of a milestone, or core code is merged that cannot be explained at the gate.
+
+## D-017 No separate explanations of core code (2026-12-21)
+
+Decision: supersedes D-016. Changes to core code no longer need a separate written explanation, neither before a merge nor before a milestone closes. The milestone conditions are those in spec Section 7.
+
+Rationale: the reasons behind the code are already recorded in comments next to non-obvious choices and in this file. A separate text repeats them and can go out of date.
+
+Rejected: keeping the requirement at milestone close (D-016).
+
+Revisit when: comments and decision entries prove insufficient to understand a core component.
