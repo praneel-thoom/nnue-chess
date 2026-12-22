@@ -48,3 +48,18 @@ nnue_set_warnings(perft_test)
 gtest_discover_tests(perft_test TEST_FILTER "Reduced/*" NO_PRETTY_VALUES PROPERTIES LABELS oracle)
 # Local only. CI selects labels with the regex "fast|oracle", so this label must match neither word.
 gtest_discover_tests(perft_test TEST_FILTER "Full/*" NO_PRETTY_VALUES PROPERTIES LABELS perft_full)
+
+add_executable(mate_suite_test oracle/mate_suite_test.cpp)
+target_include_directories(mate_suite_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(mate_suite_test PRIVATE engine_core GTest::gtest_main)
+nnue_set_warnings(mate_suite_test)
+gtest_discover_tests(mate_suite_test TEST_FILTER "Suite/*" NO_PRETTY_VALUES PROPERTIES LABELS oracle)
+# Local only, like perft_full: the prover recheck, including cases too slow for the search runs.
+gtest_discover_tests(mate_suite_test TEST_FILTER "Proof/*" NO_PRETTY_VALUES PROPERTIES LABELS
+                     mate_proof)
+
+add_executable(symmetry_test oracle/symmetry_test.cpp)
+target_include_directories(symmetry_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(symmetry_test PRIVATE engine_core GTest::gtest_main)
+nnue_set_warnings(symmetry_test)
+gtest_discover_tests(symmetry_test PROPERTIES LABELS oracle)
