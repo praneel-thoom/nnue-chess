@@ -12,17 +12,28 @@
 #include <vector>
 
 #include "board/position.hpp"
-#include "eval/material.hpp"
+#include "eval/evaluate.hpp"
 #include "search/score.hpp"
 #include "search/tt.hpp"
 
 namespace engine {
 namespace {
 
-SearchLimits depth_limit(int depth) {
+// No default for the evaluator: the search defaults to the HCE, and every row must say which one
+// its expected value was worked out for.
+SearchLimits depth_limit(int depth, Evaluator evaluator) {
   SearchLimits limits;
   limits.depth = depth;
+  limits.evaluator = evaluator;
   return limits;
+}
+
+// Rows whose expected value follows from the rules alone (mate, stalemate, the draw rules) run
+// under both. Rows whose value was worked out by hand from material values run under material only.
+constexpr Evaluator kBothEvaluators[] = {Evaluator::kMaterial, Evaluator::kHce};
+
+std::string evaluator_name(Evaluator evaluator) {
+  return evaluator == Evaluator::kHce ? "HCE" : "material";
 }
 
 Position parse(const char* fen, const std::vector<const char*>& history = {}) {
@@ -59,13 +70,13 @@ struct ExactCase {
   int score;
 };
 
-void run_exact(const ExactCase& c) {
-  SCOPED_TRACE(std::string(c.why) + ": " + c.fen);
+void run_exact(const ExactCase& c, Evaluator evaluator) {
+  SCOPED_TRACE(std::string(c.why) + ": " + c.fen + ", " + evaluator_name(evaluator));
   Position pos = parse(c.fen, c.history);
   for (const std::size_t size : kTableSizes) {
     SCOPED_TRACE(table_name(size));
     TranspositionTable tt(size);
-    const SearchResult result = search(pos, depth_limit(c.depth), tt);
+    const SearchResult result = search(pos, depth_limit(c.depth, evaluator), tt);
     EXPECT_EQ(result.score, c.score);
     ASSERT_NE(result.best_move, Move(Move::NO_MOVE));
     const std::string best = Position::to_uci(result.best_move);
@@ -74,6 +85,14 @@ void run_exact(const ExactCase& c) {
       EXPECT_EQ(best, c.move);
     }
   }
+}
+
+void run_exact_both(const ExactCase& c) {
+  for (const Evaluator evaluator : kBothEvaluators) run_exact(c, evaluator);
+}
+
+void run_exact_material(const ExactCase& c) {
+  run_exact(c, Evaluator::kMaterial);
 }
 
 TEST(SearchExact, Mates) {
@@ -86,7 +105,7 @@ TEST(SearchExact, Mates) {
       {"mate in two, black", "1r2k3/r7/8/8/8/8/8/7K b - - 0 1", {}, 3, nullptr, kMate - 3},
       {"mated in one", "7k/R7/8/8/8/8/8/1R2K3 b - - 0 1", {}, 2, "h8g8", -(kMate - 2)},
   };
-  for (const ExactCase& c : cases) run_exact(c);
+  for (const ExactCase& c : cases) run_exact_both(c);
 }
 
 // Quiescence finds this mate already at depth 1: Re8+ forces Nf8, and Rxf8 is mate because the
@@ -95,17 +114,20 @@ TEST(SearchExact, Mates) {
 TEST(SearchExact, StopsOnceNoShorterMateIsPossible) {
   auto pos = Position::from_fen("6k1/5ppp/6n1/8/1B6/8/8/K3R3 w - - 0 1");
   ASSERT_TRUE(pos.has_value());
-  for (const std::size_t size : kTableSizes) {
-    SCOPED_TRACE(table_name(size));
-    TranspositionTable tt(size);
-    const SearchResult first = search(*pos, depth_limit(1), tt);
-    EXPECT_EQ(first.score, kMate - 3);
-    EXPECT_EQ(first.depth, 1);
-    tt.clear();
-    const SearchResult last = search(*pos, depth_limit(5), tt);
-    EXPECT_EQ(last.score, kMate - 3);
-    EXPECT_EQ(Position::to_uci(last.best_move), "e1e8");
-    EXPECT_EQ(last.depth, 3);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    for (const std::size_t size : kTableSizes) {
+      SCOPED_TRACE(table_name(size));
+      TranspositionTable tt(size);
+      const SearchResult first = search(*pos, depth_limit(1, evaluator), tt);
+      EXPECT_EQ(first.score, kMate - 3);
+      EXPECT_EQ(first.depth, 1);
+      tt.clear();
+      const SearchResult last = search(*pos, depth_limit(5, evaluator), tt);
+      EXPECT_EQ(last.score, kMate - 3);
+      EXPECT_EQ(Position::to_uci(last.best_move), "e1e8");
+      EXPECT_EQ(last.depth, 3);
+    }
   }
 }
 
@@ -113,12 +135,15 @@ TEST(SearchExact, StopsOnceNoShorterMateIsPossible) {
 TEST(SearchExact, StopsOnceTheLossIsCertain) {
   auto pos = Position::from_fen("7k/R7/8/8/8/8/8/1R2K3 b - - 0 1");
   ASSERT_TRUE(pos.has_value());
-  for (const std::size_t size : kTableSizes) {
-    SCOPED_TRACE(table_name(size));
-    TranspositionTable tt(size);
-    const SearchResult result = search(*pos, depth_limit(5), tt);
-    EXPECT_EQ(result.score, -(kMate - 2));
-    EXPECT_EQ(result.depth, 2);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    for (const std::size_t size : kTableSizes) {
+      SCOPED_TRACE(table_name(size));
+      TranspositionTable tt(size);
+      const SearchResult result = search(*pos, depth_limit(5, evaluator), tt);
+      EXPECT_EQ(result.score, -(kMate - 2));
+      EXPECT_EQ(result.depth, 2);
+    }
   }
 }
 
@@ -127,35 +152,39 @@ TEST(SearchExact, NoLegalMoveAtTheRoot) {
   ASSERT_TRUE(mated.has_value());
   auto stalemated = Position::from_fen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
   ASSERT_TRUE(stalemated.has_value());
-  for (const std::size_t size : kTableSizes) {
-    SCOPED_TRACE(table_name(size));
-    TranspositionTable tt(size);
-    const SearchResult lost = search(*mated, depth_limit(3), tt);
-    EXPECT_EQ(lost.best_move, Move(Move::NO_MOVE));
-    EXPECT_EQ(lost.score, -kMate);
-    const SearchResult drawn = search(*stalemated, depth_limit(3), tt);
-    EXPECT_EQ(drawn.best_move, Move(Move::NO_MOVE));
-    EXPECT_EQ(drawn.score, kDraw);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    for (const std::size_t size : kTableSizes) {
+      SCOPED_TRACE(table_name(size));
+      TranspositionTable tt(size);
+      const SearchResult lost = search(*mated, depth_limit(3, evaluator), tt);
+      EXPECT_EQ(lost.best_move, Move(Move::NO_MOVE));
+      EXPECT_EQ(lost.score, -kMate);
+      const SearchResult drawn = search(*stalemated, depth_limit(3, evaluator), tt);
+      EXPECT_EQ(drawn.best_move, Move(Move::NO_MOVE));
+      EXPECT_EQ(drawn.score, kDraw);
+    }
   }
 }
 
 // Quiescence does not look for stalemate, so at depth 1 protecting the pawn still seems to keep
-// it. At depth 2 the main search sees that the move is stalemate.
+// it. At depth 2 the main search sees that the move is stalemate. The value 100 is the material
+// count; at depth 2 every move is stalemate or lets Kxa7 reach bare kings, whatever the evaluation.
 TEST(SearchExact, Stalemate) {
   constexpr const char* kFen = "k7/P7/2K5/8/8/8/8/8 w - - 0 1";
-  run_exact({"stalemate at the horizon", kFen, {}, 1, "c6b6", 100});
-  run_exact({"stalemate in the main search", kFen, {}, 2, nullptr, kDraw});
+  run_exact_material({"stalemate at the horizon", kFen, {}, 1, "c6b6", 100});
+  run_exact_both({"stalemate in the main search", kFen, {}, 2, nullptr, kDraw});
 }
 
 TEST(SearchExact, FiftyMoveRule) {
   constexpr const char* kFen = "4k3/8/8/8/8/8/8/K2R4 w - - 99 80";
-  run_exact({"every move reaches clock 100", kFen, {}, 1, nullptr, kDraw});
+  run_exact_both({"every move reaches clock 100", kFen, {}, 1, nullptr, kDraw});
 
   // The only legal move is Bf1, which gives check at clock 100. Black could answer Rxf1 mate, but
   // the game is already drawn. Quiescence sees this node at depth 1 and the main search at depth 2.
   constexpr const char* kOnlyMove = "8/8/8/1k6/8/7B/r7/r6K w - - 99 80";
-  run_exact({"in check at clock 100, quiescence", kOnlyMove, {}, 1, "h3f1", kDraw});
-  run_exact({"in check at clock 100, main search", kOnlyMove, {}, 2, "h3f1", kDraw});
+  run_exact_both({"in check at clock 100, quiescence", kOnlyMove, {}, 1, "h3f1", kDraw});
+  run_exact_both({"in check at clock 100, main search", kOnlyMove, {}, 2, "h3f1", kDraw});
 }
 
 // Kh8 is the only move that does not reset the clock, and Re8 then mates on the hundredth ply. If
@@ -167,7 +196,7 @@ TEST(SearchExact, MateOnTheHundredthPlyInsideTheMainSearch) {
   for (const std::size_t size : kTableSizes) {
     SCOPED_TRACE(table_name(size));
     TranspositionTable tt(size);
-    const SearchResult result = search(*pos, depth_limit(3), tt);
+    const SearchResult result = search(*pos, depth_limit(3, Evaluator::kMaterial), tt);
     EXPECT_LE(result.score, -530);
     EXPECT_NE(Position::to_uci(result.best_move), "g8h8");
   }
@@ -175,8 +204,8 @@ TEST(SearchExact, MateOnTheHundredthPlyInsideTheMainSearch) {
 
 TEST(SearchExact, InsufficientMaterial) {
   constexpr const char* kFen = "4k3/8/8/8/8/8/8/4KN2 w - - 0 1";
-  run_exact({"a knight is worth nothing", kFen, {}, 1, nullptr, kDraw});
-  run_exact({"a knight is worth nothing", kFen, {}, 2, nullptr, kDraw});
+  run_exact_both({"a knight is worth nothing", kFen, {}, 1, nullptr, kDraw});
+  run_exact_both({"a knight is worth nothing", kFen, {}, 2, nullptr, kDraw});
 }
 
 TEST(SearchExact, Repetition) {
@@ -184,19 +213,23 @@ TEST(SearchExact, Repetition) {
   constexpr const char* kPerpetual = "6k1/6p1/8/7Q/8/8/rr6/6K1 w - - 0 1";
   const std::vector<const char*> once = {"d1d2", "e8e7", "d2d1"};
   const std::vector<const char*> twice = {"d1d2", "e8e7", "d2d1", "e7e8", "d1d2", "e8e7", "d2d1"};
-  run_exact({"second occurrence, first before the root", kRook, once, 1, nullptr, -500});
-  run_exact({"third occurrence", kRook, twice, 1, "e7e8", kDraw});
+  run_exact_material({"second occurrence, first before the root", kRook, once, 1, nullptr, -500});
+  run_exact_both({"third occurrence", kRook, twice, 1, "e7e8", kDraw});
 
   // Qe8+ Kh7 Qh5+ Kg8 is back at the root after 4 plies, which is not a draw yet. A fifth ply,
-  // Qe8+, repeats a position from inside the search.
+  // Qe8+, repeats a position from inside the search. Below 0 at depth 4 is a material count (the
+  // queen against two rooks and a pawn); the tables could move a small balance, so material only.
   auto pos = Position::from_fen(kPerpetual);
   ASSERT_TRUE(pos.has_value());
   for (const std::size_t size : kTableSizes) {
     SCOPED_TRACE(table_name(size));
     TranspositionTable tt(size);
-    EXPECT_LT(search(*pos, depth_limit(4), tt).score, 0);
+    EXPECT_LT(search(*pos, depth_limit(4, Evaluator::kMaterial), tt).score, 0);
   }
-  run_exact({"perpetual check", kPerpetual, {}, 5, nullptr, kDraw});
+  // White must check at every move, or Ra1 mates, and Black's replies are forced. No line wins
+  // material worth more than the 200 White is behind, and the reachable balances (-200, -100 for
+  // the g7 pawn, +300 for a rook) are too far from 0 for the tables to change the sign.
+  run_exact_both({"perpetual check", kPerpetual, {}, 5, nullptr, kDraw});
 }
 
 TEST(SearchExact, QuiescenceSeesTheRecapture) {
@@ -205,15 +238,19 @@ TEST(SearchExact, QuiescenceSeesTheRecapture) {
   for (const std::size_t size : kTableSizes) {
     SCOPED_TRACE(table_name(size));
     TranspositionTable tt(size);
-    const SearchResult result = search(*pos, depth_limit(1), tt);
+    const SearchResult result = search(*pos, depth_limit(1, Evaluator::kMaterial), tt);
     EXPECT_EQ(result.score, 700);
     EXPECT_NE(Position::to_uci(result.best_move), "e1e5");
+    // No hand sum for the HCE, but a queen against two pawns stays ahead, and Qxe5 still loses it.
+    const SearchResult hce = search(*pos, depth_limit(1, Evaluator::kHce), tt);
+    EXPECT_GT(hce.score, 0);
+    EXPECT_NE(Position::to_uci(hce.best_move), "e1e5");
   }
 }
 
 // The pawn reaches b7 inside the main search and promotes on an empty square in quiescence.
 TEST(SearchExact, QuiescenceSeesTheQuietPromotion) {
-  run_exact({"quiet promotion", "8/8/1P6/8/7k/8/8/K7 w - - 0 1", {}, 2, "b6b7", 900});
+  run_exact_material({"quiet promotion", "8/8/1P6/8/7k/8/8/K7 w - - 0 1", {}, 2, "b6b7", 900});
 }
 
 // Plain negamax: the same rules as the engine, but every move of every node is searched and
@@ -223,8 +260,8 @@ TEST(SearchExact, QuiescenceSeesTheQuietPromotion) {
 class PlainSearch {
  public:
   // `keys` holds the key of every position of the game, the current one last.
-  PlainSearch(Position& pos, std::vector<std::uint64_t> keys)
-      : pos_(pos), keys_(std::move(keys)), root_(keys_.size() - 1) {}
+  PlainSearch(Position& pos, std::vector<std::uint64_t> keys, Evaluator evaluator)
+      : pos_(pos), keys_(std::move(keys)), root_(keys_.size() - 1), evaluator_(evaluator) {}
 
   struct RootMove {
     Move move;
@@ -290,13 +327,13 @@ class PlainSearch {
 
   int quiescence(int ply) {
     if (is_repeated() || pos_.is_insufficient_material()) return kDraw;
-    if (ply >= kMaxPly) return evaluate_material(pos_);
+    if (ply >= kMaxPly) return evaluate(pos_, evaluator_);
     MoveList moves;
     pos_.legal_moves(moves);
     const bool in_check = pos_.in_check();
     if (in_check && moves.empty()) return -(kMate - ply);
     if (pos_.halfmove_clock() >= 100) return kDraw;
-    int best = in_check ? -kInfinity : evaluate_material(pos_);
+    int best = in_check ? -kInfinity : evaluate(pos_, evaluator_);
     for (const Move move : moves) {
       if (!in_check && !is_tactical(move)) continue;
       best = std::max(best, after(move, [&] { return -quiescence(ply + 1); }));
@@ -313,6 +350,7 @@ class PlainSearch {
   Position& pos_;
   std::vector<std::uint64_t> keys_;
   std::size_t root_;
+  Evaluator evaluator_;
   std::uint64_t nodes_ = 0;
 };
 
@@ -368,8 +406,7 @@ std::vector<ComparedCase> compared_cases() {
   return cases;
 }
 
-// Checks the score and the best move at every depth against the plain search.
-TEST(SearchProperty, EqualsPlainNegamax) {
+void expect_equals_plain_negamax(Evaluator evaluator) {
   std::uint64_t plain_nodes = 0;
   std::uint64_t nodes = 0;
   TranspositionTable off(0);
@@ -387,8 +424,8 @@ TEST(SearchProperty, EqualsPlainNegamax) {
     }
     for (int depth = 1; depth <= c.max_depth; ++depth) {
       SCOPED_TRACE("depth " + std::to_string(depth));
-      const PlainSearch::Result expected = PlainSearch(*pos, keys).run(depth);
-      const SearchResult result = search(*pos, depth_limit(depth), off);
+      const PlainSearch::Result expected = PlainSearch(*pos, keys, evaluator).run(depth);
+      const SearchResult result = search(*pos, depth_limit(depth, evaluator), off);
       expect_agrees(result, expected);
       plain_nodes += expected.nodes;
       nodes += result.nodes;
@@ -396,7 +433,7 @@ TEST(SearchProperty, EqualsPlainNegamax) {
       if (depth > kExactTableDepth) continue;
       SCOPED_TRACE("with a cleared table");
       tt.clear();
-      expect_agrees(search(*pos, depth_limit(depth), tt), expected);
+      expect_agrees(search(*pos, depth_limit(depth, evaluator), tt), expected);
     }
   }
   // A search that never cuts off gives the right answers too. The engine also counts the nodes of
@@ -404,32 +441,53 @@ TEST(SearchProperty, EqualsPlainNegamax) {
   EXPECT_LT(nodes, plain_nodes);
 }
 
+// Checks the score and the best move at every depth against the plain search, under each
+// evaluator. Both use the same evaluation function, so this tests the search, not the evaluation.
+TEST(SearchProperty, EqualsPlainNegamax) {
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    expect_equals_plain_negamax(evaluator);
+  }
+}
+
 // A lost cutoff or a bad move order changes no score, so only the node count shows it. Each limit
 // lies near the geometric mean of two measured counts: that of the finished search, and the lowest
-// one with a fault that the case must reveal. These are no cutoff in the main search for the first
-// case; and no cutoff in quiescence, alpha not raised after stand pat, or captures in no order for
-// the other two. The counts depend on the evaluation, so a new evaluation needs new limits. They
-// are passed as node limits, so that a failing search ends early.
+// one with a fault that the case must reveal. These are no cutoff in the main search for the main
+// search cases; and no cutoff in quiescence, alpha not raised after stand pat, or captures in no
+// order for the quiescence cases. The counts depend on the evaluation, so each evaluator has its
+// own cases and a new evaluation needs new limits. They are passed as node limits, so that a
+// failing search ends early.
 TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
   struct Case {
     const char* why;
+    Evaluator evaluator;
     const char* fen;
     int depth;
     std::uint64_t max_nodes;
   };
   const std::vector<Case> cases = {
-      {"main search", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 4, 20000},
+      {"main search", Evaluator::kMaterial,
+       "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 4, 20000},
       // Depth 1 leaves the main search nothing to cut, and there are many captures.
-      {"quiescence", "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", 1,
-       260},
-      {"quiescence, Kiwipete",
+      {"quiescence", Evaluator::kMaterial,
+       "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", 1, 260},
+      {"quiescence, Kiwipete", Evaluator::kMaterial,
        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 1, 890},
+      // Under the HCE the start position also shows a search without killers and history, whose
+      // count is 14 times the correct one; that is the smallest fault this case must reveal.
+      {"main search, killers and history", Evaluator::kHce,
+       "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 4, 9300},
+      {"quiescence", Evaluator::kHce,
+       "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", 1, 950},
+      // A child searched with an open upper end, instead of one narrowed by beta.
+      {"window narrowed by beta, Kiwipete", Evaluator::kHce,
+       "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 2, 32500},
   };
   for (const Case& c : cases) {
-    SCOPED_TRACE(c.why);
+    SCOPED_TRACE(std::string(c.why) + ", " + evaluator_name(c.evaluator));
     auto pos = Position::from_fen(c.fen);
     ASSERT_TRUE(pos.has_value());
-    SearchLimits limits = depth_limit(c.depth);
+    SearchLimits limits = depth_limit(c.depth, c.evaluator);
     limits.nodes = c.max_nodes;
     // Without the table, so that only cutoffs and move order count.
     TranspositionTable off(0);
@@ -437,7 +495,7 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
   }
 }
 
-TEST(SearchProperty, IsDeterministicAndRestoresThePosition) {
+void expect_deterministic(Evaluator evaluator) {
   for (const char* fen : {"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
                           "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1"}) {
     SCOPED_TRACE(fen);
@@ -450,42 +508,59 @@ TEST(SearchProperty, IsDeterministicAndRestoresThePosition) {
       EXPECT_EQ(a.depth, b.depth);
       EXPECT_EQ(a.nodes, b.nodes);
     };
+    const SearchLimits limits = depth_limit(4, evaluator);
     TranspositionTable tt(1);
-    const SearchResult first = search(*pos, depth_limit(4), tt);
+    const SearchResult first = search(*pos, limits, tt);
     EXPECT_TRUE(pos->raw().fullyEquals(before));
     EXPECT_EQ(first.depth, 4);
     EXPECT_GT(first.nodes, 0U);
     {
       SCOPED_TRACE("cleared table");
       tt.clear();
-      expect_equal(search(*pos, depth_limit(4), tt), first);
+      expect_equal(search(*pos, limits, tt), first);
       EXPECT_TRUE(pos->raw().fullyEquals(before));
     }
     {
       SCOPED_TRACE("new table");
       TranspositionTable fresh(1);
-      expect_equal(search(*pos, depth_limit(4), fresh), first);
+      expect_equal(search(*pos, limits, fresh), first);
     }
     {
       // Nothing but the table may be carried over.
       SCOPED_TRACE("no table");
       TranspositionTable off(0);
-      const SearchResult without = search(*pos, depth_limit(4), off);
-      expect_equal(search(*pos, depth_limit(4), off), without);
+      const SearchResult without = search(*pos, limits, off);
+      expect_equal(search(*pos, limits, off), without);
     }
+  }
+}
+
+TEST(SearchProperty, IsDeterministicAndRestoresThePosition) {
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    expect_deterministic(evaluator);
   }
 }
 
 TEST(SearchProperty, BareKingsReachTheMaximumDepth) {
   auto pos = Position::from_fen("4k3/8/8/8/8/8/8/4K3 w - - 0 1");
   ASSERT_TRUE(pos.has_value());
-  for (const std::size_t size : kTableSizes) {
-    SCOPED_TRACE(table_name(size));
-    TranspositionTable tt(size);
-    const SearchResult result = search(*pos, depth_limit(kMaxDepth), tt);
-    EXPECT_EQ(result.depth, kMaxDepth);
-    EXPECT_EQ(result.score, kDraw);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    for (const std::size_t size : kTableSizes) {
+      SCOPED_TRACE(table_name(size));
+      TranspositionTable tt(size);
+      const SearchResult result = search(*pos, depth_limit(kMaxDepth, evaluator), tt);
+      EXPECT_EQ(result.depth, kMaxDepth);
+      EXPECT_EQ(result.score, kDraw);
+    }
   }
+}
+
+// The default matters: callers that do not choose, such as search_legal_test.cpp and later bench
+// and UCI, get the handcrafted evaluation.
+TEST(SearchProperty, TheDefaultEvaluatorIsTheHce) {
+  EXPECT_EQ(SearchLimits{}.evaluator, Evaluator::kHce);
 }
 
 // Searches that share a table. The expected values follow from the rules, as in the exact rows.
@@ -494,45 +569,53 @@ constexpr const char* kMateInTwo = "7k/8/8/8/8/8/R7/1R2K3 w - - 0 1";
 constexpr const char* kRookEnding = "4k3/8/8/8/8/8/8/K2R4 w - - 0 1";
 constexpr const char* kRookEndingClock98 = "4k3/8/8/8/8/8/8/K2R4 w - - 98 80";
 
-int score_of(const char* fen, int depth, TranspositionTable& tt) {
+int score_of(const char* fen, int depth, Evaluator evaluator, TranspositionTable& tt) {
   Position pos = parse(fen);
-  return search(pos, depth_limit(depth), tt).score;
+  return search(pos, depth_limit(depth, evaluator), tt).score;
+}
+
+// For the rows whose values were worked out by hand from material values.
+int material_score_of(const char* fen, int depth, TranspositionTable& tt) {
+  return score_of(fen, depth, Evaluator::kMaterial, tt);
 }
 
 // The mate is out of reach of a new search at depth 2, which counts two rooks.
 TEST(SearchTable, ADeeperEntryIsUsed) {
   TranspositionTable tt(1);
-  EXPECT_EQ(score_of(kMateInTwo, 2, tt), 1000);
+  EXPECT_EQ(material_score_of(kMateInTwo, 2, tt), 1000);
   tt.clear();
-  EXPECT_EQ(score_of(kMateInTwo, 3, tt), kMate - 3);
-  EXPECT_EQ(score_of(kMateInTwo, 2, tt), kMate - 3);
+  EXPECT_EQ(material_score_of(kMateInTwo, 3, tt), kMate - 3);
+  EXPECT_EQ(material_score_of(kMateInTwo, 2, tt), kMate - 3);
 }
 
 // The mated side is searched first, as a root. One ply deeper in the next search, the same mate is
 // one ply further from the root.
 TEST(SearchTable, AMateIsCountedFromTheNewRoot) {
-  TranspositionTable tt(1);
-  EXPECT_EQ(score_of("7k/R7/8/8/8/8/8/1R2K3 b - - 0 1", 2, tt), -(kMate - 2));
-  EXPECT_EQ(score_of(kMateInTwo, 2, tt), kMate - 3);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    TranspositionTable tt(1);
+    EXPECT_EQ(score_of("7k/R7/8/8/8/8/8/1R2K3 b - - 0 1", 2, evaluator, tt), -(kMate - 2));
+    EXPECT_EQ(score_of(kMateInTwo, 2, evaluator, tt), kMate - 3);
+  }
 }
 
 // Every line of two plies reaches clock 100, but the entries say that the rook wins.
 TEST(SearchTable, AnEntryDoesNotHideTheFiftyMoveRule) {
   TranspositionTable tt(1);
-  EXPECT_EQ(score_of(kRookEnding, 4, tt), 500);
-  EXPECT_EQ(score_of(kRookEndingClock98, 2, tt), kDraw);
+  EXPECT_EQ(material_score_of(kRookEnding, 4, tt), 500);
+  EXPECT_EQ(material_score_of(kRookEndingClock98, 2, tt), kDraw);
 }
 
 TEST(SearchTable, AFiftyMoveDrawIsNotStored) {
   TranspositionTable tt(1);
-  EXPECT_EQ(score_of(kRookEndingClock98, 5, tt), kDraw);
-  EXPECT_EQ(score_of(kRookEnding, 2, tt), 500);
+  EXPECT_EQ(material_score_of(kRookEndingClock98, 5, tt), kDraw);
+  EXPECT_EQ(material_score_of(kRookEnding, 2, tt), 500);
 }
 
 // A mate in the table can be further away than the entry is deep. White is to win at ply 61, which
 // the 50-move rule prevents if the clock already stands at 50.
 TEST(SearchTable, AnEntryWithAMateBeyondTheFiftyMoveRuleIsNotUsed) {
-  const auto score_at_clock = [](const char* fen) {
+  const auto score_at_clock = [](const char* fen, Evaluator evaluator) {
     Position pos = parse(fen);
     TranspositionTable tt(1);
     MoveList moves;
@@ -542,27 +625,33 @@ TEST(SearchTable, AnEntryWithAMateBeyondTheFiftyMoveRuleIsNotUsed) {
       tt.store(pos.key(), 1, 5, -(kMate - 61), Bound::kExact, Move(Move::NO_MOVE));
       pos.unmake();
     }
-    return search(pos, depth_limit(2), tt).score;
+    return search(pos, depth_limit(2, evaluator), tt).score;
   };
-  EXPECT_EQ(score_at_clock(kRookEnding), kMate - 61);
-  EXPECT_EQ(score_at_clock("4k3/8/8/8/8/8/8/K2R4 w - - 50 80"), 500);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    EXPECT_EQ(score_at_clock(kRookEnding, evaluator), kMate - 61) << evaluator_name(evaluator);
+  }
+  EXPECT_EQ(score_at_clock("4k3/8/8/8/8/8/8/K2R4 w - - 50 80", Evaluator::kMaterial), 500);
 }
 
 // Ke8 reaches the position of the first search for the third time.
 TEST(SearchTable, AnEntryDoesNotHideAThirdOccurrence) {
   TranspositionTable tt(1);
-  EXPECT_EQ(score_of(kRookEnding, 3, tt), 500);
+  EXPECT_EQ(material_score_of(kRookEnding, 3, tt), 500);
   Position pos = parse(kRookEnding, {"d1d2", "e8e7", "d2d1", "e7e8", "d1d2", "e8e7", "d2d1"});
-  const SearchResult result = search(pos, depth_limit(2), tt);
+  const SearchResult result = search(pos, depth_limit(2, Evaluator::kMaterial), tt);
   EXPECT_EQ(result.score, kDraw);
   EXPECT_EQ(Position::to_uci(result.best_move), "e7e8");
 }
 
 // Qe8+ Kh7 Qh5+ Kg8 returns to the root, whose own entry from the previous iteration is deep
-// enough for a cutoff there. That would hide the draw, one ply further on, at every depth.
+// enough for a cutoff there. That would hide the draw, one ply further on, at every depth. At
+// least a draw, because White can force the repetition whatever the evaluation says.
 TEST(SearchTable, TheEntryOfTheRootDoesNotHideAPerpetualCheck) {
-  TranspositionTable tt(1);
-  EXPECT_GE(score_of("6k1/6p1/8/7Q/8/8/rr6/6K1 w - - 0 1", 7, tt), kDraw);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    TranspositionTable tt(1);
+    EXPECT_GE(score_of("6k1/6p1/8/7Q/8/8/rr6/6K1 w - - 0 1", 7, evaluator, tt), kDraw)
+        << evaluator_name(evaluator);
+  }
 }
 
 // The root has occurred once before, so after Qe8+ Kh7 Qh5+ Kg8 it is a draw at once. That score
@@ -571,8 +660,8 @@ TEST(SearchTable, TheEntryOfTheRootDoesNotHideAPerpetualCheck) {
 TEST(SearchTable, AScoreThatDependsOnTheHistoryIsNotStored) {
   TranspositionTable tt(1);
   Position repeated = parse("6k1/6p1/8/7Q/8/8/rr6/6K1 w - - 0 1", {"h5e8", "g8h7", "e8h5", "h7g8"});
-  EXPECT_EQ(search(repeated, depth_limit(4), tt).score, kDraw);
-  EXPECT_EQ(score_of("8/6pk/8/7Q/8/8/rr6/6K1 b - - 0 1", 2, tt), 200);
+  EXPECT_EQ(search(repeated, depth_limit(4, Evaluator::kMaterial), tt).score, kDraw);
+  EXPECT_EQ(material_score_of("8/6pk/8/7Q/8/8/rr6/6K1 b - - 0 1", 2, tt), 200);
 }
 
 // The search must advance the generation itself. Its own entry for the root is then newer than the
@@ -581,14 +670,17 @@ TEST(SearchTable, EverySearchStartsANewGeneration) {
   Position pos = parse(kRookEnding);
   // Differs from the root's key only in the high bits, so it falls into the same bucket.
   const auto neighbour = [&pos](std::uint64_t i) { return pos.key() ^ (i << 40); };
-  TranspositionTable tt(1);
-  for (std::uint64_t i = 1; i <= 4; ++i) {
-    tt.store(neighbour(i), 0, 9, 0, Bound::kExact, Move(Move::NO_MOVE));
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    TranspositionTable tt(1);
+    for (std::uint64_t i = 1; i <= 4; ++i) {
+      tt.store(neighbour(i), 0, 9, 0, Bound::kExact, Move(Move::NO_MOVE));
+    }
+    search(pos, depth_limit(1, evaluator), tt);
+    ASSERT_TRUE(tt.probe(pos.key(), 0).has_value());
+    tt.store(neighbour(5), 0, 1, 0, Bound::kExact, Move(Move::NO_MOVE));
+    EXPECT_TRUE(tt.probe(pos.key(), 0).has_value());
   }
-  search(pos, depth_limit(1), tt);
-  ASSERT_TRUE(tt.probe(pos.key(), 0).has_value());
-  tt.store(neighbour(5), 0, 1, 0, Bound::kExact, Move(Move::NO_MOVE));
-  EXPECT_TRUE(tt.probe(pos.key(), 0).has_value());
 }
 
 TEST(SearchTable, TableDoesNotChangeTheScore) {
@@ -611,34 +703,42 @@ TEST(SearchTable, TableDoesNotChangeTheScore) {
   }
   TranspositionTable off(0);
   TranspositionTable tt(1);
-  for (const ComparedCase& c : cases) {
-    SCOPED_TRACE(std::string(c.why) + ": " + c.fen);
-    Position pos = parse(c.fen, c.history);
-    const int expected = search(pos, depth_limit(kExactTableDepth), off).score;
-    tt.clear();
-    EXPECT_EQ(search(pos, depth_limit(kExactTableDepth), tt).score, expected) << "cleared table";
-    const SearchResult again = search(pos, depth_limit(kExactTableDepth), tt);
-    EXPECT_EQ(again.score, expected) << "filled table";
-    EXPECT_TRUE(pos.parse_uci(Position::to_uci(again.best_move)).has_value());
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    const SearchLimits limits = depth_limit(kExactTableDepth, evaluator);
+    for (const ComparedCase& c : cases) {
+      SCOPED_TRACE(std::string(c.why) + ": " + c.fen);
+      Position pos = parse(c.fen, c.history);
+      const int expected = search(pos, limits, off).score;
+      tt.clear();
+      EXPECT_EQ(search(pos, limits, tt).score, expected) << "cleared table";
+      const SearchResult again = search(pos, limits, tt);
+      EXPECT_EQ(again.score, expected) << "filled table";
+      EXPECT_TRUE(pos.parse_uci(Position::to_uci(again.best_move)).has_value());
+    }
   }
 }
 
 // An interrupted search returns dummy scores while it unwinds. None may reach the table.
 TEST(SearchTable, InterruptedSearchLeavesNoWrongEntries) {
-  for (const char* fen : {"8/8/3k4/3p4/8/3P4/3K1P2/8 w - - 0 1",
-                          "4k3/8/8/8/3p4/8/4P3/4K3 w - - 0 1", "8/P6k/8/8/8/8/p6K/8 w - - 0 1"}) {
-    SCOPED_TRACE(fen);
-    Position pos = parse(fen);
-    TranspositionTable tt(1);
-    const SearchResult cold = search(pos, depth_limit(kExactTableDepth), tt);
-    ASSERT_GT(cold.nodes, 100U);
-    for (std::uint64_t nodes = 1; nodes <= cold.nodes && !HasFailure(); ++nodes) {
-      SCOPED_TRACE("node limit " + std::to_string(nodes));
-      tt.clear();
-      SearchLimits limits = depth_limit(kExactTableDepth);
-      limits.nodes = nodes;
-      search(pos, limits, tt);
-      EXPECT_EQ(search(pos, depth_limit(kExactTableDepth), tt).score, cold.score);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    const SearchLimits full = depth_limit(kExactTableDepth, evaluator);
+    for (const char* fen : {"8/8/3k4/3p4/8/3P4/3K1P2/8 w - - 0 1",
+                            "4k3/8/8/8/3p4/8/4P3/4K3 w - - 0 1", "8/P6k/8/8/8/8/p6K/8 w - - 0 1"}) {
+      SCOPED_TRACE(fen);
+      Position pos = parse(fen);
+      TranspositionTable tt(1);
+      const SearchResult cold = search(pos, full, tt);
+      ASSERT_GT(cold.nodes, 100U);
+      for (std::uint64_t nodes = 1; nodes <= cold.nodes && !HasFailure(); ++nodes) {
+        SCOPED_TRACE("node limit " + std::to_string(nodes));
+        tt.clear();
+        SearchLimits limits = full;
+        limits.nodes = nodes;
+        search(pos, limits, tt);
+        EXPECT_EQ(search(pos, full, tt).score, cold.score);
+      }
     }
   }
 }
@@ -648,11 +748,15 @@ TEST(SearchTable, InterruptedSearchLeavesNoWrongEntries) {
 TEST(SearchTable, IllegalTableMoveIsIgnored) {
   // No position has a piece on a4 or can move one to h5.
   const Move illegal = Move::make(Square::SQ_A4, Square::SQ_H5);
-  for (const char* fen : {"8/8/3k4/3p4/8/3P4/3K1P2/8 w - - 0 1", kRookEnding}) {
-    SCOPED_TRACE(fen);
+  for (const auto& [fen, evaluator] :
+       {std::pair{"8/8/3k4/3p4/8/3P4/3K1P2/8 w - - 0 1", Evaluator::kMaterial},
+        std::pair{kRookEnding, Evaluator::kMaterial},
+        std::pair{"8/8/3k4/3p4/8/3P4/3K1P2/8 w - - 0 1", Evaluator::kHce},
+        std::pair{kRookEnding, Evaluator::kHce}}) {
+    SCOPED_TRACE(std::string(fen) + ", " + evaluator_name(evaluator));
     Position pos = parse(fen);
     TranspositionTable tt(1);
-    const SearchResult cold = search(pos, depth_limit(3), tt);
+    const SearchResult cold = search(pos, depth_limit(3, evaluator), tt);
     tt.clear();
     MoveList moves;
     pos.legal_moves(moves);
@@ -663,7 +767,7 @@ TEST(SearchTable, IllegalTableMoveIsIgnored) {
       tt.store(pos.key(), 1, 0, 0, Bound::kExact, illegal);
       pos.unmake();
     }
-    const SearchResult result = search(pos, depth_limit(3), tt);
+    const SearchResult result = search(pos, depth_limit(3, evaluator), tt);
     EXPECT_EQ(result.best_move, cold.best_move);
     EXPECT_EQ(result.score, cold.score);
     EXPECT_EQ(result.nodes, cold.nodes);
@@ -673,9 +777,13 @@ TEST(SearchTable, IllegalTableMoveIsIgnored) {
 // Only the kings can move in this locked pawn ending, so most lines meet again.
 TEST(SearchTable, TableSavesNodes) {
   Position pos = parse("8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1");
-  TranspositionTable off(0);
-  TranspositionTable tt(1);
-  EXPECT_LT(search(pos, depth_limit(8), tt).nodes, search(pos, depth_limit(8), off).nodes);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    TranspositionTable off(0);
+    TranspositionTable tt(1);
+    EXPECT_LT(search(pos, depth_limit(8, evaluator), tt).nodes,
+              search(pos, depth_limit(8, evaluator), off).nodes)
+        << evaluator_name(evaluator);
+  }
 }
 
 }  // namespace

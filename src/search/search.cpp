@@ -7,19 +7,11 @@
 #include <cstdlib>
 #include <optional>
 
-#include "eval/material.hpp"
+#include "eval/evaluate.hpp"
 #include "search/move_order.hpp"
 
 namespace engine {
 namespace {
-
-// The only place that calls an evaluation.
-int evaluate(const Position& pos) {
-  const int score = evaluate_material(pos);
-  // A larger value would be taken for a mate score.
-  assert(std::abs(score) < kMate - kMaxPly);
-  return score;
-}
 
 // The state of one call to search(). Only the table outlives the call, so equal calls with equal
 // tables give equal results.
@@ -31,6 +23,7 @@ class Searcher {
   SearchResult run();
 
  private:
+  int evaluate() const;
   int negamax(int alpha, int beta, int depth, int ply);
   int quiescence(int alpha, int beta, int ply);
   bool enter_node();
@@ -81,6 +74,14 @@ SearchResult Searcher::run() {
   }
   result.nodes = nodes_;
   return result;
+}
+
+// The only place that calls an evaluation, the one chosen in the limits.
+int Searcher::evaluate() const {
+  const int score = engine::evaluate(pos_, limits_.evaluator);
+  // A larger value would be taken for a mate score.
+  assert(std::abs(score) < kMate - kMaxPly);
+  return score;
 }
 
 // Counts the node, or returns false if a limit is reached. Every caller then returns a dummy value
@@ -218,23 +219,23 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply) {
   return best;
 }
 
-// Searches on until the position is quiet, because a material count in the middle of an exchange
+// Searches on until the position is quiet, because a static evaluation in the middle of an exchange
 // is wrong by a piece. The table is neither read nor filled here (D-018).
 //
 // Stalemate is not detected. Only some of the moves are generated when not in check, and having
 // none of those says nothing about having no legal move. A stalemating move at the last ply is
-// therefore scored by material until the next iteration sees it in negamax.
+// therefore scored by the evaluation until the next iteration sees it in negamax.
 int Searcher::quiescence(int alpha, int beta, int ply) {
   if (!enter_node()) return 0;
   if (is_drawn_by_repetition_or_material(ply)) return kDraw;
   // Captures and promotions run out, but each can be a check whose evasions are searched in full,
   // so the length of a line has no small bound. This also keeps mate scores in their range.
-  if (ply >= kMaxPly) return evaluate(pos_);
+  if (ply >= kMaxPly) return evaluate();
 
   MoveList moves;
   int best = -kInfinity;
   if (pos_.in_check()) {
-    // No stand pat: the threat to the king must be answered, so the material score is no lower
+    // No stand pat: the threat to the king must be answered, so the static evaluation is no lower
     // bound. All evasions are searched, since leaving out the quiet ones could report a false mate.
     pos_.legal_moves(moves);
     if (moves.empty()) return -(kMate - ply);
@@ -243,8 +244,8 @@ int Searcher::quiescence(int alpha, int beta, int ply) {
     // Not in check, so this cannot be mate and no moves are needed for this test.
     if (pos_.halfmove_clock() >= 100) return kDraw;
     // Stand pat: the side to move need not capture. Some quiet move is assumed to keep at least
-    // the present material, which makes the evaluation a lower bound.
-    best = evaluate(pos_);
+    // the present evaluation, which makes it a lower bound.
+    best = evaluate();
     if (best >= beta) return best;
     alpha = std::max(alpha, best);
     pos_.legal_tactical_moves(moves);

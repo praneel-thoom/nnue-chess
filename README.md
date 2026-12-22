@@ -27,7 +27,7 @@ selfplay (engine + HCE, fixed nodes)
 
 **Quantization.** Feature transformer weights and accumulators are int16; the output layer accumulates in int32. Overflow bounds are checked when a network is loaded. Integer arithmetic makes the scalar, NEON and AVX2 paths agree bit for bit.
 
-**Baseline.** A tapered handcrafted evaluation (PeSTO tables plus pawn structure, king safety and mobility terms), Texel-tuned on the same data the network trains on, so the comparison measures representation rather than tuning.
+**Baseline.** A tapered handcrafted evaluation (piece-square tables plus pawn structure, king safety and mobility terms), Texel-tuned on the same data the network trains on, so the comparison measures representation rather than tuning.
 
 ## Correctness
 

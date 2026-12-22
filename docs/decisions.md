@@ -20,6 +20,8 @@ Revisit when: profiling shows movegen dominates nps, or the library's API blocks
 
 ## D-002 HCE: PeSTO tapered tables plus a small term set, Texel-tuned on the same data (2026-12-20)
 
+Status: partly superseded by D-019 (tables written for this project, not PeSTO) and D-020 (small term set moves to M3b).
+
 Decision: start from the published PeSTO midgame/endgame tables with phase tapering; add passed pawns, isolated and doubled pawns, king shelter, mobility and bishop pair. Tune all terms with Texel tuning on the M3 dataset.
 
 Rationale: comparing an NNUE against an untuned HCE overstates the gain. Fitting both evaluators to the same labels makes the Elo comparison about representation rather than about which evaluator was tuned.
@@ -185,3 +187,15 @@ Rationale: published table sets carry licence terms that are unclear or incompat
 Rejected: copying published tables (licence); tables set entry by entry by hand without stated rules (not reproducible); generating the tables at compile time from the formulas (the tables become literal data to be tuned in M3b, so they are written out); phase-dependent material values before tuning; recomputing every hand-derived search test for the HCE; a function pointer or template parameter for the evaluator; floor division in the taper, which breaks the exact negation when the side to move changes.
 
 Revisit when: Texel tuning (M3b) replaces the values (the formula test is then removed), the small term set of D-002 is added, a tempo term is added (it breaks the exact negation when the side to move changes), or the NNUE becomes a third evaluator (M8).
+
+## D-020 M2 handcrafted evaluation is piece-square tables only; the small term set moves to M3b (2026-12-22)
+
+Decision: the HCE of milestone M2, and of its SPRT against material only, is the piece-square-table evaluation of D-019 with no further terms. The small term set of D-002 (passed, isolated and doubled pawns, king shelter, mobility, bishop pair) moves to M3b and is added with the Texel tuner, so that its weights come from tuning. This supersedes D-002 in two points: the source of the tables (D-019) and the timing of the term set. D-002's aim stands: the HCE that the NNUE is measured against in M8 has the term set and is tuned on the same data.
+
+Spec edits needed in a later change-controlled session: Section 7, M2 deliverable, "HCE (PeSTO tables + small term set)" becomes "HCE (piece-square tables with tapering, see D-019, D-020)"; Section 7, M3b deliverable, gains "the small term set of D-002 (passed, isolated and doubled pawns, king shelter, mobility, bishop pair)". Until that edit, the spec's M2 row is out of date and this entry records why.
+
+Rationale: weights set by hand for these terms would be replaced at M3b, and tuning them needs the M3 data. A smaller M2 reaches UCI, `bench` and the first SPRT sooner.
+
+Rejected: a separate task before the M2 SPRT with hand-set or cited weights.
+
+Revisit when: M3b starts.

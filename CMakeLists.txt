@@ -43,6 +43,7 @@ add_library(
   engine_core STATIC
   src/board/perft.cpp
   src/board/position.cpp
+  src/eval/evaluate.cpp
   src/eval/hce/hce.cpp
   src/eval/material.cpp
   src/search/move_order.cpp
