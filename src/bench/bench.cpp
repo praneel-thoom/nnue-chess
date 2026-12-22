@@ -78,7 +78,8 @@ std::uint64_t run_bench(int depth, std::ostream& out, std::ostream& err) {
                       std::chrono::steady_clock::now() - start)
                       .count();
   const std::uint64_t elapsed = static_cast<std::uint64_t>(std::max<std::int64_t>(ms, 1));
-  err << "Time: " << ms << " ms\n" << "Nodes per second: " << total * 1000 / elapsed << '\n';
+  err << "Time: " << ms << " ms\n"
+      << "Nodes per second: " << total * 1000 / elapsed << '\n';
   return total;
 }
 
