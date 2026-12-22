@@ -719,6 +719,73 @@ TEST(SearchTable, TableDoesNotChangeTheScore) {
   }
 }
 
+// Rule B as docs/decisions.md D-018 states it: a score may pass through the table only while the
+// halfmove clock plus its reach stays below 90. The test pins that boundary; the size of the margin
+// itself rests on design reasoning (evasions in quiescence) and is not measured here.
+TEST(SearchTable, TheClockMarginIsNinety) {
+  const auto rook_ending = [](int clock) {
+    return "4k3/8/8/8/8/8/8/K2R4 w - - " + std::to_string(clock) + " 80";
+  };
+  // Use. Every child of the root gets an exact entry of depth 1 that says -123, so the root scores
+  // 123 if the entries are used. A child has clock c + 1 and reach 1, so it is used while
+  // c + 2 < 90. Otherwise the search finds the real value: a safe rook move, any king move, and
+  // White keeps the rook, 500 by material.
+  const auto score_with_child_entries = [&rook_ending](int clock) {
+    Position pos = parse(rook_ending(clock).c_str());
+    TranspositionTable tt(1);
+    MoveList moves;
+    pos.legal_moves(moves);
+    for (const Move move : moves) {
+      pos.make(move);
+      tt.store(pos.key(), 1, 1, -123, Bound::kExact, Move(Move::NO_MOVE));
+      pos.unmake();
+    }
+    return search(pos, depth_limit(2, Evaluator::kMaterial), tt).score;
+  };
+  EXPECT_EQ(score_with_child_entries(87), 123);
+  EXPECT_EQ(score_with_child_entries(88), 500);
+
+  // Store. The root's own result, depth 1, is stored while c + 1 < 90.
+  const auto root_is_stored = [&rook_ending](int clock) {
+    Position pos = parse(rook_ending(clock).c_str());
+    TranspositionTable tt(1);
+    search(pos, depth_limit(1, Evaluator::kMaterial), tt);
+    return tt.probe(pos.key(), 0).has_value();
+  };
+  EXPECT_TRUE(root_is_stored(88));
+  EXPECT_FALSE(root_is_stored(89));
+}
+
+// With an upper bound every move only failed low, and the highest of those scores does not tell
+// which move is best, so no move is stored. Each position two plies from the root is searched once
+// at depth 1 in the last iteration, and no earlier iteration stores it, so its entry holds just
+// that result.
+TEST(SearchTable, AFailLowStoresNoMove) {
+  Position pos = parse("r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4");
+  TranspositionTable tt(1);
+  search(pos, depth_limit(3, Evaluator::kHce), tt);
+  int upper_bounds = 0;
+  MoveList moves;
+  pos.legal_moves(moves);
+  for (const Move first : moves) {
+    pos.make(first);
+    MoveList replies;
+    pos.legal_moves(replies);
+    for (const Move reply : replies) {
+      pos.make(reply);
+      const std::optional<TTHit> hit = tt.probe(pos.key(), 2);
+      if (hit.has_value() && hit->depth == 1 && hit->bound == Bound::kUpper) {
+        ++upper_bounds;
+        EXPECT_EQ(hit->move, Move(Move::NO_MOVE))
+            << Position::to_uci(first) << " " << Position::to_uci(reply);
+      }
+      pos.unmake();
+    }
+    pos.unmake();
+  }
+  EXPECT_GT(upper_bounds, 0);
+}
+
 // An interrupted search returns dummy scores while it unwinds. None may reach the table.
 TEST(SearchTable, InterruptedSearchLeavesNoWrongEntries) {
   for (const Evaluator evaluator : kBothEvaluators) {
