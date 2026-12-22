@@ -65,6 +65,12 @@ SearchResult Searcher::run() {
     result.best_move = root_move_;
     result.score = score;
     result.depth = depth;
+    // Before the mate test below, so that the depth that ends the search is reported too.
+    if (limits_.on_iteration) {
+      SearchResult so_far = result;
+      so_far.nodes = nodes_;
+      limits_.on_iteration(so_far);
+    }
     // Every line of `depth` plies has been searched: only alpha-beta cuts lines off, and a table
     // entry replaces a search only if it is at least as deep. So no shorter mate exists and going
     // deeper cannot change the score, apart from the path dependence that remains in table scores
