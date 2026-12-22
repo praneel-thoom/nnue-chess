@@ -168,3 +168,20 @@ Known limits: a stored score can still include a repetition that exists only on 
 Rejected: a global table; mixing the halfmove clock into the key; ignoring path dependence; keeping killers and history between searches, which would make results depend on more than the table.
 
 Revisit when: strength tests are available for quiescence probing and for partial iterations, or search uses more than one thread.
+
+## D-019 Handcrafted evaluation: self-written piece-square tables with tapering (2026-12-22)
+
+Decision:
+
+- The handcrafted evaluation is material plus midgame and endgame piece-square tables, blended by game phase. The tables are written for this project. Each is produced by a short formula from stated design rules (for example: knights lose value with distance from the centre and on the rim; pawns gain value as they advance; the king is sheltered on the wings in the middlegame and central in the endgame). The rules and formulas are stated in the header of `src/eval/hce/pst_tables.hpp`, so the tables can be regenerated from them. No published table is used.
+- Material uses textbook values, the same as the material-only evaluation: pawn 100, knight 320, bishop 330, rook 500, queen 900, equal in the midgame and the endgame. Material is added outside the taper.
+- Tables are indexed from the piece's own side with a1 = 0: a white piece on square s reads entry s and a black piece entry s ^ 56, as in the NNUE feature index.
+- Game phase: knight and bishop 1, rook 2, queen 4, summed over both sides and capped at 24. The table part is (mg * phase + eg * (24 - phase)) / 24 from the side to move, with division truncating toward zero, so that the same board with the other side to move scores exactly the negative. The colour flip of INV-S5 changes neither sum and keeps the score exactly.
+- The search takes the evaluation from `SearchLimits::evaluator`, either the HCE (default) or material only. Material stays as the baseline of the M2 SPRT and for search tests whose expected scores were derived by hand from material values.
+- Checks: a unit test recomputes every table entry from the stated formulas; rule tests check the orderings the rules imply; orientation, phase, taper, bounds and colour symmetry are tested. A local self-play check plays the HCE against material from 32 fixed openings with both colours at fixed nodes and requires the HCE to score at least 36 of 64 points (wins minus losses at least 8). It is a smoke check against gross errors, not a strength measurement; the M2 gate is the SPRT.
+
+Rationale: published table sets carry licence terms that are unclear or incompatible with this repository (the Chess Programming Wiki copy of the PeSTO tables is CC BY-SA 3.0 without a revision id, and the PeSTO author's page says nothing about reuse), so the tables are written here. Stating them as formulas from rules makes them reproducible and reviewable, and they are untuned on purpose: Texel tuning in M3b replaces the values. Equal material in both evaluators makes the M2 SPRT measure the tables and the taper alone.
+
+Rejected: copying published tables (licence); tables set entry by entry by hand without stated rules (not reproducible); generating the tables at compile time from the formulas (the tables become literal data to be tuned in M3b, so they are written out); phase-dependent material values before tuning; recomputing every hand-derived search test for the HCE; a function pointer or template parameter for the evaluator; floor division in the taper, which breaks the exact negation when the side to move changes.
+
+Revisit when: Texel tuning (M3b) replaces the values (the formula test is then removed), the small term set of D-002 is added, a tempo term is added (it breaks the exact negation when the side to move changes), or the NNUE becomes a third evaluator (M8).

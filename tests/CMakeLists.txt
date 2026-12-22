@@ -2,6 +2,7 @@ add_executable(
   unit_tests
   unit/smoke_test.cpp
   unit/board_roundtrip_test.cpp
+  unit/hce_test.cpp
   unit/material_test.cpp
   unit/move_order_test.cpp
   unit/perft_test.cpp
