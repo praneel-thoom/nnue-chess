@@ -1,0 +1,611 @@
+// The UCI loop, driven through its line interface: a feeder thread plays the GUI while run()
+// executes on the test's own thread, as on the engine's main thread. Timeouts are generous
+// backstops, not timing assertions, so that the tests stay stable under sanitizers and on loaded CI
+// runners.
+#include "uci/uci.hpp"
+
+#include <gtest/gtest.h>
+
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <mutex>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "board/position.hpp"
+#include "eval/evaluate.hpp"
+#include "search/search.hpp"
+#include "search/tt.hpp"
+#include "uci/perft_command.hpp"
+#include "uci/uci_text.hpp"
+
+namespace engine::uci {
+namespace {
+
+using namespace std::chrono_literals;
+
+// Long enough for a sanitizer build on a slow runner; a correct engine answers in milliseconds.
+constexpr auto kBackstop = 60s;
+
+bool starts_with(const std::string& s, std::string_view prefix) {
+  return s.compare(0, prefix.size(), prefix) == 0;
+}
+
+// The value after `key` in an `info` line, or empty.
+std::string field(const std::string& line, const std::string& key) {
+  std::istringstream in(line);
+  std::string word;
+  while (in >> word) {
+    if (word == key) {
+      std::string value;
+      in >> value;
+      if (key == "score") {
+        std::string number;
+        in >> number;
+        value += " " + number;
+      }
+      return value;
+    }
+  }
+  return "";
+}
+
+class Session {
+ public:
+  Session()
+      : engine_([this](std::string_view line) { record(out_, line); },
+                [this](std::string_view line) { record(err_, line); }) {}
+
+  // Runs `script` on a feeder thread while run() executes here. When the script returns, the
+  // input ends, which stops any search and ends run(), unless the script already sent quit.
+  void play(const std::function<void(Session&)>& script) {
+    std::thread feeder([&] {
+      script(*this);
+      engine_.end_of_input();
+    });
+    engine_.run();
+    exited_ = true;
+    feeder.join();
+  }
+
+  void send(std::string_view line) { engine_.submit(line); }
+
+  // Waits until the output has a line, at index `from` or later, that satisfies `pred`, and
+  // returns its index.
+  std::optional<std::size_t> wait_for(const std::function<bool(const std::string&)>& pred,
+                                      std::size_t from = 0,
+                                      std::chrono::milliseconds timeout = kBackstop) {
+    std::unique_lock lock(mutex_);
+    std::optional<std::size_t> found;
+    cv_.wait_for(lock, timeout, [&] {
+      for (std::size_t i = from; i < out_.size(); ++i) {
+        if (pred(out_[i])) {
+          found = i;
+          return true;
+        }
+      }
+      return false;
+    });
+    return found;
+  }
+
+  std::optional<std::size_t> wait_for_line(const std::string& exact, std::size_t from = 0,
+                                           std::chrono::milliseconds timeout = kBackstop) {
+    return wait_for([&](const std::string& l) { return l == exact; }, from, timeout);
+  }
+
+  std::optional<std::size_t> wait_for_prefix(const std::string& prefix, std::size_t from = 0,
+                                             std::chrono::milliseconds timeout = kBackstop) {
+    return wait_for([&](const std::string& l) { return starts_with(l, prefix); }, from, timeout);
+  }
+
+  // isready is queued behind earlier commands when no search runs, so its answer shows that they
+  // are done. Returns the index after the readyok line.
+  std::size_t sync() {
+    const std::size_t from = size();
+    send("isready");
+    const std::optional<std::size_t> at = wait_for_line("readyok", from);
+    EXPECT_TRUE(at.has_value()) << "no readyok";
+    return at ? *at + 1 : size();
+  }
+
+  std::vector<std::string> out() {
+    std::lock_guard lock(mutex_);
+    return out_;
+  }
+  std::vector<std::string> err() {
+    std::lock_guard lock(mutex_);
+    return err_;
+  }
+  std::size_t size() {
+    std::lock_guard lock(mutex_);
+    return out_.size();
+  }
+  bool exited() const { return exited_; }
+  UciEngine& engine() { return engine_; }
+
+ private:
+  void record(std::vector<std::string>& lines, std::string_view line) {
+    {
+      std::lock_guard lock(mutex_);
+      lines.emplace_back(line);
+    }
+    cv_.notify_all();
+  }
+
+  std::mutex mutex_;
+  std::condition_variable cv_;
+  std::vector<std::string> out_;
+  std::vector<std::string> err_;
+  std::atomic<bool> exited_{false};
+  UciEngine engine_;
+};
+
+// Lines from `from` on that start with `prefix`.
+std::vector<std::string> lines_with(const std::vector<std::string>& lines, std::string_view prefix,
+                                    std::size_t from = 0) {
+  std::vector<std::string> found;
+  for (std::size_t i = from; i < lines.size(); ++i) {
+    if (starts_with(lines[i], prefix)) found.push_back(lines[i]);
+  }
+  return found;
+}
+
+bool is_legal_bestmove(const std::string& line, const Position& pos) {
+  if (!starts_with(line, "bestmove ")) return false;
+  return pos.parse_uci(line.substr(9)).has_value();
+}
+
+Position parse(const char* fen) {
+  std::optional<Position> pos = Position::from_fen(fen);
+  EXPECT_TRUE(pos.has_value()) << fen;
+  return pos.value_or(Position::startpos());
+}
+
+SearchResult direct_search(const char* fen, int depth, Evaluator evaluator,
+                           std::size_t table_mebibytes = 16) {
+  Position pos = parse(fen);
+  TranspositionTable tt(table_mebibytes);
+  SearchLimits limits;
+  limits.depth = depth;
+  limits.evaluator = evaluator;
+  return search(pos, limits, tt);
+}
+
+// Runs `go_line` and returns the last info line and the bestmove line of that search.
+struct GoOutput {
+  std::vector<std::string> infos;
+  std::string bestmove;
+};
+
+GoOutput go_and_wait(Session& s, const std::string& go_line) {
+  const std::size_t from = s.size();
+  s.send(go_line);
+  const std::optional<std::size_t> at = s.wait_for_prefix("bestmove", from);
+  EXPECT_TRUE(at.has_value()) << "no bestmove after " << go_line;
+  GoOutput result;
+  if (!at) return result;
+  const std::vector<std::string> lines = s.out();
+  for (std::size_t i = from; i < *at; ++i) {
+    if (starts_with(lines[i], "info depth")) result.infos.push_back(lines[i]);
+  }
+  result.bestmove = lines[*at];
+  return result;
+}
+
+// A field of the last info line, or empty if there was none.
+std::string last_field(const GoOutput& go, const std::string& key) {
+  return go.infos.empty() ? std::string() : field(go.infos.back(), key);
+}
+
+constexpr const char* kStartFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+constexpr const char* kMatedInOne = "7k/R7/8/8/8/8/8/1R2K3 b - - 0 1";
+constexpr const char* kLockedPawns = "8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1";
+
+TEST(UciLoop, UciListsTheOptions) {
+  Session s;
+  s.play([](Session& session) {
+    session.send("uci");
+    EXPECT_TRUE(session.wait_for_line("uciok").has_value());
+    session.sync();
+  });
+  const std::vector<std::string> out = s.out();
+  ASSERT_GE(out.size(), 5U);
+  EXPECT_EQ(out[0], "id name nnue-chess");
+  EXPECT_TRUE(starts_with(out[1], "id author "));
+  EXPECT_EQ(out[2], "option name Hash type spin default 16 min 1 max 1024");
+  EXPECT_EQ(out[3], "option name Evaluator type combo default HCE var HCE var Material");
+  EXPECT_EQ(out[4], "uciok");
+  EXPECT_EQ(out.back(), "readyok");
+}
+
+TEST(UciLoop, PositionKeepsTheHistory) {
+  Session s;
+  s.play([](Session& session) {
+    session.send("position startpos moves g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8");
+    session.sync();
+  });
+  EXPECT_EQ(s.engine().position().fen(),
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 8 5");
+  EXPECT_TRUE(s.engine().position().is_repetition(0));
+}
+
+TEST(UciLoop, InvalidPositionLeavesThePositionUnchanged) {
+  Session s;
+  s.play([](Session& session) {
+    session.send("position startpos moves e2e4");
+    session.sync();
+    const std::size_t from = session.size();
+    session.send("position startpos moves e2e4 e7e5 e1e3");
+    session.send("position fen 4k3/9/8/8/8/8/8/K2R4 w - - 0 1");
+    session.sync();
+    const std::vector<std::string> errors = lines_with(session.out(), "info string error", from);
+    ASSERT_EQ(errors.size(), 2U);
+    EXPECT_NE(errors[0].find("e1e3"), std::string::npos);
+    EXPECT_NE(errors[1].find("fen"), std::string::npos);
+  });
+  EXPECT_EQ(s.engine().position().fen(),
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+}
+
+TEST(UciLoop, GoDepthPrintsEveryIterationThenABestMove) {
+  Session s;
+  GoOutput go;
+  s.play([&go](Session& session) {
+    session.send("position startpos");
+    go = go_and_wait(session, "go depth 3");
+  });
+  ASSERT_EQ(go.infos.size(), 3U);
+  for (int depth = 1; depth <= 3; ++depth) {
+    const std::string& info = go.infos[static_cast<std::size_t>(depth - 1)];
+    EXPECT_EQ(field(info, "depth"), std::to_string(depth)) << info;
+    EXPECT_FALSE(field(info, "time").empty()) << info;
+    EXPECT_FALSE(field(info, "nps").empty()) << info;
+    EXPECT_FALSE(field(info, "pv").empty()) << info;
+  }
+  EXPECT_TRUE(is_legal_bestmove(go.bestmove, Position::startpos())) << go.bestmove;
+  // The engine's table is new, 16 MiB, so the search equals a direct one.
+  const SearchResult direct = direct_search(kStartFen, 3, Evaluator::kHce);
+  EXPECT_EQ(field(go.infos.back(), "score"), format_score(direct.score));
+  EXPECT_EQ(field(go.infos.back(), "nodes"), std::to_string(direct.nodes));
+  EXPECT_EQ(field(go.infos.back(), "pv"), Position::to_uci(direct.best_move));
+  EXPECT_EQ(go.bestmove, "bestmove " + Position::to_uci(direct.best_move));
+}
+
+TEST(UciLoop, GoNodesOneGivesALegalMove) {
+  Session s;
+  GoOutput go;
+  s.play([&go](Session& session) {
+    session.send("position startpos moves e2e4");
+    go = go_and_wait(session, "go nodes 1");
+  });
+  EXPECT_TRUE(go.infos.empty());
+  Position after = parse("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+  EXPECT_TRUE(is_legal_bestmove(go.bestmove, after)) << go.bestmove;
+}
+
+// Mated in one: the search ends by itself at depth 2, long before `stop`.
+TEST(UciLoop, InfiniteWaitsForStop) {
+  Session s;
+  s.play([](Session& session) {
+    session.send(std::string("position fen ") + kMatedInOne);
+    const std::size_t from = session.size();
+    session.send("go infinite");
+    const auto depth2 = session.wait_for(
+        [](const std::string& l) { return starts_with(l, "info depth 2 "); }, from);
+    ASSERT_TRUE(depth2.has_value());
+    EXPECT_EQ(field(session.out()[*depth2], "score"), "mate -1");
+    // isready during the search is answered at once, not queued behind it.
+    const std::size_t before_ready = session.size();
+    session.send("isready");
+    EXPECT_TRUE(session.wait_for_line("readyok", before_ready, 10s).has_value());
+    // A short wait for a bestmove that must not come.
+    EXPECT_FALSE(session.wait_for_prefix("bestmove", from, 300ms).has_value());
+    session.send("stop");
+    const auto best = session.wait_for_prefix("bestmove", from);
+    ASSERT_TRUE(best.has_value());
+    EXPECT_EQ(session.out()[*best], "bestmove h8g8");
+    session.sync();
+    EXPECT_EQ(lines_with(session.out(), "bestmove", from).size(), 1U);
+  });
+}
+
+TEST(UciLoop, BareGoIsInfinite) {
+  Session s;
+  s.play([](Session& session) {
+    session.send(std::string("position fen ") + kMatedInOne);
+    const std::size_t from = session.size();
+    session.send("go");
+    ASSERT_TRUE(session.wait_for_prefix("info depth 2 ", from).has_value());
+    EXPECT_FALSE(session.wait_for_prefix("bestmove", from, 300ms).has_value());
+    session.send("stop");
+    EXPECT_TRUE(session.wait_for_line("bestmove h8g8", from).has_value());
+  });
+}
+
+TEST(UciLoop, StopAtOnceGivesOneLegalMove) {
+  Session s;
+  s.play([](Session& session) {
+    session.send("position startpos");
+    const std::size_t from = session.size();
+    session.send("go infinite");
+    session.send("stop");
+    const auto best = session.wait_for_prefix("bestmove", from);
+    ASSERT_TRUE(best.has_value());
+    EXPECT_TRUE(is_legal_bestmove(session.out()[*best], Position::startpos()));
+    session.sync();
+    EXPECT_EQ(lines_with(session.out(), "bestmove", from).size(), 1U);
+  });
+}
+
+// A `stop` while idle must not stop the next search.
+TEST(UciLoop, StopWhenIdleIsIgnored) {
+  Session s;
+  GoOutput go;
+  s.play([&go](Session& session) {
+    session.send("stop");
+    session.sync();
+    go = go_and_wait(session, "go depth 2");
+  });
+  EXPECT_EQ(go.infos.size(), 2U);
+}
+
+TEST(UciLoop, QuitDuringAnInfiniteSearch) {
+  Session s;
+  bool exited = false;
+  s.play([&exited](Session& session) {
+    session.send("position startpos");
+    const std::size_t from = session.size();
+    session.send("go infinite");
+    ASSERT_TRUE(session.wait_for_prefix("info depth 1 ", from).has_value());
+    session.send("quit");
+    const auto best = session.wait_for_prefix("bestmove", from);
+    ASSERT_TRUE(best.has_value());
+    EXPECT_TRUE(is_legal_bestmove(session.out()[*best], Position::startpos()));
+    // run() returns on quit alone, before the script ends the input.
+    const auto deadline = std::chrono::steady_clock::now() + kBackstop;
+    while (!session.exited() && std::chrono::steady_clock::now() < deadline) {
+      std::this_thread::sleep_for(1ms);
+    }
+    exited = session.exited();
+  });
+  EXPECT_TRUE(exited);
+}
+
+TEST(UciLoop, NoLegalMove) {
+  Session s;
+  GoOutput stalemate;
+  GoOutput mate;
+  s.play([&](Session& session) {
+    session.send("position fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
+    stalemate = go_and_wait(session, "go depth 3");
+    session.send("position fen 7k/6Q1/6K1/8/8/8/8/8 b - - 0 1");
+    mate = go_and_wait(session, "go depth 3");
+  });
+  ASSERT_EQ(stalemate.infos.size(), 1U);
+  EXPECT_EQ(field(stalemate.infos[0], "depth"), "0");
+  EXPECT_EQ(field(stalemate.infos[0], "score"), "cp 0");
+  EXPECT_EQ(stalemate.bestmove, "bestmove 0000");
+  ASSERT_EQ(mate.infos.size(), 1U);
+  EXPECT_EQ(field(mate.infos[0], "score"), "mate 0");
+  EXPECT_EQ(mate.bestmove, "bestmove 0000");
+}
+
+// Infinite mode applies to a position without moves too: bestmove 0000 only after stop.
+TEST(UciLoop, NoLegalMoveInInfiniteMode) {
+  Session s;
+  s.play([](Session& session) {
+    session.send("position fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
+    const std::size_t from = session.size();
+    session.send("go infinite");
+    EXPECT_FALSE(session.wait_for_prefix("bestmove", from, 300ms).has_value());
+    session.send("stop");
+    EXPECT_TRUE(session.wait_for_line("bestmove 0000", from).has_value());
+  });
+}
+
+// The engine's table is kept between searches and cleared by ucinewgame. Depth 8 in the locked
+// pawn ending, as in SearchTable.TableSavesNodes.
+TEST(UciLoop, UcinewgameClearsTheTable) {
+  Session s;
+  std::string first, second, third;
+  s.play([&](Session& session) {
+    session.send(std::string("position fen ") + kLockedPawns);
+    first = last_field(go_and_wait(session, "go depth 8"), "nodes");
+    second = last_field(go_and_wait(session, "go depth 8"), "nodes");
+    session.send("ucinewgame");
+    third = last_field(go_and_wait(session, "go depth 8"), "nodes");
+  });
+  EXPECT_LT(std::stoull(second), std::stoull(first));
+  EXPECT_EQ(third, first);
+  EXPECT_EQ(first, std::to_string(direct_search(kLockedPawns, 8, Evaluator::kHce).nodes));
+}
+
+// A position and depth where a 1 MiB table overflows and gives other node counts than 16 MiB. The
+// test checks that precondition, so that it fails rather than passes vacuously if search changes.
+constexpr const char* kHashFen =
+    "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+constexpr int kHashDepth = 6;
+
+TEST(UciLoop, HashResizesTheTable) {
+  const std::uint64_t small = direct_search(kHashFen, kHashDepth, Evaluator::kHce, 1).nodes;
+  const std::uint64_t large = direct_search(kHashFen, kHashDepth, Evaluator::kHce, 16).nodes;
+  ASSERT_NE(small, large) << "precondition: the table size must matter here";
+
+  Session s;
+  std::vector<std::string> reports;
+  std::string resized_nodes, kept_nodes;
+  int size_after_one = 0;
+  s.play([&](Session& session) {
+    session.send("setoption name Hash value 1");
+    session.send(std::string("position fen ") + kHashFen);
+    const std::string go = "go depth " + std::to_string(kHashDepth);
+    resized_nodes = last_field(go_and_wait(session, go), "nodes");
+    session.send("setoption name Hash value 2000");
+    session.send("setoption name Hash value 3");
+    session.send("setoption name hash value 1");
+    session.sync();
+    reports = lines_with(session.out(), "info string");
+    // Resizing cleared the table, so this search starts as the first one did.
+    kept_nodes = last_field(go_and_wait(session, go), "nodes");
+  });
+  size_after_one = s.engine().hash_mebibytes();
+  ASSERT_EQ(reports.size(), 4U);
+  EXPECT_EQ(reports[0], "info string Hash 1 MiB");
+  EXPECT_NE(reports[1].find("error"), std::string::npos);
+  // 3 MiB does not fit a power of two of buckets; the table takes 2.
+  EXPECT_EQ(reports[2], "info string Hash 2 MiB");
+  EXPECT_EQ(reports[3], "info string Hash 1 MiB");
+  EXPECT_EQ(resized_nodes, std::to_string(small));
+  EXPECT_EQ(kept_nodes, std::to_string(small));
+  EXPECT_EQ(size_after_one, 1);
+  EXPECT_EQ(static_cast<std::size_t>(size_after_one),
+            TranspositionTable::bucket_count(1) * 64 / (std::size_t{1} << 20));
+}
+
+TEST(UciLoop, RejectedHashKeepsTheSize) {
+  Session s;
+  s.play([](Session& session) {
+    session.send("setoption name Hash value 2000");
+    session.send("setoption name Hash value abc");
+    session.sync();
+  });
+  EXPECT_EQ(s.engine().hash_mebibytes(), 16);
+}
+
+TEST(UciLoop, EvaluatorOptionSelectsTheEvaluation) {
+  const SearchResult hce = direct_search(kStartFen, 3, Evaluator::kHce);
+  const SearchResult material = direct_search(kStartFen, 3, Evaluator::kMaterial);
+  ASSERT_NE(hce.score, material.score) << "precondition: the evaluators must differ here";
+
+  Session s;
+  GoOutput material_go, hce_go;
+  s.play([&](Session& session) {
+    session.send("position startpos");
+    session.send("setoption name Evaluator value Material");
+    material_go = go_and_wait(session, "go depth 3");
+    session.send("ucinewgame");
+    session.send("setoption name Evaluator value HCE");
+    hce_go = go_and_wait(session, "go depth 3");
+  });
+  EXPECT_EQ(last_field(material_go, "score"), format_score(material.score));
+  EXPECT_EQ(last_field(material_go, "nodes"), std::to_string(material.nodes));
+  EXPECT_EQ(last_field(hce_go, "score"), format_score(hce.score));
+  EXPECT_EQ(last_field(hce_go, "nodes"), std::to_string(hce.nodes));
+  EXPECT_EQ(s.engine().evaluator(), Evaluator::kHce);
+}
+
+TEST(UciLoop, UnknownOptionIsAnError) {
+  Session s;
+  s.play([](Session& session) {
+    session.send("setoption name Ponder value true");
+    const std::size_t end = session.sync();
+    EXPECT_EQ(lines_with(session.out(), "info string error").size(), 1U);
+    EXPECT_EQ(end, 2U);
+  });
+}
+
+// perft counts from the position set by `position`.
+TEST(UciLoop, PerftUsesThePosition) {
+  constexpr const char* kAfterE4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+  Position pos = Position::startpos();
+  std::istringstream args(std::string("2 ") + kAfterE4);
+  std::ostringstream expected;
+  perft_command(pos, args, expected);
+
+  Session s;
+  std::vector<std::string> got;
+  s.play([&got](Session& session) {
+    session.send("position startpos moves e2e4");
+    const std::size_t from = session.sync();
+    session.send("perft 2");
+    const std::size_t end = session.sync() - 1;
+    const std::vector<std::string> out = session.out();
+    got.assign(out.begin() + static_cast<std::ptrdiff_t>(from),
+               out.begin() + static_cast<std::ptrdiff_t>(end));
+  });
+  std::string joined;
+  for (const std::string& line : got) joined += line + "\n";
+  EXPECT_EQ(joined, expected.str());
+}
+
+TEST(UciLoop, BadGoIsAnError) {
+  Session s;
+  s.play([](Session& session) {
+    session.send("go depth x");
+    // Not sync() alone: an isready queued behind a `go` is answered as soon as the go starts,
+    // which may be before the go writes its error.
+    EXPECT_TRUE(session.wait_for_prefix("info string error").has_value());
+    session.sync();
+    EXPECT_EQ(lines_with(session.out(), "info string error").size(), 1U);
+    EXPECT_TRUE(lines_with(session.out(), "bestmove").empty());
+  });
+}
+
+TEST(UciLoop, IgnoredGoTokensAreReported) {
+  Session s;
+  GoOutput go;
+  s.play([&go](Session& session) { go = go_and_wait(session, "go ponder depth 1"); });
+  EXPECT_EQ(go.infos.size(), 1U);
+  EXPECT_EQ(lines_with(s.out(), "info string ignored").size(), 1U);
+}
+
+// A search that ends before its deadline cancels the timer: bestmove follows the depth limit, not
+// the ten minute movetime. Without the cancellation the timer thread's join would wait it out.
+TEST(UciLoop, TimerIsCancelledWhenTheSearchEndsFirst) {
+  Session s;
+  s.play([](Session& session) {
+    session.send("position startpos");
+    const std::size_t from = session.size();
+    session.send("go depth 1 movetime 600000");
+    EXPECT_TRUE(session.wait_for_prefix("bestmove", from, 10s).has_value())
+        << "no bestmove within 10 s";
+  });
+}
+
+TEST(UciLoop, MovetimeReturns) {
+  Session s;
+  GoOutput go;
+  s.play([&go](Session& session) {
+    session.send("position startpos");
+    go = go_and_wait(session, "go movetime 50");
+  });
+  EXPECT_TRUE(is_legal_bestmove(go.bestmove, Position::startpos())) << go.bestmove;
+}
+
+TEST(UciLoop, ClockReturns) {
+  Session s;
+  GoOutput go;
+  s.play([&go](Session& session) {
+    session.send("position startpos moves e2e4");
+    go = go_and_wait(session, "go wtime 100 btime 300 winc 0 binc 0");
+  });
+  Position after = parse("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+  EXPECT_TRUE(is_legal_bestmove(go.bestmove, after)) << go.bestmove;
+}
+
+// Local only, like task 06's timing slice: a tight bound depends on the machine's load.
+TEST(UciLoop, DISABLED_MovetimeIsKept) {
+  Session s;
+  std::chrono::milliseconds elapsed{};
+  s.play([&elapsed](Session& session) {
+    session.send("position startpos");
+    session.sync();
+    const auto start = std::chrono::steady_clock::now();
+    go_and_wait(session, "go movetime 100");
+    elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - start);
+  });
+  EXPECT_GE(elapsed.count(), 100);
+  EXPECT_LT(elapsed.count(), 150);
+}
+
+}  // namespace
+}  // namespace engine::uci
