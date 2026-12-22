@@ -8,11 +8,13 @@
 #include <limits>
 
 #include "board/position.hpp"
+#include "eval/evaluate.hpp"
 #include "search/score.hpp"
 #include "search/tt.hpp"
 
 namespace engine {
 
+// The limits of one search, and the one setting that is chosen per search, the evaluation.
 struct SearchLimits {
   // From 1 to kMaxDepth.
   int depth = kMaxDepth;
@@ -20,6 +22,9 @@ struct SearchLimits {
   std::uint64_t nodes = std::numeric_limits<std::uint64_t>::max();
   // If not null, the search ends soon after another thread sets it to true.
   const std::atomic<bool>* stop = nullptr;
+  // The static evaluation at the leaves. Material only is kept as a baseline and for tests whose
+  // expected scores were worked out from material values.
+  Evaluator evaluator = Evaluator::kHce;
 };
 
 struct SearchResult {
