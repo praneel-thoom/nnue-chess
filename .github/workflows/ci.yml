@@ -62,6 +62,93 @@ jobs:
       - name: test
         run: cd build && ctest -L "fast|oracle" -j 3
 
+  # INV-S1 and INV-I2 (docs/decisions.md D-021): the bench total of every build must equal the
+  # "Bench: <total>" line of the commit message. All three entries compare with the same line, so
+  # they also agree with each other when they pass. The comparison with bench/signature.txt is
+  # added separately.
+  bench-signature:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-gcc-avx2
+            os: ubuntu-24.04
+            cxx: g++
+            pkg: g++
+            simd: AVX2
+          - name: linux-clang-scalar
+            os: ubuntu-24.04
+            cxx: clang++
+            # The compiler binary is clang++, the Ubuntu package is clang.
+            pkg: clang
+            simd: SCALAR
+          - name: macos-clang-neon
+            os: macos-15
+            cxx: ""
+            pkg: ""
+            simd: NEON
+    name: bench-signature (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # On a pull request the default checkout is a merge commit of the head into the base,
+          # whose message is not the head commit's. The head commit is the one that must carry the
+          # Bench line, and its tree is the one measured. On a push, the pushed commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: deps
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get update && sudo apt-get install -y ninja-build ${{ matrix.pkg }}
+          else
+            brew install ninja
+          fi
+      - name: configure
+        run: |
+          compiler=""
+          [ -z "${{ matrix.cxx }}" ] || compiler="-DCMAKE_CXX_COMPILER=${{ matrix.cxx }}"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release $compiler -DNNUE_SIMD=${{ matrix.simd }} -DNNUE_BUILD_TESTS=OFF -DNNUE_WERROR=ON
+      - name: build
+        run: ninja -C build engine
+      - name: bench
+        run: |
+          build/engine bench > bench-${{ matrix.name }}.txt
+          cat bench-${{ matrix.name }}.txt
+      # Pull requests only: the head commit's "Bench:" line must equal the real output. Pushes to
+      # main skip it, so any merge method is allowed (a squash or merge commit need not carry the
+      # line); they still run the platform agreement check below.
+      - name: commit message Bench line
+        if: github.event_name == 'pull_request'
+        run: cmake -DENGINE=build/engine -DCOMMIT=HEAD -P cmake/check_bench_commit.cmake
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-${{ matrix.name }}
+          path: bench-${{ matrix.name }}.txt
+
+  # Every event: the three builds must print the same bench output, line for line.
+  bench-agreement:
+    needs: bench-signature
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bench-*
+          merge-multiple: true
+      - name: compare
+        run: |
+          ls bench-*.txt
+          status=0
+          for f in bench-*.txt; do
+            tail -1 "$f"
+            if ! diff bench-linux-gcc-avx2.txt "$f" > /dev/null; then
+              echo "$f differs from bench-linux-gcc-avx2.txt; first differing lines:"
+              diff bench-linux-gcc-avx2.txt "$f" | head -5
+              status=1
+            fi
+          done
+          [ "$(ls bench-*.txt | wc -l)" -eq 3 ] || { echo "expected 3 bench outputs"; status=1; }
+          exit $status
+
   python:
     runs-on: ubuntu-24.04
     defaults:

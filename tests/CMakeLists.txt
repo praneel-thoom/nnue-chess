@@ -1,6 +1,7 @@
 add_executable(
   unit_tests
   unit/smoke_test.cpp
+  unit/bench_test.cpp
   unit/board_roundtrip_test.cpp
   unit/hce_test.cpp
   unit/material_test.cpp
@@ -19,13 +20,16 @@ target_link_libraries(unit_tests PRIVATE engine_core GTest::gtest_main)
 nnue_set_warnings(unit_tests)
 gtest_discover_tests(unit_tests PROPERTIES LABELS fast)
 
-# End-to-end: the engine binary itself, with piped input. Covers the dispatch in main.cpp,
-# which the unit tests do not reach.
+# End-to-end: the engine binary itself, with piped input and from the command line. Covers the
+# dispatch in main.cpp, which the unit tests do not reach.
 add_test(NAME uci_session
          COMMAND ${CMAKE_COMMAND} -DENGINE=$<TARGET_FILE:engine> -DMODE=session
                  -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/uci/session_basic.txt
                  -P ${PROJECT_SOURCE_DIR}/cmake/run_uci_session.cmake)
-set_tests_properties(uci_session PROPERTIES LABELS fast TIMEOUT 300)
+add_test(NAME engine_bench_cli
+         COMMAND ${CMAKE_COMMAND} -DENGINE=$<TARGET_FILE:engine> -DMODE=bench
+                 -P ${PROJECT_SOURCE_DIR}/cmake/run_uci_session.cmake)
+set_tests_properties(uci_session engine_bench_cli PROPERTIES LABELS fast TIMEOUT 300)
 
 # The HCE self-play smoke check (64 games). Local only: run it in Release before review. Like
 # perft_full below, the label must match neither "fast" nor "oracle", so that CI does not select it.

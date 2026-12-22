@@ -29,8 +29,8 @@ using LineSink = std::function<void(std::string_view)>;
 // secondary threads get only 512 KiB on macOS.
 class UciEngine {
  public:
-  // `out` gets the protocol output, `err` diagnostics outside the protocol. Each call is one
-  // whole line, made under a lock, so lines from the two threads never interleave.
+  // `out` gets the protocol output, `err` the timing of `bench`. Each call is one whole line, made
+  // under a lock, so lines from the two threads never interleave.
   UciEngine(LineSink out, LineSink err);
 
   // Reader side, thread safe. `stop` and `quit` take effect at once, and `isready` is answered at
@@ -54,6 +54,7 @@ class UciEngine {
   void set_option(std::string_view args);
   void set_hash(int mebibytes);
   void perft(std::string_view args);
+  void bench(std::string_view args);
   void finish_search();
 
   LineSink out_;

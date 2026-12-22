@@ -66,6 +66,21 @@ uv sync
 uv run pytest -q
 ```
 
+## Usage
+
+`build/engine` speaks UCI on standard input and output, for use with a chess GUI or a match runner. Supported commands: `uci`, `isready`, `ucinewgame`, `position startpos|fen <fen> [moves ...]`, `go` (`depth`, `nodes`, `movetime`, `infinite`, `wtime`, `btime`, `winc`, `binc`, `movestogo`), `stop`, `quit` and `setoption`. Two debugging commands are added: `perft <depth> [fen]` and `bench [depth]`.
+
+Options:
+
+| Option | Values | Default |
+| :- | :- | :- |
+| `Hash` | 1 to 1024 (MiB) | 16 |
+| `Evaluator` | `HCE`, `Material` | `HCE` |
+
+The clock rule for `wtime` and `btime` is temporary until clock management is added.
+
+`build/engine bench [depth]` searches a fixed set of positions at a fixed depth and prints one line per position and a node total, `Nodes searched: <total>`. The total must depend only on the code, not on the machine or compiler: CI builds it on Linux (GCC, clang) and macOS (clang) on every push and pull request and fails unless the three outputs are identical. Every commit that changes the total, and the head commit of every pull request, states it on a line `Bench: <total>` in the commit message; on pull requests, CI checks that line against the real output of each build. Any merge method may be used. See [docs/decisions.md](docs/decisions.md) D-021.
+
 ## Repository layout
 
 | Path | Contents |

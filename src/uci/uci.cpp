@@ -14,6 +14,8 @@
 #include <variant>
 #include <vector>
 
+#include "bench/bench.hpp"
+#include "search/score.hpp"
 #include "search/search.hpp"
 #include "uci/perft_command.hpp"
 #include "uci/uci_text.hpp"
@@ -173,6 +175,8 @@ void UciEngine::execute(const std::string& line) {
     set_option(args);
   } else if (command == "perft") {
     perft(args);
+  } else if (command == "bench") {
+    bench(args);
   }
   // Anything else, including debug, register, ponderhit and empty lines, is ignored.
 }
@@ -269,6 +273,25 @@ void UciEngine::perft(std::string_view args) {
   std::istringstream lines(out.str());
   std::string line;
   while (std::getline(lines, line)) write(line);
+}
+
+// Uses neither the engine's position nor its table nor the options, so that the total is the
+// signature whatever was set before.
+void UciEngine::bench(std::string_view args) {
+  const std::optional<int> depth = parse_bench_depth(args);
+  if (!depth) {
+    write("info string error: usage: bench [depth], depth 1 to " + std::to_string(kMaxDepth));
+    return;
+  }
+  std::ostringstream out;
+  std::ostringstream err;
+  run_bench(*depth, out, err);
+  std::lock_guard lock(out_mutex_);
+  for (const auto& [text, sink] : {std::pair{out.str(), &out_}, std::pair{err.str(), &err_}}) {
+    std::istringstream lines(text);
+    std::string line;
+    while (std::getline(lines, line)) (*sink)(line);
+  }
 }
 
 int run_uci(std::istream& in, std::ostream& out, std::ostream& err) {
