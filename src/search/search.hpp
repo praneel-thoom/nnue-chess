@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <limits>
 
 #include "board/position.hpp"
@@ -13,6 +14,18 @@
 #include "search/tt.hpp"
 
 namespace engine {
+
+struct SearchResult {
+  // NO_MOVE only if there is no legal move.
+  Move best_move = Move(Move::NO_MOVE);
+  // Centipawns or a mate score (see score.hpp), from the side to move.
+  int score = 0;
+  // Last completed depth. 0 if none was completed; the move is then any legal move and the score
+  // means nothing, unless there is no legal move, when the score is that of mate or stalemate.
+  int depth = 0;
+  // All nodes visited, those of an interrupted iteration included.
+  std::uint64_t nodes = 0;
+};
 
 // The limits of one search, and the one setting that is chosen per search, the evaluation.
 struct SearchLimits {
@@ -25,18 +38,11 @@ struct SearchLimits {
   // The static evaluation at the leaves. Material only is kept as a baseline and for tests whose
   // expected scores were worked out from material values.
   Evaluator evaluator = Evaluator::kHce;
-};
-
-struct SearchResult {
-  // NO_MOVE only if there is no legal move.
-  Move best_move = Move(Move::NO_MOVE);
-  // Centipawns or a mate score (see score.hpp), from the side to move.
-  int score = 0;
-  // Last completed depth. 0 if none was completed; the move is then any legal move and the score
-  // means nothing, unless there is no legal move, when the score is that of mate or stalemate.
-  int depth = 0;
-  // All nodes visited, those of an interrupted iteration included.
-  std::uint64_t nodes = 0;
+  // If set, called after each completed iteration with the result so far; `nodes` is the count up
+  // to that point. Interrupted iterations are not reported. It runs on the searching thread,
+  // between iterations and outside the node loop, so it cannot change node counts. It must not
+  // touch the position or the table, which the search is using.
+  std::function<void(const SearchResult&)> on_iteration;
 };
 
 // `pos` is changed during the call and restored, history included, before it returns. The moves

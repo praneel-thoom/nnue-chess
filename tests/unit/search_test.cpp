@@ -853,5 +853,85 @@ TEST(SearchTable, TableSavesNodes) {
   }
 }
 
+// The UCI loop prints one `info` line per completed depth from this callback (D-021).
+TEST(SearchCallback, OncePerCompletedDepthInOrder) {
+  constexpr const char* kFen =
+      "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    Position pos = parse(kFen);
+    TranspositionTable tt(1);
+    std::vector<SearchResult> calls;
+    SearchLimits limits = depth_limit(4, evaluator);
+    limits.on_iteration = [&calls](const SearchResult& r) { calls.push_back(r); };
+    const SearchResult result = search(pos, limits, tt);
+    ASSERT_EQ(calls.size(), 4U);
+    std::uint64_t previous_nodes = 0;
+    for (std::size_t i = 0; i < calls.size(); ++i) {
+      EXPECT_EQ(calls[i].depth, static_cast<int>(i) + 1);
+      EXPECT_NE(calls[i].best_move, Move(Move::NO_MOVE));
+      // The node count so far, which grows with every iteration.
+      EXPECT_GT(calls[i].nodes, previous_nodes);
+      previous_nodes = calls[i].nodes;
+    }
+    EXPECT_EQ(calls.back().best_move, result.best_move);
+    EXPECT_EQ(calls.back().score, result.score);
+    EXPECT_EQ(calls.back().depth, result.depth);
+    EXPECT_EQ(calls.back().nodes, result.nodes);
+  }
+}
+
+// A search that ends early on a mate reports its last depth too.
+TEST(SearchCallback, ReportsTheDepthThatEndsOnAMate) {
+  Position pos = parse("7k/8/8/8/8/8/R7/1R2K3 w - - 0 1");
+  TranspositionTable tt(1);
+  std::vector<SearchResult> calls;
+  SearchLimits limits = depth_limit(10, Evaluator::kHce);
+  limits.on_iteration = [&calls](const SearchResult& r) { calls.push_back(r); };
+  const SearchResult result = search(pos, limits, tt);
+  EXPECT_EQ(result.depth, 3);
+  ASSERT_EQ(calls.size(), 3U);
+  EXPECT_EQ(calls.back().score, kMate - 3);
+}
+
+// An interrupted iteration is discarded (D-015), so it is not reported either.
+TEST(SearchCallback, NotCalledForAnInterruptedIteration) {
+  Position pos = Position::startpos();
+  TranspositionTable tt(1);
+  for (const std::uint64_t node_limit : {1ULL, 25ULL, 400ULL, 5000ULL}) {
+    SCOPED_TRACE(node_limit);
+    tt.clear();
+    std::vector<SearchResult> calls;
+    SearchLimits limits = depth_limit(kMaxDepth, Evaluator::kHce);
+    limits.nodes = node_limit;
+    limits.on_iteration = [&calls](const SearchResult& r) { calls.push_back(r); };
+    const SearchResult result = search(pos, limits, tt);
+    EXPECT_EQ(calls.size(), static_cast<std::size_t>(result.depth));
+    if (!calls.empty()) {
+      EXPECT_EQ(calls.back().depth, result.depth);
+      EXPECT_LE(calls.back().nodes, result.nodes);
+    }
+  }
+}
+
+// The callback runs outside the node loop: with or without it, the search is the same.
+TEST(SearchCallback, DoesNotChangeTheSearch) {
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    Position pos = Position::startpos();
+    TranspositionTable plain_tt(1);
+    TranspositionTable callback_tt(1);
+    const SearchResult plain = search(pos, depth_limit(5, evaluator), plain_tt);
+    SearchLimits limits = depth_limit(5, evaluator);
+    int calls = 0;
+    limits.on_iteration = [&calls](const SearchResult&) { ++calls; };
+    const SearchResult with = search(pos, limits, callback_tt);
+    EXPECT_EQ(calls, 5);
+    EXPECT_EQ(with.nodes, plain.nodes);
+    EXPECT_EQ(with.score, plain.score);
+    EXPECT_EQ(with.best_move, plain.best_move);
+  }
+}
+
 }  // namespace
 }  // namespace engine
