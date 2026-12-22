@@ -230,10 +230,13 @@ void UciEngine::go(std::string_view args) {
   }
   timer.reset();
 
+  // The search ends before `bestmove` is written, not after. A client that has seen `bestmove`
+  // and then sends setoption and isready must get readyok only after the setoption ran. If
+  // searching_ were still true here, submit() would answer that isready at once (D-021).
+  finish_search();
   write("bestmove " + (result.best_move == Move(Move::NO_MOVE)
                            ? std::string("0000")
                            : Position::to_uci(result.best_move)));
-  finish_search();
 }
 
 void UciEngine::set_option(std::string_view args) {

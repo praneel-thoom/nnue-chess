@@ -59,9 +59,19 @@ std::string field(const std::string& line, const std::string& key) {
 
 class Session {
  public:
-  Session()
-      : engine_([this](std::string_view line) { record(out_, line); },
-                [this](std::string_view line) { record(err_, line); }) {}
+  // `bestmove_delay` holds the engine thread in the output sink after each bestmove line, as a
+  // slow stdout pipe or a preemption at that point would. It widens the window between writing
+  // bestmove and the engine's next statement, so that ordering races show up on every run.
+  explicit Session(std::chrono::microseconds bestmove_delay = std::chrono::microseconds(0))
+      : bestmove_delay_(bestmove_delay),
+        engine_(
+            [this](std::string_view line) {
+              record(out_, line);
+              if (bestmove_delay_.count() > 0 && line.substr(0, 8) == "bestmove") {
+                std::this_thread::sleep_for(bestmove_delay_);
+              }
+            },
+            [this](std::string_view line) { record(err_, line); }) {}
 
   // Runs `script` on a feeder thread while run() executes here. When the script returns, the
   // input ends, which stops any search and ends run(), unless the script already sent quit.
@@ -145,6 +155,7 @@ class Session {
   std::vector<std::string> out_;
   std::vector<std::string> err_;
   std::atomic<bool> exited_{false};
+  std::chrono::microseconds bestmove_delay_;
   UciEngine engine_;
 };
 
@@ -468,6 +479,39 @@ TEST(UciLoop, HashResizesTheTable) {
   EXPECT_EQ(size_after_one, 1);
   EXPECT_EQ(static_cast<std::size_t>(size_after_one),
             TranspositionTable::bucket_count(1) * 64 / (std::size_t{1} << 20));
+}
+
+// Guards the order of `bestmove` and the end of the search. If the engine wrote `bestmove` while
+// it still counted as searching, an isready sent right after it was answered at once, ahead of a
+// setoption sent before it, and sync() returned before the new Hash size was reported. Without
+// help the window is a few instructions wide; the delay after bestmove widens it so that a wrong
+// order fails here on every run. The rounds make it fail even if one round's feeder thread is
+// descheduled for the whole delay.
+TEST(UciLoop, IsreadyAfterBestmoveWaitsForEarlierCommands) {
+  constexpr int kRounds = 200;
+  Session s(std::chrono::milliseconds(1));
+  int gos = 0;
+  s.play([&](Session& session) {
+    for (int round = 0; round < kRounds; ++round) {
+      const std::size_t from = session.size();
+      session.send("go depth 1");
+      ++gos;
+      ASSERT_TRUE(session.wait_for_prefix("bestmove", from).has_value()) << "round " << round;
+      const int mebibytes = round % 2 == 0 ? 1 : 2;
+      session.send("setoption name Hash value " + std::to_string(mebibytes));
+      const std::size_t end = session.sync();
+      const std::vector<std::string> all = session.out();
+      const std::vector<std::string> lines(all.begin() + static_cast<std::ptrdiff_t>(from),
+                                           all.begin() + static_cast<std::ptrdiff_t>(end));
+      const std::vector<std::string> reports = lines_with(lines, "info string Hash");
+      ASSERT_FALSE(reports.empty()) << "round " << round << ": readyok came before the Hash report";
+      ASSERT_EQ(reports.back(), "info string Hash " + std::to_string(mebibytes) + " MiB")
+          << "round " << round;
+      ASSERT_EQ(lines_with(lines, "bestmove").size(), 1U) << "round " << round;
+    }
+  });
+  EXPECT_EQ(gos, kRounds);
+  EXPECT_EQ(lines_with(s.out(), "bestmove").size(), static_cast<std::size_t>(gos));
 }
 
 TEST(UciLoop, RejectedHashKeepsTheSize) {
