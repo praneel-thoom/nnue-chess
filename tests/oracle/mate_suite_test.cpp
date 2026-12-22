@@ -1,0 +1,351 @@
+// Mate suite oracle (spec INV-S2 with INV-S4; docs/decisions.md D-022). Protected.
+//
+// Every position was composed for this project. The expected distances and key move sets come
+// from hand analysis (notes kept with the plan) and from the exhaustive prover in
+// tests/support/mate_prover.hpp, which uses only the board wrapper. No expected value was taken
+// from the search.
+//
+// Suite/*: every case under both evaluators, each run four ways:
+//   1. table off, at the depth that a mate in N needs (2N - 1; 2N when mated in N);
+//   2. a new 16 MiB table, the same search;
+//   3. the same table again, so that stored mate scores are cut off below the root and pass
+//      through store and probe conversion;
+//   4. for mates in three or more, the same table, the child after the key move and the longest
+//      defence at depth 2N - 3: entries stored two plies from the old root are probed at the root.
+// Proof/* (local label mate_proof): the prover recomputes every distance and key move set, for
+// these cases and for proof_only_cases(), whose searches are too slow for the sanitizer build.
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "board/position.hpp"
+#include "eval/evaluate.hpp"
+#include "search/score.hpp"
+#include "search/search.hpp"
+#include "search/tt.hpp"
+#include "support/mate_prover.hpp"
+
+namespace engine {
+namespace {
+
+enum class Kind {
+  kMate,       // the side to move mates in n
+  kMated,      // the side to move is mated in n
+  kStalemate,  // the side to move has no legal move and is not in check
+  kTrap,       // mate in n, and some legal move stalemates
+  kOnlyMoveStalemates,
+};
+
+struct MateCase {
+  const char* name;
+  const char* fen;
+  Kind kind;
+  int n;
+  // The moves that achieve the expected result: key moves for a mate, longest defences when
+  // mated, the only move for kOnlyMoveStalemates; empty for kStalemate.
+  std::vector<const char*> best;
+  // Key move and longest defence, for the child run (mates in three or more).
+  std::vector<const char*> child_line;
+  // kTrap only: every legal move that stalemates.
+  std::vector<const char*> stalemating;
+};
+
+const std::vector<MateCase>& cases() {
+  static const std::vector<MateCase> kCases = {
+      {"mate1_castling", "8/8/8/7B/2ppp3/2pkp3/8/R3K3 w Q - 0 1", Kind::kMate, 1, {"e1c1"}, {}, {}},
+      {"mate1_en_passant",
+       "3rkr2/5p2/8/2NpP3/8/8/8/4R2K w - d6 0 1",
+       Kind::kMate,
+       1,
+       {"e5d6"},
+       {},
+       {}},
+      {"mate1_knight_promotion",
+       "6br/5Ppk/6pp/8/8/8/8/K7 w - - 0 1",
+       Kind::kMate,
+       1,
+       {"f7f8n"},
+       {},
+       {}},
+      {"mate2_white", "3r2k1/5ppp/8/8/8/8/4Q3/K3R3 w - - 0 1", Kind::kMate, 2, {"e2e8"}, {}, {}},
+      {"mate2_black", "6k1/8/8/2b5/3q2n1/8/6PP/5R1K b - - 0 1", Kind::kMate, 2, {"d4g1"}, {}, {}},
+      {"mate3_quiet_rook",
+       "3k4/8/8/3K4/8/8/8/3R4 w - - 0 1",
+       Kind::kMate,
+       3,
+       {"d5d6"},
+       {"d5d6", "d8e8"},
+       {}},
+      {"mate3_black",
+       "8/8/8/1r6/k7/8/8/K7 b - - 0 1",
+       Kind::kMate,
+       3,
+       {"a4b3"},
+       {"a4b3", "a1b1"},
+       {}},
+      {"mate3_promotion",
+       "6k1/8/3P1K2/8/8/8/8/8 w - - 0 1",
+       Kind::kMate,
+       3,
+       {"d6d7"},
+       {"d6d7", "g8h7"},
+       {}},
+      {"mate3_bishop_knight",
+       "5BN1/7k/4K3/8/8/8/8/8 w - - 0 1",
+       Kind::kMate,
+       3,
+       {"e6f7"},
+       {"e6f7", "h7h8"},
+       {}},
+      {"mate4_promotion",
+       "8/5P1k/8/6K1/8/8/8/8 w - - 0 1",
+       Kind::kMate,
+       4,
+       {"g5f6"},
+       {"g5f6", "h7h6"},
+       {}},
+      {"mate4_smothered_black",
+       "5rk1/6pp/8/2q5/Q3n3/8/6PP/R6K b - - 0 1",
+       Kind::kMate,
+       4,
+       {"e4f2"},
+       {"e4f2", "h1g1"},
+       {}},
+      // A quiet rook move that cuts the king off on the f-file, then king and rook drive it into
+      // the corner.
+      {"mate4_rook_cut",
+       "8/6k1/8/6K1/8/8/8/R7 w - - 0 1",
+       Kind::kMate,
+       4,
+       {"a1f1"},
+       {"a1f1", "g7h7"},
+       {}},
+      {"mated2", "7k/8/7K/8/8/8/5R2/8 b - - 0 1", Kind::kMated, 2, {"h8g8"}, {}, {}},
+      {"mated3", "1k1K4/7R/8/8/8/8/8/8 b - - 0 1", Kind::kMated, 3, {"b8a8"}, {}, {}},
+      {"stalemate_at_root", "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", Kind::kStalemate, 0, {}, {}, {}},
+      // Rg7 stalemates (Kg6 does not: it blocks the rook's file and frees g8); Kf7 mates in two.
+      {"stalemate_trap", "7k/8/5K2/8/8/8/8/6R1 w - - 0 1", Kind::kTrap, 2, {"f6f7"}, {}, {"g1g7"}},
+      {"only_move_stalemates",
+       "8/8/8/8/8/p7/P1Q1p3/K2kb3 b - - 0 1",
+       Kind::kOnlyMoveStalemates,
+       0,
+       {"d1c2"},
+       {},
+       {}},
+  };
+  return kCases;
+}
+
+// Checked by the prover only (Proof/*): too slow for the search runs in the sanitizer build.
+const std::vector<MateCase>& proof_only_cases() {
+  static const std::vector<MateCase> kCases = {
+      {"mate5_rook",
+       "8/6k1/8/5K2/8/8/8/1R6 w - - 0 1",
+       Kind::kMate,
+       5,
+       {"b1b7"},
+       {"b1b7", "g7f8"},
+       {}},
+  };
+  return kCases;
+}
+
+std::vector<MateCase> all_cases() {
+  std::vector<MateCase> all = cases();
+  all.insert(all.end(), proof_only_cases().begin(), proof_only_cases().end());
+  return all;
+}
+
+std::string evaluator_name(Evaluator e) {
+  return e == Evaluator::kHce ? "HCE" : "material";
+}
+
+int expected_score(const MateCase& c) {
+  switch (c.kind) {
+    case Kind::kMate:
+    case Kind::kTrap:
+      return kMate - (2 * c.n - 1);
+    case Kind::kMated:
+      return -(kMate - 2 * c.n);
+    case Kind::kStalemate:
+    case Kind::kOnlyMoveStalemates:
+      break;
+  }
+  return kDraw;
+}
+
+// The depths searched. A stalemate after the root's move is seen from depth 2 on: at depth 1 the
+// child is scored by quiescence, which does not detect stalemate (D-015).
+std::vector<int> depths(const MateCase& c) {
+  switch (c.kind) {
+    case Kind::kMate:
+    case Kind::kTrap:
+      return {2 * c.n - 1};
+    case Kind::kMated:
+      return {2 * c.n};
+    case Kind::kStalemate:
+      return {1, 3};
+    case Kind::kOnlyMoveStalemates:
+      break;
+  }
+  return {2, 3};
+}
+
+Position parse(const char* fen) {
+  std::optional<Position> pos = Position::from_fen(fen);
+  EXPECT_TRUE(pos.has_value()) << fen;
+  return pos.value_or(Position::startpos());
+}
+
+void check(const MateCase& c, const SearchResult& r, int depth, const std::string& run) {
+  SCOPED_TRACE(run);
+  EXPECT_EQ(r.score, expected_score(c));
+  if (c.kind == Kind::kStalemate) {
+    EXPECT_EQ(r.best_move, Move(Move::NO_MOVE));
+    EXPECT_EQ(r.depth, 0);
+    return;
+  }
+  const std::string best = Position::to_uci(r.best_move);
+  EXPECT_TRUE(std::find(c.best.begin(), c.best.end(), best) != c.best.end())
+      << best << " is not among the expected moves";
+  EXPECT_LE(r.depth, depth);
+  EXPECT_GE(r.depth, 1);
+}
+
+SearchResult run_search(Position& pos, int depth, Evaluator e, TranspositionTable& tt) {
+  SearchLimits limits;
+  limits.depth = depth;
+  limits.evaluator = e;
+  return search(pos, limits, tt);
+}
+
+class Suite : public ::testing::TestWithParam<MateCase> {};
+
+TEST_P(Suite, FoundWithTheTableOffOnAndRepeated) {
+  const MateCase& c = GetParam();
+  for (const Evaluator e : {Evaluator::kMaterial, Evaluator::kHce}) {
+    SCOPED_TRACE(evaluator_name(e));
+    for (const int depth : depths(c)) {
+      SCOPED_TRACE("depth " + std::to_string(depth));
+      Position pos = parse(c.fen);
+      TranspositionTable off(0);
+      check(c, run_search(pos, depth, e, off), depth, "1: table off");
+      TranspositionTable tt(16);
+      check(c, run_search(pos, depth, e, tt), depth, "2: new table");
+      check(c, run_search(pos, depth, e, tt), depth, "3: same table again");
+      if (c.child_line.empty()) continue;
+      // 4: the child, on the table that still holds the entries of runs 2 and 3.
+      for (const char* text : c.child_line) {
+        const std::optional<Move> move = pos.parse_uci(text);
+        ASSERT_TRUE(move.has_value()) << text;
+        pos.make(*move);
+      }
+      const int child_depth = 2 * c.n - 3;
+      const SearchResult child = run_search(pos, child_depth, e, tt);
+      SCOPED_TRACE("4: child " + pos.fen());
+      EXPECT_EQ(child.score, kMate - child_depth);
+      EXPECT_LE(child.depth, child_depth);
+    }
+  }
+}
+
+INSTANTIATE_TEST_SUITE_P(Suite, Suite, ::testing::ValuesIn(cases()),
+                         [](const ::testing::TestParamInfo<MateCase>& info) {
+                           return std::string(info.param.name);
+                         });
+
+// The prover needs a halfmove clock of 0; the child positions have the clock of their moves.
+Position with_clock_zero(const Position& pos) {
+  std::istringstream in(pos.fen());
+  std::string board, side, castling, ep, halfmove, fullmove;
+  in >> board >> side >> castling >> ep >> halfmove >> fullmove;
+  return parse((board + " " + side + " " + castling + " " + ep + " 0 1").c_str());
+}
+
+std::vector<std::string> strings(const std::vector<const char*>& v) {
+  std::vector<std::string> out(v.begin(), v.end());
+  std::sort(out.begin(), out.end());
+  return out;
+}
+
+bool stalemated(const Position& pos) {
+  MoveList moves;
+  pos.legal_moves(moves);
+  return moves.empty() && !pos.in_check();
+}
+
+class Proof : public ::testing::TestWithParam<MateCase> {};
+
+TEST_P(Proof, ProverAgrees) {
+  const MateCase& c = GetParam();
+  Position pos = parse(c.fen);
+  testing::MateProver prover;
+  switch (c.kind) {
+    case Kind::kMate:
+    case Kind::kTrap:
+      EXPECT_EQ(prover.mate_distance(pos, c.n), c.n);
+      EXPECT_EQ(prover.key_moves(pos, c.n), strings(c.best));
+      break;
+    case Kind::kMated:
+      EXPECT_EQ(prover.mated_distance(pos, c.n), c.n);
+      EXPECT_EQ(prover.longest_defences(pos, c.n), strings(c.best));
+      break;
+    case Kind::kStalemate:
+      EXPECT_TRUE(stalemated(pos));
+      break;
+    case Kind::kOnlyMoveStalemates: {
+      MoveList moves;
+      pos.legal_moves(moves);
+      ASSERT_EQ(moves.size(), 1);
+      EXPECT_EQ(Position::to_uci(moves[0]), c.best[0]);
+      pos.make(moves[0]);
+      EXPECT_TRUE(stalemated(pos));
+      break;
+    }
+  }
+  if (c.kind == Kind::kTrap) {
+    // Exactly the recorded moves stalemate, and no move mates at once.
+    MoveList moves;
+    pos.legal_moves(moves);
+    std::vector<std::string> stalemating;
+    for (const Move m : moves) {
+      pos.make(m);
+      if (stalemated(pos)) stalemating.push_back(Position::to_uci(m));
+      pos.unmake();
+    }
+    std::sort(stalemating.begin(), stalemating.end());
+    EXPECT_EQ(stalemating, strings(c.stalemating));
+    EXPECT_FALSE(prover.mates_within(pos, 1));
+  }
+  if (!c.child_line.empty()) {
+    Position child = pos;
+    for (const char* text : c.child_line) {
+      const std::optional<Move> move = child.parse_uci(text);
+      ASSERT_TRUE(move.has_value()) << text;
+      child.make(*move);
+    }
+    Position zero = with_clock_zero(child);
+    EXPECT_EQ(prover.mate_distance(zero, c.n - 1), c.n - 1) << child.fen();
+    // The recorded defence is one of the longest.
+    Position after_key = pos;
+    const std::optional<Move> key = after_key.parse_uci(c.child_line[0]);
+    ASSERT_TRUE(key.has_value()) << c.child_line[0];
+    after_key.make(*key);
+    Position key_zero = with_clock_zero(after_key);
+    const std::vector<std::string> longest = prover.longest_defences(key_zero, c.n - 1);
+    EXPECT_TRUE(std::find(longest.begin(), longest.end(), c.child_line[1]) != longest.end());
+  }
+}
+
+INSTANTIATE_TEST_SUITE_P(Proof, Proof, ::testing::ValuesIn(all_cases()),
+                         [](const ::testing::TestParamInfo<MateCase>& info) {
+                           return std::string(info.param.name);
+                         });
+
+}  // namespace
+}  // namespace engine
