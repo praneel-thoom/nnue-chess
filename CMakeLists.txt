@@ -49,8 +49,13 @@ add_library(
   src/search/move_order.cpp
   src/search/search.cpp
   src/search/tt.cpp
-  src/uci/perft_command.cpp)
+  src/uci/perft_command.cpp
+  src/uci/uci.cpp
+  src/uci/uci_text.cpp)
 target_include_directories(engine_core PUBLIC src)
+# The UCI loop uses std::thread, which needs an explicit thread library with GCC on Linux.
+find_package(Threads REQUIRED)
+target_link_libraries(engine_core PUBLIC Threads::Threads)
 # SYSTEM keeps warnings from the vendored header out of our -Werror builds.
 target_include_directories(engine_core SYSTEM PUBLIC third_party)
 target_compile_definitions(engine_core PUBLIC NNUE_SIMD_${NNUE_SIMD_RESOLVED}=1)
