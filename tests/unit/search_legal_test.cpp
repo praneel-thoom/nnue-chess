@@ -11,6 +11,7 @@
 
 #include "board/position.hpp"
 #include "search/search.hpp"
+#include "search/tt.hpp"
 #include "support/random_games.hpp"
 
 namespace engine {
@@ -44,10 +45,12 @@ TEST(SearchLegal, EveryNodeLimit) {
     auto pos = Position::from_fen(fen);
     ASSERT_TRUE(pos.has_value());
     const chess::Board before = pos->raw();
+    TranspositionTable tt(1);
     std::map<int, SearchResult> by_depth;
     for (std::uint64_t nodes = 1; nodes <= kMaxNodes && !HasFailure(); ++nodes) {
       SCOPED_TRACE("node limit " + std::to_string(nodes));
-      const SearchResult result = search(*pos, node_limit(nodes));
+      tt.clear();
+      const SearchResult result = search(*pos, node_limit(nodes), tt);
       EXPECT_TRUE(is_legal(*pos, result.best_move));
       EXPECT_LE(result.nodes, nodes);
       EXPECT_TRUE(pos->raw().fullyEquals(before));
@@ -56,7 +59,8 @@ TEST(SearchLegal, EveryNodeLimit) {
       if (!by_depth.contains(result.depth)) {
         SearchLimits limits;
         limits.depth = result.depth;
-        by_depth[result.depth] = search(*pos, limits);
+        tt.clear();
+        by_depth[result.depth] = search(*pos, limits, tt);
       }
       const SearchResult& complete = by_depth[result.depth];
       EXPECT_EQ(result.best_move, complete.best_move);
@@ -64,6 +68,16 @@ TEST(SearchLegal, EveryNodeLimit) {
       EXPECT_EQ(result.depth, complete.depth);
     }
     EXPECT_GE(by_depth.size(), 2U) << "too few depths were completed to compare anything";
+
+    // Once more with the entries of all earlier searches, interrupted ones included. The answer
+    // then depends on them, so there is nothing to compare it with.
+    for (std::uint64_t nodes = 1; nodes <= kMaxNodes && !HasFailure(); ++nodes) {
+      SCOPED_TRACE("filled table, node limit " + std::to_string(nodes));
+      const SearchResult result = search(*pos, node_limit(nodes), tt);
+      EXPECT_TRUE(is_legal(*pos, result.best_move));
+      EXPECT_LE(result.nodes, nodes);
+      EXPECT_TRUE(pos->raw().fullyEquals(before));
+    }
   }
 }
 
@@ -73,7 +87,8 @@ TEST(SearchLegal, StopSetBeforeTheCall) {
   SearchLimits limits;
   limits.depth = 3;  // bounds the test if the flag is ignored
   limits.stop = &stop;
-  const SearchResult result = search(pos, limits);
+  TranspositionTable tt(1);
+  const SearchResult result = search(pos, limits, tt);
   EXPECT_TRUE(is_legal(pos, result.best_move));
   EXPECT_EQ(result.depth, 0);
 }
@@ -91,19 +106,22 @@ TEST(SearchLegal, StopSetByAnotherThread) {
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
     stop = true;
   });
-  const SearchResult result = search(pos, limits);
+  TranspositionTable tt(1);
+  const SearchResult result = search(pos, limits, tt);
   stopper.join();
   EXPECT_TRUE(is_legal(pos, result.best_move));
   EXPECT_LT(result.nodes, kBackstop);
   EXPECT_TRUE(pos.raw().fullyEquals(before));
 }
 
+// One table for all games, so that it is full of other positions.
 TEST(SearchLegal, RandomGames) {
-  testing::for_each_random_game(4, [](Position& pos, std::uint64_t seed) {
-    testing::play_random_game(pos, seed, [](Position& p) {
+  TranspositionTable tt(1);
+  testing::for_each_random_game(4, [&tt](Position& pos, std::uint64_t seed) {
+    testing::play_random_game(pos, seed, [&tt](Position& p) {
       MoveList moves;
       p.legal_moves(moves);
-      const SearchResult result = search(p, node_limit(200));
+      const SearchResult result = search(p, node_limit(200), tt);
       if (moves.empty()) {
         EXPECT_EQ(result.best_move, Move(Move::NO_MOVE)) << p.fen();
       } else {
@@ -128,6 +146,7 @@ TEST(SearchLegal, DrawnRoots) {
        {"d1d2", "e8e7", "d2d1", "e7e8", "d1d2", "e8e7", "d2d1", "e7e8"}},
       {"insufficient material", "4k3/8/8/8/8/8/8/4KN2 w - - 0 1", {}},
   };
+  TranspositionTable tt(1);
   for (const Case& c : cases) {
     SCOPED_TRACE(c.why);
     auto pos = Position::from_fen(c.fen);
@@ -139,7 +158,7 @@ TEST(SearchLegal, DrawnRoots) {
     }
     SearchLimits limits;
     limits.depth = 3;
-    const SearchResult result = search(*pos, limits);
+    const SearchResult result = search(*pos, limits, tt);
     EXPECT_TRUE(is_legal(*pos, result.best_move));
     EXPECT_EQ(result.depth, 3);
   }

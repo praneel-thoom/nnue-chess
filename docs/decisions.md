@@ -147,3 +147,24 @@ Rationale: the reasons behind the code are already recorded in comments next to 
 Rejected: keeping the requirement at milestone close (D-016).
 
 Revisit when: comments and decision entries prove insufficient to understand a core component.
+
+## D-018 Transposition table and move ordering (2026-12-21)
+
+Decision:
+
+- The caller owns the table and passes it to the search. Size 0 switches it off. Entries are 16 bytes with the full 64-bit key, in buckets of four.
+- Replacement is by generation, then depth. An 8-bit generation counter advances once per search, and each entry records the generation that wrote it. A store takes, in this order: the entry with the same key, an empty entry, the shallowest entry of an older generation, the shallowest entry of the current generation. A new result is always stored. An overwritten entry for the same key keeps its move if the new result has none.
+- Mate scores are stored as distances from the node and converted to distances from the root on probe.
+- Draw tests come before the probe. The root never returns a stored score. A position that has occurred before is neither cut off nor stored. The same holds when the halfmove clock plus the depth or mate distance of the score reaches 90.
+- Quiescence does not use the table.
+- A table move is played only if it is in the list of legal moves.
+- Moves are ordered: table move, captures and queen promotions by value, two killers per ply, quiet moves by history, underpromotions. At the root the best move of the previous iteration takes the place of the table move. Killers and history start empty at every search.
+- An interrupted iteration is still discarded (D-015).
+
+Rationale: the key contains neither history nor clock, but draw scores depend on both. Without these rules, the entry of the root position can hide a perpetual check, and a mate can be reported that the 50-move rule prevents. Using an interrupted iteration would now be sound, since the previous best move is searched first, but its benefit is playing strength and needs a measurement.
+
+Known limits: a stored score can still include a repetition that exists only on the path where it was computed. Scores that rest on deeper entries can overlook a 50-move draw beyond the nominal depth.
+
+Rejected: a global table; mixing the halfmove clock into the key; ignoring path dependence; keeping killers and history between searches, which would make results depend on more than the table.
+
+Revisit when: strength tests are available for quiescence probing and for partial iterations, or search uses more than one thread.

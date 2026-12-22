@@ -83,6 +83,9 @@ class Position {
   // at a point strictly after the root, that is fewer than `ply` plies ago. With `ply` 0 only a
   // threefold repetition counts. See docs/decisions.md D-015.
   bool is_repetition(int ply) const;
+  // True if this position occurred at any earlier point, before or inside the search. A search
+  // result for it then depends on the history, because one more occurrence would be a draw.
+  bool occurred_before() const;
   // Bare kings, one minor piece, or two bishops on squares of the same colour. No side can mate.
   bool is_insufficient_material() const;
   // Plies since the last capture or pawn move. The game is drawn at 100 unless that ply mated.
