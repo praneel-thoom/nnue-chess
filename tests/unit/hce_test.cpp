@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -18,10 +17,13 @@
 
 #include "board/position.hpp"
 #include "eval/material.hpp"
+#include "support/colour_flip.hpp"
 #include "support/random_games.hpp"
 
 namespace engine {
 namespace {
+
+using testing::flip_fen;
 
 constexpr std::array<PieceType, 6> kTypes = {PieceType::PAWN, PieceType::KNIGHT, PieceType::BISHOP,
                                              PieceType::ROOK, PieceType::QUEEN,  PieceType::KING};
@@ -311,46 +313,6 @@ TEST(Hce, IsMaterialPlusTheTaperedTables) {
     });
   });
   EXPECT_GT(positions, 1000);
-}
-
-// Ranks reversed, colours and the side to move exchanged, castling rights exchanged, en passant
-// square mirrored. The clocks stay.
-std::string flip_fen(const std::string& fen) {
-  std::istringstream in(fen);
-  std::string board, side, castling, ep, halfmove, fullmove;
-  in >> board >> side >> castling >> ep >> halfmove >> fullmove;
-  std::string flipped_board;
-  std::istringstream ranks(board);
-  std::string rank;
-  while (std::getline(ranks, rank, '/')) {
-    for (char& c : rank) {
-      c = std::isupper(static_cast<unsigned char>(c)) != 0
-              ? static_cast<char>(std::tolower(static_cast<unsigned char>(c)))
-              : static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-    }
-    flipped_board = flipped_board.empty() ? rank : rank + "/" + flipped_board;
-  }
-  std::string flipped_castling = "-";
-  if (castling != "-") {
-    std::string upper, lower;
-    for (const char c : castling) {
-      if (std::isupper(static_cast<unsigned char>(c)) != 0) {
-        lower += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-      } else {
-        upper += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-      }
-    }
-    flipped_castling = upper + lower;
-  }
-  if (ep != "-") ep[1] = static_cast<char>('1' + ('8' - ep[1]));
-  return flipped_board + " " + (side == "w" ? "b" : "w") + " " + flipped_castling + " " + ep + " " +
-         halfmove + " " + fullmove;
-}
-
-TEST(Hce, FlipFenHelper) {
-  EXPECT_EQ(flip_fen("4k3/8/8/4p3/8/8/8/4K3 b - - 0 1"), "4k3/8/8/8/4P3/8/8/4K3 w - - 0 1");
-  EXPECT_EQ(flip_fen("r3k2r/8/8/3pP3/8/8/8/R3K2R w Kq d6 0 2"),
-            "r3k2r/8/8/8/3Pp3/8/8/R3K2R b Qk d3 0 2");
 }
 
 // Written by hand, as in material_test.cpp. Only equality within each pair is asserted here;
