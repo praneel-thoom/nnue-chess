@@ -101,15 +101,18 @@ void TranspositionTable::store(std::uint64_t key, int ply, int depth, int score,
     if (entry.bound == Bound::kNone) return 0;
     return (entry.generation != generation_ ? 256 : 512) + entry.depth;
   };
-  Entry* slot = nullptr;
-  for (Entry& entry : buckets_[index(key)].entries) {
+  // Starts at the first entry rather than at null, so the slot is never null: comparing that entry
+  // with itself keeps it, and a strict < lets the first slot win ties.
+  Bucket& bucket = buckets_[index(key)];
+  Entry* slot = &bucket.entries[0];
+  for (Entry& entry : bucket.entries) {
     if (entry.bound != Bound::kNone && entry.key == key) {
       slot = &entry;
       // The old move is a better guess than none.
       if (move == Move(Move::NO_MOVE)) move = Move(entry.move);
       break;
     }
-    if (slot == nullptr || priority(entry) < priority(*slot)) slot = &entry;
+    if (priority(entry) < priority(*slot)) slot = &entry;
   }
 
   slot->key = key;
