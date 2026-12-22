@@ -426,6 +426,18 @@ TEST(PositionDraws, RepetitionDependsOnTheDistanceFromTheRoot) {
   EXPECT_TRUE(pos.is_repetition(5));
 }
 
+TEST(PositionDraws, OccurredBefore) {
+  Position pos = Position::startpos();
+  for (const char* move : {"g1f3", "g8f6", "f3g1", "f6g8"}) {
+    EXPECT_FALSE(pos.occurred_before()) << move;
+    play(pos, move);
+  }
+  // Unlike is_repetition, this counts an occurrence wherever it was.
+  EXPECT_TRUE(pos.occurred_before());
+  pos.unmake();
+  EXPECT_FALSE(pos.occurred_before());
+}
+
 // The matching position is the one before a null move, so its key must have been recorded too. The
 // clock starts above 0 because null moves do not advance it, and it limits how far back the
 // library looks.

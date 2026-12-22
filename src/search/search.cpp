@@ -1,10 +1,14 @@
 #include "search/search.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
+#include <cstddef>
 #include <cstdlib>
+#include <optional>
 
 #include "eval/material.hpp"
+#include "search/move_order.hpp"
 
 namespace engine {
 namespace {
@@ -17,10 +21,12 @@ int evaluate(const Position& pos) {
   return score;
 }
 
-// The state of one call to search(). Nothing outlives the call, so equal calls give equal results.
+// The state of one call to search(). Only the table outlives the call, so equal calls with equal
+// tables give equal results.
 class Searcher {
  public:
-  Searcher(Position& pos, const SearchLimits& limits) : pos_(pos), limits_(limits) {}
+  Searcher(Position& pos, const SearchLimits& limits, TranspositionTable& tt)
+      : pos_(pos), limits_(limits), tt_(tt) {}
 
   SearchResult run();
 
@@ -29,12 +35,20 @@ class Searcher {
   int quiescence(int alpha, int beta, int ply);
   bool enter_node();
   bool is_drawn_by_repetition_or_material(int ply) const;
+  bool is_independent_of_history(int score, int depth, int ply) const;
 
   Position& pos_;
   const SearchLimits& limits_;
+  TranspositionTable& tt_;
   std::uint64_t nodes_ = 0;
   bool aborted_ = false;
-  Move root_move_ = Move(Move::NO_MOVE);  // best move of the current iteration
+  // Best move of the current iteration. Until its first root move is searched, it is still the best
+  // move of the previous iteration, or NO_MOVE in the first one.
+  Move root_move_ = Move(Move::NO_MOVE);
+  // One pair for each ply of the main search. They start empty at every call, as does the history,
+  // so that a result does not depend on earlier searches.
+  std::array<Killers, kMaxPly> killers_;
+  History history_;
 };
 
 SearchResult Searcher::run() {
@@ -51,15 +65,18 @@ SearchResult Searcher::run() {
 
   for (int depth = 1; depth <= limits_.depth; ++depth) {
     const int score = negamax(-kInfinity, kInfinity, depth, 0);
-    // An interrupted iteration has seen only the first few root moves, in no useful order. Its
-    // best move can be worse than the answer of the previous depth, so it is thrown away.
+    // An interrupted iteration is thrown away, which makes the answer exactly that of the last
+    // completed depth. Its best move would be usable, since the previous best move is searched
+    // first and only a better one replaces it, but the gain has to be measured (D-018).
     if (aborted_) break;
     result.best_move = root_move_;
     result.score = score;
     result.depth = depth;
-    // Every line of `depth` plies has been searched and nothing but alpha-beta cuts lines off, so
-    // no shorter mate exists and going deeper cannot change the score. A longer mate, found by
-    // quiescence, does not stop the search: there may be a shorter one between.
+    // Every line of `depth` plies has been searched: only alpha-beta cuts lines off, and a table
+    // entry replaces a search only if it is at least as deep. So no shorter mate exists and going
+    // deeper cannot change the score, apart from the path dependence that remains in table scores
+    // (see is_independent_of_history). A longer mate, found by quiescence or a deeper entry, does
+    // not stop the search: there may be a shorter one between.
     if (kMate - std::abs(score) <= depth) break;
   }
   result.nodes = nodes_;
@@ -89,6 +106,30 @@ bool Searcher::is_drawn_by_repetition_or_material(int ply) const {
   return pos_.is_repetition(ply) || pos_.is_insufficient_material();
 }
 
+// The key of a position contains neither the game history nor the halfmove clock, but draws depend
+// on both. This tells whether a score of the current position, of the given depth and with mates
+// counted from the root, may pass between searches that differ in them. It is asked before a score
+// is stored and before a stored one is used.
+//
+// Rule A, repetition: a position that has occurred before is one occurrence nearer to a draw than
+// elsewhere, so its value here is its own. Without this rule the entry of the root would answer
+// when a line returns to the root, and a perpetual check would never be seen.
+//
+// Rule B, 50 moves: the clock must stay clear of 100 within the reach of the score, which is its
+// depth, or the distance of its mate if that is longer. When storing, this keeps such draws out of
+// the table. When reading, it keeps a score from hiding one. Quiescence goes beyond the depth, but
+// only evasions advance the clock there, and the margin of 10 plies is for them.
+//
+// Two errors remain. A score can include a draw by repetition of a position earlier on the path
+// that led to it, although another path has no such draw, or has others. And an entry can rest on
+// deeper entries, so that its true reach exceeds its depth and it overlooks a 50-move draw.
+// Avoiding them would mean giving up most of the table.
+bool Searcher::is_independent_of_history(int score, int depth, int ply) const {
+  constexpr int kSafeClock = 90;
+  const int reach = is_mate_score(score) ? std::max(depth, kMate - std::abs(score) - ply) : depth;
+  return pos_.halfmove_clock() + reach < kSafeClock && !pos_.occurred_before();
+}
+
 // Returns the score of the position from the side to move. Fail-soft: the best score found is
 // returned even outside the window. It is exact inside (alpha, beta), an upper bound at or below
 // alpha and a lower bound at or above beta.
@@ -101,20 +142,45 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply) {
   const bool is_root = ply == 0;
   if (!is_root && is_drawn_by_repetition_or_material(ply)) return kDraw;
 
+  // Only now, since the entry knows nothing of a draw by repetition. The root is never cut off,
+  // because the caller needs a move that has been searched; its entry still gives a first move.
+  const std::uint64_t key = pos_.key();
+  const std::optional<TTHit> hit = tt_.probe(key, ply);
+  if (!is_root && hit.has_value() && hit->depth >= depth) {
+    const bool fits = hit->bound == Bound::kExact ||
+                      (hit->bound == Bound::kLower && hit->score >= beta) ||
+                      (hit->bound == Bound::kUpper && hit->score <= alpha);
+    if (fits && is_independent_of_history(hit->score, hit->depth, ply)) return hit->score;
+  }
+
   MoveList moves;
   pos_.legal_moves(moves);
   if (moves.empty()) return pos_.in_check() ? -(kMate - ply) : kDraw;
   // Only after the mate test: checkmate on the hundredth ply wins the game.
   if (!is_root && pos_.halfmove_clock() >= 100) return kDraw;
 
+  // The best move of an earlier search of this position goes first. It is most likely still the
+  // best one, and a high alpha from the start cuts off more in the other moves. At the root the
+  // previous iteration gives it, which also works without a table; the first iteration has none.
+  //
+  // A move from the table is never made as such. It only raises the rank of an equal move in the
+  // list of legal moves, so a move that is illegal here, after a key collision, does nothing.
+  Move first = hit.has_value() ? hit->move : Move(Move::NO_MOVE);
+  if (is_root && root_move_ != Move(Move::NO_MOVE)) first = root_move_;
+  Killers& killers = killers_[static_cast<std::size_t>(ply)];
+  score_moves(pos_, moves, first, killers, history_);
+
+  const int original_alpha = alpha;
   int best = -kInfinity;
-  for (const Move move : moves) {
+  Move best_move = Move(Move::NO_MOVE);
+  for (int i = 0; i < moves.size(); ++i) {
+    const Move move = pick_move(moves, i);
     pos_.make(move);
     // The opponent's score is the negative of ours, so the window is negated and its ends swap.
     const int score = -negamax(-beta, -alpha, depth - 1, ply + 1);
     pos_.unmake();
-    // After unmake, so that the position is restored; before the score is used, since it means
-    // nothing.
+    // After unmake, so that the position is restored; before the score is used or stored, since it
+    // means nothing.
     if (aborted_) return 0;
 
     // Strictly greater keeps the first of equal moves. It is also needed for correctness: once
@@ -122,18 +188,38 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply) {
     // which can equal the best score although the move is worse.
     if (score > best) {
       best = score;
+      best_move = move;
       if (is_root) root_move_ = move;
     }
     alpha = std::max(alpha, best);
     // The opponent already has a better alternative earlier in the line and will not allow this
     // position, so its exact score does not matter.
-    if (alpha >= beta) break;
+    if (alpha >= beta) {
+      // Captures are ordered well by their value alone, so only quiet moves are remembered.
+      if (is_quiet(pos_, move)) {
+        killers.add(move);
+        history_.add_cutoff(pos_.side_to_move(), move, depth);
+      }
+      break;
+    }
+  }
+
+  if (is_independent_of_history(best, depth, ply)) {
+    // Compared with alpha as it was at entry: after a move has raised alpha, the best score equals
+    // it and is exact.
+    const Bound bound = best >= beta             ? Bound::kLower
+                        : best <= original_alpha ? Bound::kUpper
+                                                 : Bound::kExact;
+    // With an upper bound every score is only an upper bound, and the highest of those does not
+    // tell which move is best.
+    if (bound == Bound::kUpper) best_move = Move(Move::NO_MOVE);
+    tt_.store(key, ply, depth, best, bound, best_move);
   }
   return best;
 }
 
 // Searches on until the position is quiet, because a material count in the middle of an exchange
-// is wrong by a piece.
+// is wrong by a piece. The table is neither read nor filled here (D-018).
 //
 // Stalemate is not detected. Only some of the moves are generated when not in check, and having
 // none of those says nothing about having no legal move. A stalemating move at the last ply is
@@ -164,8 +250,13 @@ int Searcher::quiescence(int alpha, int beta, int ply) {
     pos_.legal_tactical_moves(moves);
   }
 
+  // The same ranks as in the main search. Killers are kept per ply of the main search only, so
+  // there are none here. When in check, quiet evasions follow the captures, by history.
+  score_moves(pos_, moves, Move(Move::NO_MOVE), Killers(), history_);
+
   // The same loop as in negamax, without a depth.
-  for (const Move move : moves) {
+  for (int i = 0; i < moves.size(); ++i) {
+    const Move move = pick_move(moves, i);
     pos_.make(move);
     const int score = -quiescence(-beta, -alpha, ply + 1);
     pos_.unmake();
@@ -179,9 +270,11 @@ int Searcher::quiescence(int alpha, int beta, int ply) {
 
 }  // namespace
 
-SearchResult search(Position& pos, const SearchLimits& limits) {
+SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTable& tt) {
   assert(limits.depth >= 1 && limits.depth <= kMaxDepth);
-  return Searcher(pos, limits).run();
+  // Here rather than in the caller, who could forget it.
+  tt.new_search();
+  return Searcher(pos, limits, tt).run();
 }
 
 }  // namespace engine

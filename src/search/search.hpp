@@ -1,5 +1,6 @@
 // Alpha-beta search with iterative deepening and quiescence. Single threaded and deterministic: the
-// same position, history and depth or node limit give the same result.
+// same position, history, depth or node limit, and contents of the transposition table give the
+// same result.
 #pragma once
 
 #include <atomic>
@@ -8,6 +9,7 @@
 
 #include "board/position.hpp"
 #include "search/score.hpp"
+#include "search/tt.hpp"
 
 namespace engine {
 
@@ -34,6 +36,10 @@ struct SearchResult {
 
 // `pos` is changed during the call and restored, history included, before it returns. The moves
 // made on `pos` before the call count for threefold repetition.
-SearchResult search(Position& pos, const SearchLimits& limits);
+//
+// `tt` is read and filled, and nothing else outlives the call. Keeping it between the searches of a
+// game saves work; clear it to make a result independent of earlier searches. A table of size 0
+// switches it off, and the score is then exactly that of a plain negamax search.
+SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTable& tt);
 
 }  // namespace engine

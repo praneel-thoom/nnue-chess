@@ -298,6 +298,10 @@ bool Position::is_repetition(int ply) const {
   return board_.isRepetition(2);
 }
 
+bool Position::occurred_before() const {
+  return board_.isRepetition(1);
+}
+
 bool Position::is_insufficient_material() const {
   return board_.isInsufficientMaterial();
 }
