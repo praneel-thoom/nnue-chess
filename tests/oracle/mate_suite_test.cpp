@@ -161,6 +161,12 @@ std::vector<MateCase> all_cases() {
   return all;
 }
 
+// A named function, not a lambda: the instantiation macro wraps the generator in a function whose
+// parameter is called info, which a lambda parameter of that name shadows (GCC -Wshadow).
+std::string case_name(const ::testing::TestParamInfo<MateCase>& param_info) {
+  return param_info.param.name;
+}
+
 std::string evaluator_name(Evaluator e) {
   return e == Evaluator::kHce ? "HCE" : "material";
 }
@@ -254,10 +260,7 @@ TEST_P(Suite, FoundWithTheTableOffOnAndRepeated) {
   }
 }
 
-INSTANTIATE_TEST_SUITE_P(Suite, Suite, ::testing::ValuesIn(cases()),
-                         [](const ::testing::TestParamInfo<MateCase>& info) {
-                           return std::string(info.param.name);
-                         });
+INSTANTIATE_TEST_SUITE_P(Suite, Suite, ::testing::ValuesIn(cases()), case_name);
 
 // The prover needs a halfmove clock of 0; the child positions have the clock of their moves.
 Position with_clock_zero(const Position& pos) {
@@ -342,10 +345,7 @@ TEST_P(Proof, ProverAgrees) {
   }
 }
 
-INSTANTIATE_TEST_SUITE_P(Proof, Proof, ::testing::ValuesIn(all_cases()),
-                         [](const ::testing::TestParamInfo<MateCase>& info) {
-                           return std::string(info.param.name);
-                         });
+INSTANTIATE_TEST_SUITE_P(Proof, Proof, ::testing::ValuesIn(all_cases()), case_name);
 
 }  // namespace
 }  // namespace engine
