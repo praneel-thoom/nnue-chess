@@ -41,6 +41,7 @@ endif()
 
 add_library(
   engine_core STATIC
+  src/bench/bench.cpp
   src/board/perft.cpp
   src/board/position.cpp
   src/eval/evaluate.cpp
