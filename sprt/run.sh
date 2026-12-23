@@ -16,7 +16,8 @@
 # pinned .epd), SPRT_BOOK (its shuffled copy), SPRT_RUNS (run directories, outside the repository).
 #
 # Checks, in order, stopping at the first failure (plan 08 Section 4):
-#   1 fastchess version   2 book   3 Python environment   4 ALLOW_PROTECTED (run mode, --record)
+#   1 fastchess version   3 Python environment   2 book (after 3: it runs in Python)
+#   4 ALLOW_PROTECTED (run mode, --record)
 #   5 clean tree          6 ancestor of local origin/main (run mode)   7 build   8 Bench: line
 #   9 compliance          10 canary (canary and run modes)
 #
@@ -442,8 +443,10 @@ fi
 mkdir -p "$RUN_DIR"
 say "run directory $RUN_DIR"
 check_fastchess
-check_book
+# Check 3 runs before check 2: the book check is written in Python, so a missing environment would
+# otherwise surface as a book failure.
 check_python
+check_book
 [[ "$mode" == run ]] && check_protected
 check_clean
 [[ "$mode" == run ]] && check_main
