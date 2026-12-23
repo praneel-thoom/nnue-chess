@@ -2,7 +2,7 @@
 
 A UCI chess engine in C++20 with a self-trained, quantized NNUE evaluation. The project covers the full pipeline: selfplay data generation, PyTorch training, integer quantization, incrementally updated inference with NEON and AVX2 kernels, and SPRT-measured strength against the engine's own handcrafted evaluation.
 
-**Status:** early development (M0). No results yet. Every number that appears in this README will link to the command and raw output that produced it.
+**Status:** early development. The M2 gate SPRT result is stored; see Measuring strength. Every number that appears in this README will link to the command and raw output that produced it.
 
 ## Goals
 
