@@ -303,3 +303,16 @@ Rejected: reporting the comparison on pull requests and blocking only on `main` 
 Spec note: spec Section 12 still asks for a decisions entry for every change under `bench/`. The clarification for routine signature updates (pending since D-022) is made in a follow-up change-controlled session.
 
 Revisit when: the bench definition changes, a merge queue is introduced, or the protected-path rules change.
+
+## D-026 Follow-up to D-025: spec Section 12, bench README, mate suite header (2026-12-23)
+
+Decision:
+
+- `docs/spec.md` Section 12: a routine update of the value in `bench/signature.txt`, with the bench definition (positions, depth, table size, evaluator) unchanged, is recorded by its commit message stating the new value (INV-I2) and checked by the CI job `bench-signature`, with no decisions entry. A change to the bench definition still needs one. This is the clarification D-022 left pending and D-025's spec note deferred, and it matches INV-I2's "Enforced by" line.
+- `bench/README.md`: one sentence on the CI comparison and the update procedure (the update rides in the pull request that changes the total, in an `ALLOW_PROTECTED=1` session, with a `Bench:` line; branches are updated by rebase).
+- `tests/oracle/mate_suite_test.cpp`: only the header comment changes, so that it points at committed sources (the prover and the local label `mate_proof`) instead of notes that are not committed; no test logic, inputs or expected values change.
+- D-023's sentence that `bench/signature.txt` "is updated in batches and can lag the code" stays superseded by D-025, and the spec no longer implies otherwise.
+
+Rationale: Section 12 read literally asked for a decisions entry on every signature update, which D-022 rejected and which D-025's per-pull-request update would make routine. The commit message and the blocking CI comparison already record and check each update.
+
+Revisit when: the bench definition changes or the change control rules change.

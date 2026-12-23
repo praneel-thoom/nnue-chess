@@ -1,9 +1,9 @@
 // Mate suite oracle (spec INV-S2 with INV-S4; docs/decisions.md D-022). Protected.
 //
 // Every position was composed for this project. The expected distances and key move sets come
-// from hand analysis (notes kept with the plan) and from the exhaustive prover in
-// tests/support/mate_prover.hpp, which uses only the board wrapper. No expected value was taken
-// from the search.
+// from hand analysis, cross-checked by the exhaustive prover in tests/support/mate_prover.hpp,
+// which uses only the board wrapper and reruns on every case under the local label mate_proof.
+// No expected value was taken from the search.
 //
 // Suite/*: every case under both evaluators, each run four ways:
 //   1. table off, at the depth that a mate in N needs (2N - 1; 2N when mated in N);
