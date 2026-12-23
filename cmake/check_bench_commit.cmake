@@ -37,8 +37,8 @@ if(NOT git_status EQUAL 0)
 endif()
 execute_process(COMMAND git rev-parse "${COMMIT}" OUTPUT_VARIABLE sha OUTPUT_STRIP_TRAILING_WHITESPACE)
 
-# A line of its own, "Bench: <digits>", anywhere in the message. A CRLF line ending leaves "\r"
-# before the "\n", so such a line does not match and is reported as missing.
+# A line of its own, "Bench: <digits>", anywhere in the message. execute_process turns "\r\n" into
+# "\n", so a line with a CRLF ending matches like any other (docs/decisions.md D-025).
 string(REGEX MATCHALL "(^|\n)Bench: [0-9]+(\n|$)" lines "${body}")
 set(values "")
 foreach(line IN LISTS lines)
