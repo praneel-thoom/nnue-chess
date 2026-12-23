@@ -42,10 +42,11 @@ endforeach()
 
 # Reads the project repository's HEAD commit and branch into OUT_SHA and OUT_BRANCH. Any git error
 # fails the test with git's message: a broken or unreadable checkout must not pass as "unchanged"
-# because two failed reads compare equal.
+# because two failed reads compare equal. Extra arguments are passed to `cmake -E env` to set the
+# environment of the git calls (see original_env below).
 function(project_head out_sha out_branch)
   execute_process(
-    COMMAND "${GIT}" rev-parse --verify HEAD
+    COMMAND "${CMAKE_COMMAND}" -E env ${ARGN} "${GIT}" rev-parse --verify HEAD
     WORKING_DIRECTORY "${PROJECT_DIR}"
     OUTPUT_VARIABLE sha
     OUTPUT_STRIP_TRAILING_WHITESPACE
@@ -57,7 +58,7 @@ function(project_head out_sha out_branch)
   # symbolic-ref -q exits 1 on a detached HEAD (CI checks out a SHA); "detached" is then the
   # recorded state. Any other status is an error.
   execute_process(
-    COMMAND "${GIT}" symbolic-ref -q HEAD
+    COMMAND "${CMAKE_COMMAND}" -E env ${ARGN} "${GIT}" symbolic-ref -q HEAD
     WORKING_DIRECTORY "${PROJECT_DIR}"
     OUTPUT_VARIABLE branch
     OUTPUT_STRIP_TRAILING_WHITESPACE
@@ -74,10 +75,18 @@ endfunction()
 
 project_head(project_head_before project_branch_before)
 
-# Isolation for the temporary repository only; the previous values are restored before the final
-# project read.
-set(saved_config_global "$ENV{GIT_CONFIG_GLOBAL}")
-set(saved_config_nosystem "$ENV{GIT_CONFIG_NOSYSTEM}")
+# Isolation for the temporary repository only. The final project read gets the original state of
+# both variables back through `cmake -E env`, because set(ENV{X} "") unsets X: an originally set
+# but empty GIT_CONFIG_GLOBAL (git then reads no global config) would come back as unset (git
+# reads ~/.gitconfig), and the two project reads would see different config.
+set(original_env "")
+foreach(var GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM)
+  if(DEFINED ENV{${var}})
+    list(APPEND original_env "${var}=$ENV{${var}}")
+  else()
+    list(APPEND original_env "--unset=${var}")
+  endif()
+endforeach()
 set(ENV{GIT_CONFIG_GLOBAL} "/dev/null")
 set(ENV{GIT_CONFIG_NOSYSTEM} "1")
 
@@ -244,17 +253,7 @@ run_case(unknown_base FAIL "BASE '0000000000000000000000000000000000000000' is n
          0000000000000000000000000000000000000000 ${c1})
 run_case(empty_range FAIL "no commits in" ${c1} ${c1})
 
-if(saved_config_global STREQUAL "")
-  unset(ENV{GIT_CONFIG_GLOBAL})
-else()
-  set(ENV{GIT_CONFIG_GLOBAL} "${saved_config_global}")
-endif()
-if(saved_config_nosystem STREQUAL "")
-  unset(ENV{GIT_CONFIG_NOSYSTEM})
-else()
-  set(ENV{GIT_CONFIG_NOSYSTEM} "${saved_config_nosystem}")
-endif()
-project_head(project_head_after project_branch_after)
+project_head(project_head_after project_branch_after ${original_env})
 if(NOT project_head_after STREQUAL project_head_before OR NOT project_branch_after STREQUAL
                                                           project_branch_before)
   message(FATAL_ERROR "the project repository's HEAD changed: ${project_branch_before} ${project_head_before} -> ${project_branch_after} ${project_head_after}")
