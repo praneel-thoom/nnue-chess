@@ -1,0 +1,576 @@
+# date: 2026-12-23T11:44:34-0500
+# run id: 20261223-114426-f9db903-run
+# engine commit: f9db903a244972e366db75658cc3d5d5a31da990
+# clean tree: yes
+# branch state: main (ancestor of the local origin/main)
+# local origin/main: f9db903a244972e366db75658cc3d5d5a31da990
+# machine: sprt/results/2026-12-23-machine.txt; Mac17,9 Apple M5 Pro; macOS 27.0 (26A428)
+# compiler: Apple clang version 21.0.0 (clang-2100.5.3.3) (/usr/bin/c++)
+# configure: cmake -S /Users/praneelt/code/nnue-chess -B /Users/praneelt/code/nnue-chess/build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# bench: 13545962; HEAD's Bench: line 13545962 
+# binary SHA-256: 376024215519ca92730a773dee86f63f2761b6981c64e1c2f8468db7d8ab6c2e
+# compliance: pass (2026-12-23); fastchess fastchess alpha 1.8.3 20261107-d7b47e8
+# fastchess pin: v1.8.3-alpha d7b47e8dec6b564aaf4cbb2922ab37e6c6761e75
+# book: UHO_Lichess_4852_v1.epd https://github.com/official-stockfish/books/raw/37751b08db745aa02babfa74056dd1168b9da803/UHO_Lichess_4852_v1.epd.zip SHA-256 7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a, 2632036 lines
+# shuffle seed: 20261223; shuffled SHA-256 d09b06330d3adbc9b4a8388f52a5e761c9c20f7f09233fe6d9731261d3d59a2e
+# config: sprt/configs/m2-hce-vs-material.conf
+#   test_id=m2-hce-vs-material
+#   engine1_name=hce
+#   engine1_options="Evaluator=HCE Hash=16"
+#   engine2_name=material
+#   engine2_options="Evaluator=Material Hash=16"
+#   limit="nodes=25000"
+#   tc=
+#   concurrency=4
+#   pairs_max=20000
+#   book_order=sequential
+#   book_start=1
+#   sprt="elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic"
+#   adjudication="maxmoves=300"
+# command: /Users/praneelt/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=/Users/praneelt/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20000 -repeat -concurrency 4 -maxmoves 300 -sprt elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic -report penta=true -ratinginterval 10 -pgnout file=/Users/praneelt/nnue-chess-runs/20261223-114426-f9db903-run/games.pgn -log file=/Users/praneelt/nnue-chess-runs/20261223-114426-f9db903-run/engines.log level=info engine=true
+# run directory: /Users/praneelt/nnue-chess-runs/20261223-114426-f9db903-run
+# caffeinate: caffeinate -i -w <fastchess pid>
+# watchdog: 300 s without growth of the PGN or the runner output
+# start: 2026-12-23T11:44:34-0500
+# status: running (if this is the last line, the run was interrupted; the runner output is in the run directory)
+# end: 2026-12-23T11:44:49-0500
+# wall time: 15 s
+# runner output follows, verbatim
+Started game 1 of 40000 (hce vs material)
+Started game 4 of 40000 (material vs hce)
+Started game 3 of 40000 (hce vs material)
+Started game 2 of 40000 (material vs hce)
+Finished game 4 (material vs hce): 0-1 {Black mates}
+Finished game 1 (hce vs material): 1-0 {White mates}
+Started game 5 of 40000 (hce vs material)
+Started game 6 of 40000 (material vs hce)
+Finished game 3 (hce vs material): 1-0 {White mates}
+Started game 7 of 40000 (hce vs material)
+Finished game 2 (material vs hce): 0-1 {Black mates}
+Started game 8 of 40000 (material vs hce)
+Finished game 5 (hce vs material): 1-0 {White mates}
+Started game 9 of 40000 (hce vs material)
+Finished game 6 (material vs hce): 0-1 {Black mates}
+Started game 10 of 40000 (material vs hce)
+Finished game 7 (hce vs material): 1-0 {White mates}
+Started game 11 of 40000 (hce vs material)
+Finished game 10 (material vs hce): 0-1 {Black mates}
+Started game 12 of 40000 (material vs hce)
+Finished game 8 (material vs hce): 0-1 {Black mates}
+Started game 13 of 40000 (hce vs material)
+Finished game 13 (hce vs material): 1-0 {White mates}
+Started game 14 of 40000 (material vs hce)
+Finished game 11 (hce vs material): 1-0 {White mates}
+Started game 15 of 40000 (hce vs material)
+Finished game 9 (hce vs material): 1-0 {White mates}
+Started game 16 of 40000 (material vs hce)
+Finished game 14 (material vs hce): 0-1 {Black mates}
+Started game 17 of 40000 (hce vs material)
+Finished game 15 (hce vs material): 1-0 {White mates}
+Started game 18 of 40000 (material vs hce)
+Finished game 16 (material vs hce): 1-0 {White mates}
+Started game 19 of 40000 (hce vs material)
+Finished game 17 (hce vs material): 1-0 {White mates}
+Started game 20 of 40000 (material vs hce)
+Finished game 18 (material vs hce): 1-0 {White mates}
+Started game 21 of 40000 (hce vs material)
+Finished game 12 (material vs hce): 0-1 {Black mates}
+Started game 22 of 40000 (material vs hce)
+Finished game 19 (hce vs material): 1-0 {White mates}
+Started game 23 of 40000 (hce vs material)
+Finished game 22 (material vs hce): 0-1 {Black mates}
+Started game 24 of 40000 (material vs hce)
+Finished game 23 (hce vs material): 1-0 {White mates}
+Started game 25 of 40000 (hce vs material)
+Finished game 20 (material vs hce): 0-1 {Black mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 381.70 +/- nan, nElo: 491.35 +/- 152.27
+LOS: 100.00 %, DrawRatio: 20.00 %, PairsRatio: inf
+Games: 20, Wins: 18, Losses: 2, Draws: 0, Points: 18.0 (90.00 %)
+Ptnml(0-2): [0, 0, 2, 0, 8], WL/DD Ratio: inf
+LLR: 0.28 (9.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 26 of 40000 (material vs hce)
+Finished game 24 (material vs hce): 0-1 {Black mates}
+Started game 27 of 40000 (hce vs material)
+Finished game 27 (hce vs material): 1-0 {White mates}
+Started game 28 of 40000 (material vs hce)
+Finished game 25 (hce vs material): 1-0 {White mates}
+Started game 29 of 40000 (hce vs material)
+Finished game 21 (hce vs material): 1-0 {White mates}
+Started game 30 of 40000 (material vs hce)
+Finished game 26 (material vs hce): 0-1 {Black mates}
+Started game 31 of 40000 (hce vs material)
+Finished game 29 (hce vs material): 1-0 {White mates}
+Started game 32 of 40000 (material vs hce)
+Finished game 31 (hce vs material): 1-0 {White mates}
+Started game 33 of 40000 (hce vs material)
+Finished game 28 (material vs hce): 0-1 {Black mates}
+Started game 34 of 40000 (material vs hce)
+Finished game 30 (material vs hce): 0-1 {Black mates}
+Started game 35 of 40000 (hce vs material)
+Finished game 33 (hce vs material): 1-0 {White mates}
+Started game 36 of 40000 (material vs hce)
+Finished game 32 (material vs hce): 0-1 {Black mates}
+Started game 37 of 40000 (hce vs material)
+Finished game 34 (material vs hce): 0-1 {Black mates}
+Started game 38 of 40000 (material vs hce)
+Finished game 35 (hce vs material): 0-1 {Black mates}
+Started game 39 of 40000 (hce vs material)
+Finished game 37 (hce vs material): 1-0 {White mates}
+Started game 40 of 40000 (material vs hce)
+Finished game 36 (material vs hce): 0-1 {Black mates}
+Started game 41 of 40000 (hce vs material)
+Finished game 38 (material vs hce): 0-1 {Black mates}
+Started game 42 of 40000 (material vs hce)
+Finished game 39 (hce vs material): 1-0 {White mates}
+Started game 43 of 40000 (hce vs material)
+Finished game 41 (hce vs material): 1-0 {White mates}
+Started game 44 of 40000 (material vs hce)
+Finished game 40 (material vs hce): 0-1 {Black mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 436.43 +/- nan, nElo: 584.82 +/- 107.67
+LOS: 100.00 %, DrawRatio: 15.00 %, PairsRatio: inf
+Games: 40, Wins: 37, Losses: 3, Draws: 0, Points: 37.0 (92.50 %)
+Ptnml(0-2): [0, 0, 3, 0, 17], WL/DD Ratio: inf
+LLR: 0.57 (19.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 45 of 40000 (hce vs material)
+Finished game 43 (hce vs material): 1-0 {White mates}
+Started game 46 of 40000 (material vs hce)
+Finished game 44 (material vs hce): 0-1 {Black mates}
+Started game 47 of 40000 (hce vs material)
+Finished game 42 (material vs hce): 0-1 {Black mates}
+Started game 48 of 40000 (material vs hce)
+Finished game 45 (hce vs material): 1-0 {White mates}
+Started game 49 of 40000 (hce vs material)
+Finished game 47 (hce vs material): 1-0 {White mates}
+Started game 50 of 40000 (material vs hce)
+Finished game 46 (material vs hce): 0-1 {Black mates}
+Started game 51 of 40000 (hce vs material)
+Finished game 48 (material vs hce): 0-1 {Black mates}
+Started game 52 of 40000 (material vs hce)
+Finished game 51 (hce vs material): 1-0 {White mates}
+Started game 53 of 40000 (hce vs material)
+Finished game 50 (material vs hce): 0-1 {Black mates}
+Started game 54 of 40000 (material vs hce)
+Finished game 49 (hce vs material): 1-0 {White mates}
+Started game 55 of 40000 (hce vs material)
+Finished game 52 (material vs hce): 0-1 {Black mates}
+Started game 56 of 40000 (material vs hce)
+Finished game 54 (material vs hce): 0-1 {Black mates}
+Started game 57 of 40000 (hce vs material)
+Finished game 57 (hce vs material): 1-0 {White mates}
+Started game 58 of 40000 (material vs hce)
+Finished game 56 (material vs hce): 0-1 {Black mates}
+Started game 59 of 40000 (hce vs material)
+Finished game 53 (hce vs material): 0-1 {Black mates}
+Started game 60 of 40000 (material vs hce)
+Finished game 58 (material vs hce): 0-1 {Black mates}
+Started game 61 of 40000 (hce vs material)
+Finished game 60 (material vs hce): 0-1 {Black mates}
+Started game 62 of 40000 (material vs hce)
+Finished game 59 (hce vs material): 1-0 {White mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 452.13 +/- 276.97, nElo: 614.19 +/- 89.41
+LOS: 100.00 %, DrawRatio: 13.79 %, PairsRatio: inf
+Games: 58, Wins: 54, Losses: 4, Draws: 0, Points: 54.0 (93.10 %)
+Ptnml(0-2): [0, 0, 4, 0, 25], WL/DD Ratio: inf
+LLR: 0.82 (27.9%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 63 of 40000 (hce vs material)
+Finished game 62 (material vs hce): 0-1 {Black mates}
+Started game 64 of 40000 (material vs hce)
+Finished game 55 (hce vs material): 1/2-1/2 {Draw by fifty moves rule}
+Started game 65 of 40000 (hce vs material)
+Finished game 63 (hce vs material): 1-0 {White mates}
+Started game 66 of 40000 (material vs hce)
+Finished game 64 (material vs hce): 0-1 {Black mates}
+Started game 67 of 40000 (hce vs material)
+Finished game 65 (hce vs material): 1-0 {White mates}
+Started game 68 of 40000 (material vs hce)
+Finished game 68 (material vs hce): 0-1 {Black mates}
+Started game 69 of 40000 (hce vs material)
+Finished game 67 (hce vs material): 1-0 {White mates}
+Started game 70 of 40000 (material vs hce)
+Finished game 69 (hce vs material): 1-0 {White mates}
+Started game 71 of 40000 (hce vs material)
+Finished game 71 (hce vs material): 1-0 {White mates}
+Started game 72 of 40000 (material vs hce)
+Finished game 61 (hce vs material): 0-1 {Black mates}
+Started game 73 of 40000 (hce vs material)
+Finished game 70 (material vs hce): 0-1 {Black mates}
+Started game 74 of 40000 (material vs hce)
+Finished game 73 (hce vs material): 1-0 {White mates}
+Started game 75 of 40000 (hce vs material)
+Finished game 72 (material vs hce): 0-1 {Black mates}
+Started game 76 of 40000 (material vs hce)
+Finished game 66 (material vs hce): 1/2-1/2 {Draw by fifty moves rule}
+Started game 77 of 40000 (hce vs material)
+Finished game 74 (material vs hce): 0-1 {Black mates}
+Started game 78 of 40000 (material vs hce)
+Finished game 75 (hce vs material): 1-0 {White mates}
+Started game 79 of 40000 (hce vs material)
+Finished game 76 (material vs hce): 0-1 {Black mates}
+Started game 80 of 40000 (material vs hce)
+Finished game 77 (hce vs material): 1-0 {White mates}
+Started game 81 of 40000 (hce vs material)
+Finished game 79 (hce vs material): 1-0 {White mates}
+Started game 82 of 40000 (material vs hce)
+Finished game 82 (material vs hce): 0-1 {Black mates}
+Started game 83 of 40000 (hce vs material)
+Finished game 83 (hce vs material): 1-0 {White mates}
+Started game 84 of 40000 (material vs hce)
+Finished game 81 (hce vs material): 1-0 {White mates}
+Started game 85 of 40000 (hce vs material)
+Finished game 80 (material vs hce): 0-1 {Black mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 436.43 +/- 160.75, nElo: 615.79 +/- 76.13
+LOS: 100.00 %, DrawRatio: 12.50 %, PairsRatio: inf
+Games: 80, Wins: 73, Losses: 5, Draws: 2, Points: 74.0 (92.50 %)
+Ptnml(0-2): [0, 0, 5, 2, 33], WL/DD Ratio: inf
+LLR: 1.13 (38.5%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 86 of 40000 (material vs hce)
+Finished game 78 (material vs hce): 1/2-1/2 {Draw by fifty moves rule}
+Started game 87 of 40000 (hce vs material)
+Finished game 85 (hce vs material): 1-0 {White mates}
+Started game 88 of 40000 (material vs hce)
+Finished game 86 (material vs hce): 0-1 {Black mates}
+Started game 89 of 40000 (hce vs material)
+Finished game 87 (hce vs material): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 90 of 40000 (material vs hce)
+Finished game 88 (material vs hce): 0-1 {Black mates}
+Started game 91 of 40000 (hce vs material)
+Finished game 84 (material vs hce): 0-1 {Black mates}
+Started game 92 of 40000 (material vs hce)
+Finished game 91 (hce vs material): 1-0 {White mates}
+Started game 93 of 40000 (hce vs material)
+Finished game 89 (hce vs material): 1-0 {White mates}
+Started game 94 of 40000 (material vs hce)
+Finished game 93 (hce vs material): 1-0 {White mates}
+Started game 95 of 40000 (hce vs material)
+Finished game 92 (material vs hce): 0-1 {Black mates}
+Started game 96 of 40000 (material vs hce)
+Finished game 90 (material vs hce): 0-1 {Black mates}
+Started game 97 of 40000 (hce vs material)
+Finished game 96 (material vs hce): 0-1 {Black mates}
+Started game 98 of 40000 (material vs hce)
+Finished game 95 (hce vs material): 0-1 {Black mates}
+Started game 99 of 40000 (hce vs material)
+Finished game 98 (material vs hce): 0-1 {Black mates}
+Started game 100 of 40000 (material vs hce)
+Finished game 99 (hce vs material): 1-0 {White mates}
+Started game 101 of 40000 (hce vs material)
+Finished game 100 (material vs hce): 0-1 {Black mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 416.56 +/- 125.14, nElo: 595.85 +/- 69.50
+LOS: 100.00 %, DrawRatio: 12.50 %, PairsRatio: inf
+Games: 96, Wins: 86, Losses: 6, Draws: 4, Points: 88.0 (91.67 %)
+Ptnml(0-2): [0, 0, 6, 4, 38], WL/DD Ratio: inf
+LLR: 1.36 (46.2%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 102 of 40000 (material vs hce)
+Finished game 101 (hce vs material): 1-0 {White mates}
+Started game 103 of 40000 (hce vs material)
+Finished game 102 (material vs hce): 0-1 {Black mates}
+Started game 104 of 40000 (material vs hce)
+Finished game 103 (hce vs material): 1-0 {White mates}
+Started game 105 of 40000 (hce vs material)
+Finished game 94 (material vs hce): 1/2-1/2 {Draw by fifty moves rule}
+Started game 106 of 40000 (material vs hce)
+Finished game 97 (hce vs material): 1-0 {White mates}
+Started game 107 of 40000 (hce vs material)
+Finished game 107 (hce vs material): 1-0 {White mates}
+Started game 108 of 40000 (material vs hce)
+Finished game 105 (hce vs material): 1-0 {White mates}
+Started game 109 of 40000 (hce vs material)
+Finished game 104 (material vs hce): 0-1 {Black mates}
+Started game 110 of 40000 (material vs hce)
+Finished game 106 (material vs hce): 0-1 {Black mates}
+Started game 111 of 40000 (hce vs material)
+Finished game 110 (material vs hce): 0-1 {Black mates}
+Started game 112 of 40000 (material vs hce)
+Finished game 109 (hce vs material): 1-0 {White mates}
+Started game 113 of 40000 (hce vs material)
+Finished game 111 (hce vs material): 1-0 {White mates}
+Started game 114 of 40000 (material vs hce)
+Finished game 113 (hce vs material): 1-0 {White mates}
+Started game 115 of 40000 (hce vs material)
+Finished game 112 (material vs hce): 0-1 {Black mates}
+Started game 116 of 40000 (material vs hce)
+Finished game 108 (material vs hce): 0-1 {Black mates}
+Started game 117 of 40000 (hce vs material)
+Finished game 115 (hce vs material): 1-0 {White mates}
+Started game 118 of 40000 (material vs hce)
+Finished game 114 (material vs hce): 0-1 {Black mates}
+Started game 119 of 40000 (hce vs material)
+Finished game 119 (hce vs material): 1-0 {White mates}
+Started game 120 of 40000 (material vs hce)
+Finished game 116 (material vs hce): 0-1 {Black mates}
+Started game 121 of 40000 (hce vs material)
+Finished game 117 (hce vs material): 1-0 {White mates}
+Started game 122 of 40000 (material vs hce)
+Finished game 120 (material vs hce): 0-1 {Black mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 444.00 +/- 119.10, nElo: 658.01 +/- 62.69
+LOS: 100.00 %, DrawRatio: 10.17 %, PairsRatio: inf
+Games: 118, Wins: 107, Losses: 6, Draws: 5, Points: 109.5 (92.80 %)
+Ptnml(0-2): [0, 0, 6, 5, 48], WL/DD Ratio: inf
+LLR: 1.67 (56.8%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 123 of 40000 (hce vs material)
+Finished game 118 (material vs hce): 0-1 {Black mates}
+Started game 124 of 40000 (material vs hce)
+Finished game 124 (material vs hce): 1-0 {White mates}
+Started game 125 of 40000 (hce vs material)
+Finished game 123 (hce vs material): 1-0 {White mates}
+Started game 126 of 40000 (material vs hce)
+Finished game 125 (hce vs material): 1-0 {White mates}
+Started game 127 of 40000 (hce vs material)
+Finished game 121 (hce vs material): 1-0 {White mates}
+Started game 128 of 40000 (material vs hce)
+Finished game 122 (material vs hce): 0-1 {Black mates}
+Started game 129 of 40000 (hce vs material)
+Finished game 127 (hce vs material): 1-0 {White mates}
+Started game 130 of 40000 (material vs hce)
+Finished game 126 (material vs hce): 0-1 {Black mates}
+Started game 131 of 40000 (hce vs material)
+Finished game 130 (material vs hce): 0-1 {Black mates}
+Started game 132 of 40000 (material vs hce)
+Finished game 128 (material vs hce): 0-1 {Black mates}
+Started game 133 of 40000 (hce vs material)
+Finished game 129 (hce vs material): 1-0 {White mates}
+Started game 134 of 40000 (material vs hce)
+Finished game 132 (material vs hce): 0-1 {Black mates}
+Started game 135 of 40000 (hce vs material)
+Finished game 134 (material vs hce): 0-1 {Black mates}
+Started game 136 of 40000 (material vs hce)
+Finished game 133 (hce vs material): 1-0 {White mates}
+Started game 137 of 40000 (hce vs material)
+Finished game 135 (hce vs material): 1-0 {White mates}
+Started game 138 of 40000 (material vs hce)
+Finished game 136 (material vs hce): 0-1 {Black mates}
+Started game 139 of 40000 (hce vs material)
+Finished game 137 (hce vs material): 1-0 {White mates}
+Started game 140 of 40000 (material vs hce)
+Finished game 138 (material vs hce): 0-1 {Black mates}
+Started game 141 of 40000 (hce vs material)
+Finished game 140 (material vs hce): 0-1 {Black mates}
+Started game 142 of 40000 (material vs hce)
+Finished game 131 (hce vs material): 1/2-1/2 {Draw by fifty moves rule}
+Started game 143 of 40000 (hce vs material)
+Finished game 143 (hce vs material): 1-0 {White mates}
+Started game 144 of 40000 (material vs hce)
+Finished game 141 (hce vs material): 1-0 {White mates}
+Started game 145 of 40000 (hce vs material)
+Finished game 142 (material vs hce): 0-1 {Black mates}
+Started game 146 of 40000 (material vs hce)
+Finished game 139 (hce vs material): 0-1 {Black mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 430.35 +/- 102.11, nElo: 626.54 +/- 57.14
+LOS: 100.00 %, DrawRatio: 11.27 %, PairsRatio: inf
+Games: 142, Wins: 128, Losses: 8, Draws: 6, Points: 131.0 (92.25 %)
+Ptnml(0-2): [0, 0, 8, 6, 57], WL/DD Ratio: inf
+LLR: 2.01 (68.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 147 of 40000 (hce vs material)
+Finished game 145 (hce vs material): 1-0 {White mates}
+Started game 148 of 40000 (material vs hce)
+Finished game 144 (material vs hce): 0-1 {Black mates}
+Started game 149 of 40000 (hce vs material)
+Finished game 147 (hce vs material): 1-0 {White mates}
+Started game 150 of 40000 (material vs hce)
+Finished game 146 (material vs hce): 0-1 {Black mates}
+Started game 151 of 40000 (hce vs material)
+Finished game 150 (material vs hce): 0-1 {Black mates}
+Started game 152 of 40000 (material vs hce)
+Finished game 151 (hce vs material): 1-0 {White mates}
+Started game 153 of 40000 (hce vs material)
+Finished game 148 (material vs hce): 0-1 {Black mates}
+Started game 154 of 40000 (material vs hce)
+Finished game 149 (hce vs material): 1-0 {White mates}
+Started game 155 of 40000 (hce vs material)
+Finished game 152 (material vs hce): 0-1 {Black mates}
+Started game 156 of 40000 (material vs hce)
+Finished game 153 (hce vs material): 1-0 {White mates}
+Started game 157 of 40000 (hce vs material)
+Finished game 154 (material vs hce): 0-1 {Black mates}
+Started game 158 of 40000 (material vs hce)
+Finished game 155 (hce vs material): 1-0 {White mates}
+Started game 159 of 40000 (hce vs material)
+Finished game 156 (material vs hce): 0-1 {Black mates}
+Started game 160 of 40000 (material vs hce)
+Finished game 157 (hce vs material): 1-0 {White mates}
+Started game 161 of 40000 (hce vs material)
+Finished game 159 (hce vs material): 1-0 {White mates}
+Started game 162 of 40000 (material vs hce)
+Finished game 160 (material vs hce): 0-1 {Black mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 450.37 +/- 102.65, nElo: 665.84 +/- 54.17
+LOS: 100.00 %, DrawRatio: 10.13 %, PairsRatio: inf
+Games: 158, Wins: 144, Losses: 8, Draws: 6, Points: 147.0 (93.04 %)
+Ptnml(0-2): [0, 0, 8, 6, 65], WL/DD Ratio: inf
+LLR: 2.24 (76.1%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 163 of 40000 (hce vs material)
+Finished game 158 (material vs hce): 0-1 {Black mates}
+Started game 164 of 40000 (material vs hce)
+Finished game 161 (hce vs material): 1-0 {White mates}
+Started game 165 of 40000 (hce vs material)
+Finished game 163 (hce vs material): 1-0 {White mates}
+Started game 166 of 40000 (material vs hce)
+Finished game 165 (hce vs material): 1-0 {White mates}
+Started game 167 of 40000 (hce vs material)
+Finished game 162 (material vs hce): 0-1 {Black mates}
+Started game 168 of 40000 (material vs hce)
+Finished game 164 (material vs hce): 0-1 {Black mates}
+Started game 169 of 40000 (hce vs material)
+Finished game 166 (material vs hce): 0-1 {Black mates}
+Started game 170 of 40000 (material vs hce)
+Finished game 169 (hce vs material): 1-0 {White mates}
+Started game 171 of 40000 (hce vs material)
+Finished game 168 (material vs hce): 0-1 {Black mates}
+Started game 172 of 40000 (material vs hce)
+Finished game 170 (material vs hce): 0-1 {Black mates}
+Started game 173 of 40000 (hce vs material)
+Finished game 167 (hce vs material): 1-0 {White mates}
+Started game 174 of 40000 (material vs hce)
+Finished game 171 (hce vs material): 1-0 {White mates}
+Started game 175 of 40000 (hce vs material)
+Finished game 173 (hce vs material): 1-0 {White mates}
+Started game 176 of 40000 (material vs hce)
+Finished game 174 (material vs hce): 0-1 {Black mates}
+Started game 177 of 40000 (hce vs material)
+Finished game 172 (material vs hce): 0-1 {Black mates}
+Started game 178 of 40000 (material vs hce)
+Finished game 175 (hce vs material): 1-0 {White mates}
+Started game 179 of 40000 (hce vs material)
+Finished game 179 (hce vs material): 1-0 {White mates}
+Started game 180 of 40000 (material vs hce)
+Finished game 176 (material vs hce): 0-1 {Black mates}
+Started game 181 of 40000 (hce vs material)
+Finished game 178 (material vs hce): 0-1 {Black mates}
+Started game 182 of 40000 (material vs hce)
+Finished game 177 (hce vs material): 1-0 {White mates}
+Started game 183 of 40000 (hce vs material)
+Finished game 181 (hce vs material): 1-0 {White mates}
+Started game 184 of 40000 (material vs hce)
+Finished game 180 (material vs hce): 0-1 {Black mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 474.60 +/- 103.24, nElo: 716.37 +/- 50.76
+LOS: 100.00 %, DrawRatio: 8.89 %, PairsRatio: inf
+Games: 180, Wins: 166, Losses: 8, Draws: 6, Points: 169.0 (93.89 %)
+Ptnml(0-2): [0, 0, 8, 6, 76], WL/DD Ratio: inf
+LLR: 2.55 (86.7%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 185 of 40000 (hce vs material)
+Finished game 182 (material vs hce): 0-1 {Black mates}
+Started game 186 of 40000 (material vs hce)
+Finished game 183 (hce vs material): 1-0 {White mates}
+Started game 187 of 40000 (hce vs material)
+Finished game 185 (hce vs material): 1-0 {White mates}
+Started game 188 of 40000 (material vs hce)
+Finished game 187 (hce vs material): 1-0 {White mates}
+Started game 189 of 40000 (hce vs material)
+Finished game 188 (material vs hce): 0-1 {Black mates}
+Started game 190 of 40000 (material vs hce)
+Finished game 184 (material vs hce): 1-0 {White mates}
+Started game 191 of 40000 (hce vs material)
+Finished game 191 (hce vs material): 1-0 {White mates}
+Started game 192 of 40000 (material vs hce)
+Finished game 186 (material vs hce): 1/2-1/2 {Draw by insufficient mating material}
+Started game 193 of 40000 (hce vs material)
+Finished game 190 (material vs hce): 0-1 {Black mates}
+Started game 194 of 40000 (material vs hce)
+Finished game 192 (material vs hce): 0-1 {Black mates}
+Started game 195 of 40000 (hce vs material)
+Finished game 189 (hce vs material): 1-0 {White mates}
+Started game 196 of 40000 (material vs hce)
+Finished game 196 (material vs hce): 0-1 {Black mates}
+Started game 197 of 40000 (hce vs material)
+Finished game 194 (material vs hce): 0-1 {Black mates}
+Started game 198 of 40000 (material vs hce)
+Finished game 195 (hce vs material): 1-0 {White mates}
+Started game 199 of 40000 (hce vs material)
+Finished game 193 (hce vs material): 1-0 {White mates}
+Started game 200 of 40000 (material vs hce)
+Finished game 197 (hce vs material): 1-0 {White mates}
+Started game 201 of 40000 (hce vs material)
+Finished game 198 (material vs hce): 0-1 {Black mates}
+Started game 202 of 40000 (material vs hce)
+Finished game 199 (hce vs material): 1-0 {White mates}
+Started game 203 of 40000 (hce vs material)
+Finished game 202 (material vs hce): 0-1 {Black mates}
+Started game 204 of 40000 (material vs hce)
+Finished game 204 (material vs hce): 0-1 {Black mates}
+Started game 205 of 40000 (hce vs material)
+Finished game 203 (hce vs material): 1-0 {White mates}
+Started game 206 of 40000 (material vs hce)
+Finished game 201 (hce vs material): 0-1 {Black mates}
+Started game 207 of 40000 (hce vs material)
+Finished game 207 (hce vs material): 1-0 {White mates}
+Started game 208 of 40000 (material vs hce)
+Finished game 206 (material vs hce): 0-1 {Black mates}
+Started game 209 of 40000 (hce vs material)
+Finished game 205 (hce vs material): 1-0 {White mates}
+Started game 210 of 40000 (material vs hce)
+Finished game 210 (material vs hce): 0-1 {Black mates}
+Started game 211 of 40000 (hce vs material)
+Finished game 200 (material vs hce): 1/2-1/2 {Draw by fifty moves rule}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 454.87 +/- 88.72, nElo: 678.00 +/- 47.44
+LOS: 100.00 %, DrawRatio: 9.71 %, PairsRatio: inf
+Games: 206, Wins: 188, Losses: 10, Draws: 8, Points: 192.0 (93.20 %)
+Ptnml(0-2): [0, 0, 10, 8, 85], WL/DD Ratio: inf
+LLR: 2.92 (99.2%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 212 of 40000 (material vs hce)
+Finished game 208 (material vs hce): 0-1 {Black mates}
+--------------------------------------------------
+Results of hce vs material (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 456.67 +/- 88.75, nElo: 681.70 +/- 47.22
+LOS: 100.00 %, DrawRatio: 9.62 %, PairsRatio: inf
+Games: 208, Wins: 190, Losses: 10, Draws: 8, Points: 194.0 (93.27 %)
+Ptnml(0-2): [0, 0, 10, 8, 86], WL/DD Ratio: inf
+LLR: 2.95 (100.2%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+SPRT ([0.00, 10.00]) completed - H1 was accepted
+Finished match
+Total Time: 00:00:10 (hours:minutes:seconds)
+
+# runner output ends
+# note: any Elo figure above is printed by the runner, biased by early stopping, and not an estimate
+# note: the runner prints 'H1 was accepted' whenever the last scheduled game ends inside the bounds; the verdict below comes from the LLR and the bounds
+# footer games in PGN: 209
+# footer terminations: normal 209
+# footer cap hits (maxmoves draws): 0
+# footer duplicate openings: 0
+# footer round to book line check: pass
+# footer population: first 104 complete pairs in completion order
+# footer pentanomial recount (LL, LD, WL, DD, WD, WW): 0, 0, 10, 0, 8, 86
+# footer pentanomial recount as Ptnml(0-2): [0, 0, 10, 8, 86]
+# footer runner Ptnml(0-2): [0, 0, 10, 8, 86]
+# footer recount equals runner counts: yes
+# footer complete pairs beyond the population: 0
+# footer unfinished or unpaired games, not counted: 1
+# footer   round 105 material-hce: 0-1 (normal)
+# footer LLR bounds: (-2.9444, 2.9444)
+# footer independent LLR from runner counts: 2.950105
+# footer independent LLR from recount: 2.950105
+# footer LLR with theta solved exactly (information): 2.950280
+# footer runner LLR (printed): 2.95
+# footer PGN SHA-256: 39b4a2b46789e40a87a566bb8f21601c6ced762dfc02161d2d90880c85b1f23d
+# footer engine log SHA-256: 006ca88d82d52c16b21176c10ae1ef6af05704e99e57784805e7f821732b1a4e
+# footer verdict (from LLR and bounds): H1 accepted
+# footer status: valid
