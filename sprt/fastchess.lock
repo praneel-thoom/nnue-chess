@@ -1,0 +1,10 @@
+fastchess_tag=v1.8.3-alpha
+fastchess_commit=d7b47e8dec6b564aaf4cbb2922ab37e6c6761e75
+fastchess_version_line=fastchess alpha 1.8.3 20261107-d7b47e8
+book_name=UHO_Lichess_4852_v1.epd
+book_url=https://github.com/official-stockfish/books/raw/37751b08db745aa02babfa74056dd1168b9da803/UHO_Lichess_4852_v1.epd.zip
+book_archive_sha256=4e298f11e8acfa106babe02968f2e61582145e7874c59284690b20b9650e0e07
+book_sha256=7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a
+book_positions=2632036
+shuffle_seed=20261223
+shuffled_sha256=d09b06330d3adbc9b4a8388f52a5e761c9c20f7f09233fe6d9731261d3d59a2e
