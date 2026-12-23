@@ -128,8 +128,8 @@ jobs:
           name: bench-${{ matrix.name }}
           path: bench-${{ matrix.name }}.txt
       # Pull requests only: the head commit's "Bench:" line must equal the real output. A branch is
-      # brought up to date by rebase only (D-025): "Update branch" with merge would make the head
-      # a merge commit without the line, and this step fails on it. Pushes to main skip this step;
+      # brought up to date by rebase only (D-025): "Update branch" with merge puts a merge at the
+      # head, a commit without the line, and this step fails on it. Pushes to main skip this step;
       # there the total is checked against bench/signature.txt, and the commits that change
       # bench/signature.txt are checked for their lines, by the steps below.
       - name: commit message Bench line
