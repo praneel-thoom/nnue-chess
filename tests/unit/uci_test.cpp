@@ -580,25 +580,202 @@ TEST(UciLoop, PerftUsesThePosition) {
   EXPECT_EQ(joined, expected.str());
 }
 
-TEST(UciLoop, BadGoIsAnError) {
+// The output of `go_line`, ending before the output of a `perft 1` sent right behind it. perft is
+// queued and runs only after the go has returned, so the go's output is complete once perft's
+// `Nodes searched:` line appears. A missing bestmove then fails the test at once instead of after
+// kBackstop. Not isready: an isready queued behind a `go` is answered as soon as the go starts.
+std::vector<std::string> output_of_go(Session& s, const std::string& go_line) {
+  const std::size_t from = s.size();
+  s.send(go_line);
+  s.send("perft 1");
+  const std::optional<std::size_t> mark = s.wait_for_prefix("Nodes searched:", from);
+  EXPECT_TRUE(mark.has_value()) << "no perft output after " << go_line;
+  const std::vector<std::string> lines = s.out();
+  std::vector<std::string> go;
+  for (std::size_t i = from; i < mark.value_or(lines.size()); ++i) {
+    // perft prints one "<move>: <count>" line per move and a blank line before its total.
+    if (lines[i].empty() || lines[i].find(": ") == 4 || lines[i].find(": ") == 5) continue;
+    go.push_back(lines[i]);
+  }
+  return go;
+}
+
+// UCI: "for every go command a bestmove command is needed". An invalid go writes its error, then
+// bestmove 0000 at once, with no search, also with `infinite` (D-027).
+TEST(UciLoop, InvalidGoWritesOneBestmove) {
+  const std::vector<std::string> invalid = {"go depth x",
+                                            "go nodes 12a",
+                                            "go movetime 1.5",
+                                            "go depth +3",
+                                            "go depth 99999999999999999999",
+                                            "go depth",
+                                            "go wtime",
+                                            "go foo depth x",
+                                            "go infinite depth x"};
+  for (const std::string& line : invalid) {
+    SCOPED_TRACE(line);
+    Session s;
+    std::vector<std::string> go;
+    s.play([&](Session& session) {
+      session.send("position startpos");
+      go = output_of_go(session, line);
+    });
+    // The parse error returns before ignored tokens are reported, so `go foo depth x` writes no
+    // "info string ignored" line.
+    EXPECT_EQ(s.engine().position().fen(), Position::startpos().fen());
+    // EXPECT and continue rather than ASSERT, so that every failing line is reported.
+    EXPECT_EQ(go.size(), 2U);
+    if (go.size() != 2) continue;
+    EXPECT_TRUE(starts_with(go[0], "info string error: go: "));
+    EXPECT_EQ(go[1], "bestmove 0000");
+  }
+}
+
+TEST(UciLoop, InvalidGoWithNoLegalMove) {
   Session s;
-  s.play([](Session& session) {
-    session.send("go depth x");
-    // Not sync() alone: an isready queued behind a `go` is answered as soon as the go starts,
-    // which may be before the go writes its error.
-    EXPECT_TRUE(session.wait_for_prefix("info string error").has_value());
-    session.sync();
-    EXPECT_EQ(lines_with(session.out(), "info string error").size(), 1U);
-    EXPECT_TRUE(lines_with(session.out(), "bestmove").empty());
+  std::vector<std::string> go;
+  s.play([&go](Session& session) {
+    session.send("position fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
+    go = output_of_go(session, "go depth x");
   });
+  ASSERT_EQ(go.size(), 2U);
+  EXPECT_TRUE(starts_with(go[0], "info string error: go: "));
+  EXPECT_EQ(go[1], "bestmove 0000");
+  // Not the start position, so a reset of the position in the error path shows.
+  EXPECT_EQ(s.engine().position().fen(), "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
+}
+
+// The ordering of IsreadyAfterBestmoveWaitsForEarlierCommands for the error path: bestmove 0000
+// is written only once the go counts as over, so an isready sent after it, behind a setoption, is
+// answered after the setoption ran. Fewer rounds, since nothing is searched.
+TEST(UciLoop, IsreadyAfterInvalidGoWaitsForEarlierCommands) {
+  constexpr int kRounds = 50;
+  Session s(std::chrono::milliseconds(1));
+  s.play([&](Session& session) {
+    for (int round = 0; round < kRounds; ++round) {
+      const std::size_t from = session.size();
+      session.send("go depth x");
+      ASSERT_TRUE(session.wait_for_prefix("bestmove", from).has_value()) << "round " << round;
+      const int mebibytes = round % 2 == 0 ? 1 : 2;
+      session.send("setoption name Hash value " + std::to_string(mebibytes));
+      const std::size_t end = session.sync();
+      const std::vector<std::string> all = session.out();
+      const std::vector<std::string> lines(all.begin() + static_cast<std::ptrdiff_t>(from),
+                                           all.begin() + static_cast<std::ptrdiff_t>(end));
+      const std::vector<std::string> reports = lines_with(lines, "info string Hash");
+      ASSERT_FALSE(reports.empty()) << "round " << round << ": readyok came before the Hash report";
+      ASSERT_EQ(reports.back(), "info string Hash " + std::to_string(mebibytes) + " MiB")
+          << "round " << round;
+      ASSERT_EQ(lines_with(lines, "bestmove 0000").size(), 1U) << "round " << round;
+    }
+  });
+  EXPECT_EQ(lines_with(s.out(), "bestmove 0000").size(), static_cast<std::size_t>(kRounds));
+}
+
+// A `go` sent during a search is queued and run after it, and still gets its own bestmove.
+TEST(UciLoop, InvalidGoQueuedBehindASearch) {
+  Session s;
+  std::vector<std::string> go;
+  s.play([&go](Session& session) {
+    session.send("position startpos");
+    const std::size_t from = session.size();
+    session.send("go infinite");
+    session.send("go depth x");
+    session.send("perft 1");
+    session.send("stop");
+    const std::optional<std::size_t> mark = session.wait_for_prefix("Nodes searched:", from);
+    ASSERT_TRUE(mark.has_value());
+    const std::vector<std::string> lines = session.out();
+    for (std::size_t i = from; i < *mark; ++i) {
+      if (starts_with(lines[i], "bestmove") || starts_with(lines[i], "info string")) {
+        go.push_back(lines[i]);
+      }
+    }
+  });
+  ASSERT_EQ(go.size(), 3U);
+  EXPECT_TRUE(is_legal_bestmove(go[0], Position::startpos())) << go[0];
+  EXPECT_TRUE(starts_with(go[1], "info string error: go: "));
+  EXPECT_EQ(go[2], "bestmove 0000");
+}
+
+// Pins the queue rule for a valid go: the `stop` covers both searches, and each writes one legal
+// bestmove.
+TEST(UciLoop, GoQueuedBehindASearch) {
+  Session s;
+  std::vector<std::string> best;
+  s.play([&best](Session& session) {
+    session.send("position startpos");
+    const std::size_t from = session.size();
+    session.send("go infinite");
+    session.send("go depth 1");
+    session.send("perft 1");
+    session.send("stop");
+    const std::optional<std::size_t> mark = session.wait_for_prefix("Nodes searched:", from);
+    ASSERT_TRUE(mark.has_value());
+    std::vector<std::string> lines = session.out();
+    lines.resize(*mark);
+    best = lines_with(lines, "bestmove", from);
+  });
+  ASSERT_EQ(best.size(), 2U);
+  EXPECT_TRUE(is_legal_bestmove(best[0], Position::startpos())) << best[0];
+  EXPECT_TRUE(is_legal_bestmove(best[1], Position::startpos())) << best[1];
+}
+
+// An info line without its time and nps fields, which depend on the clock.
+std::string without_timing(const std::string& line) {
+  std::istringstream in(line);
+  std::string word;
+  std::string out;
+  while (in >> word) {
+    if (word == "time" || word == "nps") {
+      in >> word;
+      continue;
+    }
+    out += (out.empty() ? "" : " ") + word;
+  }
+  return out;
+}
+
+// The error path touches neither the table nor the position. A first search fills the table, so a
+// cleared table would change the second search; the position is not sent again, so a reset would
+// change it too.
+TEST(UciLoop, InvalidGoLeavesTheNextSearchUnchanged) {
+  const auto lines_of = [](const GoOutput& go) {
+    std::vector<std::string> lines;
+    for (const std::string& info : go.infos) lines.push_back(without_timing(info));
+    lines.push_back(go.bestmove);
+    return lines;
+  };
+  // The second `go depth 5` of a session, with or without an invalid go between the two, or the
+  // only one on an empty table.
+  const auto run = [&lines_of](bool warm, bool invalid_between) {
+    Session s;
+    GoOutput go;
+    s.play([&](Session& session) {
+      session.send("position startpos moves e2e4");
+      if (warm) go_and_wait(session, "go depth 5");
+      if (invalid_between) output_of_go(session, "go depth x");
+      go = go_and_wait(session, "go depth 5");
+    });
+    return lines_of(go);
+  };
+  const std::vector<std::string> warm = run(true, false);
+  ASSERT_EQ(warm.size(), 6U);
+  // The test needs the table to matter: a warm table searches differently from an empty one.
+  ASSERT_NE(warm, run(false, false));
+  EXPECT_EQ(run(true, true), warm);
 }
 
 TEST(UciLoop, IgnoredGoTokensAreReported) {
-  Session s;
-  GoOutput go;
-  s.play([&go](Session& session) { go = go_and_wait(session, "go ponder depth 1"); });
-  EXPECT_EQ(go.infos.size(), 1U);
-  EXPECT_EQ(lines_with(s.out(), "info string ignored").size(), 1U);
+  for (const char* line : {"go ponder depth 1", "go depth 1 foo"}) {
+    SCOPED_TRACE(line);
+    Session s;
+    GoOutput go;
+    s.play([&](Session& session) { go = go_and_wait(session, line); });
+    EXPECT_EQ(go.infos.size(), 1U);
+    EXPECT_EQ(lines_with(s.out(), "info string ignored").size(), 1U);
+    EXPECT_EQ(lines_with(s.out(), "bestmove").size(), 1U);
+  }
 }
 
 // A search that ends before its deadline cancels the timer: bestmove follows the depth limit, not

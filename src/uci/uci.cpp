@@ -191,7 +191,12 @@ void UciEngine::go(std::string_view args) {
   const std::variant<GoParams, ParseError> parsed = parse_go(args);
   if (const auto* error = std::get_if<ParseError>(&parsed)) {
     write("info string error: " + error->message);
+    // UCI needs a bestmove for every go, or a GUI waiting for it hangs. The limits are unknown, so
+    // nothing is searched and 0000 says so; it is written at once, also with `infinite`, since no
+    // search runs that a `stop` could end (D-027). finish_search() comes first for the ordering
+    // reason given before the bestmove at the end of this function.
     finish_search();
+    write("bestmove 0000");
     return;
   }
   const GoParams& params = std::get<GoParams>(parsed);
