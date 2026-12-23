@@ -1,0 +1,22 @@
+# Independent LLR recomputation for sprt/results/2026-12-23-m2-hce-vs-material.txt
+# date: 2026-12-23T11:46:52-0500
+# tool commit: f9db903a244972e366db75658cc3d5d5a31da990 (train/enginetools/llr.py)
+# run id: 20261223-114426-f9db903-run; engine commit f9db903a244972e366db75658cc3d5d5a31da990
+# machine: sprt/results/2026-12-23-machine.txt
+# python: Python 3.13.9; uv 0.14.0
+# input, runner final counts: the last report in the results file, Ptnml(0-2) [0, 0, 10, 8, 86] (fastchess merges WL and DD in the middle cell; entered as WL, which gives the same LLR since the merged cell is what the LLR uses)
+# input, PGN recount: footer line (LL, LD, WL, DD, WD, WW) 0, 0, 10, 0, 8, 86
+# SPRT: elo0=0 elo1=10 alpha=0.05 beta=0.05 logistic pentanomial
+# command (from train/): uv run --frozen --no-sync --offline python -c '<code below>'
+#   from enginetools.llr import Penta, llr, bounds, verdict
+#   runner = Penta(ll=0, ld=0, wl=10, dd=0, wd=8, ww=86)
+#   recount = Penta(ll=0, ld=0, wl=10, dd=0, wd=8, ww=86)
+#   lo, hi = bounds(0.05, 0.05)
+#   print(f"bounds: ({lo:.6f}, {hi:.6f})")
+#   for name, p in (("runner final counts", runner), ("PGN recount", recount)):
+#       v = llr(p, 0, 10)
+#       print(f"{name}: pairs {p.pairs()}, Ptnml(0-2) {p.printed()}, LLR {v:.6f} (to 2 places {v:.2f}), verdict {verdict(v, 0.05, 0.05)}")
+# output follows
+bounds: (-2.944439, 2.944439)
+runner final counts: pairs 104, Ptnml(0-2) [0, 0, 10, 8, 86], LLR 2.950105 (to 2 places 2.95), verdict H1
+PGN recount: pairs 104, Ptnml(0-2) [0, 0, 10, 8, 86], LLR 2.950105 (to 2 places 2.95), verdict H1
