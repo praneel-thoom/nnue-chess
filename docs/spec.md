@@ -258,4 +258,4 @@ Claim format: `+X ± Y Elo (95% CI), N games, fixed 25k nodes, book <name> <sha>
 
 ## 12. Change control
 
-Correctness-defining paths: `docs/spec.md`, `tests/oracle/`, `bench/`, `sprt/`, `train/reference/`. A change to any of them needs an entry in `docs/decisions.md` with the reason and, for tolerances or bounds, the measured evidence. Tolerances are never loosened to make a failing test pass.
+Correctness-defining paths: `docs/spec.md`, `tests/oracle/`, `bench/`, `sprt/`, `train/reference/`. A change to any of them needs an entry in `docs/decisions.md` with the reason and, for tolerances or bounds, the measured evidence. One exception: a routine update of the value in `bench/signature.txt`, with the bench definition (positions, depth, table size, evaluator) unchanged, is recorded by its commit message stating the new value (INV-I2) and checked by the CI job `bench-signature`, with no decisions entry; a change to the bench definition still needs one. Tolerances are never loosened to make a failing test pass.
