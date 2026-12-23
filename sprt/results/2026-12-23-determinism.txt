@@ -1,0 +1,28 @@
+# run 1: 20261223-105557-d84f1f9-determinism
+#   commit: d84f1f9d9897ae21c0883b4810e7aae7242ff11a
+#   binary sha256: 376024215519ca92730a773dee86f63f2761b6981c64e1c2f8468db7d8ab6c2e
+#   concurrency: 4
+#   rounds: 20
+#   overrides: -rounds 20 (config pairs_max 20000); -concurrency 4 (config 4); no -sprt
+#   command: /Users/praneelt/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=/Users/praneelt/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20 -repeat -concurrency 4 -maxmoves 300 -report penta=true -ratinginterval 10 -pgnout file=/Users/praneelt/nnue-chess-runs/20261223-105557-d84f1f9-determinism/games.pgn -log file=/Users/praneelt/nnue-chess-runs/20261223-105557-d84f1f9-determinism/engines.log level=info engine=true
+#   PGN SHA-256: 52195ed73a55eaae3b3549e792f402580aa46f3140bf14b8f6831bff652dfb9b
+# run 2: 20261223-105605-d84f1f9-determinism
+#   commit: d84f1f9d9897ae21c0883b4810e7aae7242ff11a
+#   binary sha256: 376024215519ca92730a773dee86f63f2761b6981c64e1c2f8468db7d8ab6c2e
+#   concurrency: 4
+#   rounds: 20
+#   overrides: -rounds 20 (config pairs_max 20000); -concurrency 4 (config 4); no -sprt
+#   command: /Users/praneelt/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=/Users/praneelt/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20 -repeat -concurrency 4 -maxmoves 300 -report penta=true -ratinginterval 10 -pgnout file=/Users/praneelt/nnue-chess-runs/20261223-105605-d84f1f9-determinism/games.pgn -log file=/Users/praneelt/nnue-chess-runs/20261223-105605-d84f1f9-determinism/engines.log level=info engine=true
+#   PGN SHA-256: 1fd25bcb0c464b4269b422b9a95308fb276b7ecdf72c5dffd604789e81d192e7
+# run 3: 20261223-105613-d84f1f9-determinism
+#   commit: d84f1f9d9897ae21c0883b4810e7aae7242ff11a
+#   binary sha256: 376024215519ca92730a773dee86f63f2761b6981c64e1c2f8468db7d8ab6c2e
+#   concurrency: 1
+#   rounds: 20
+#   overrides: -rounds 20 (config pairs_max 20000); -concurrency 1 (config 4); no -sprt
+#   command: /Users/praneelt/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=/Users/praneelt/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20 -repeat -concurrency 1 -maxmoves 300 -report penta=true -ratinginterval 10 -pgnout file=/Users/praneelt/nnue-chess-runs/20261223-105613-d84f1f9-determinism/games.pgn -log file=/Users/praneelt/nnue-chess-runs/20261223-105613-d84f1f9-determinism/engines.log level=info engine=true
+#   PGN SHA-256: 2139863880b7bc339b6d4e69781faf19230ef4c70fe8c329f86df08240feeaac
+# games per run: [40, 40, 40]
+# keys (opening, White): 40
+# identical across all runs: 40 of 40
+# result: identical

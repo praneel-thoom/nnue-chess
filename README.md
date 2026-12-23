@@ -44,7 +44,7 @@ Mutation checks (deliberately injected bugs) confirm that the tests catch each t
 
 ## Measuring strength
 
-Strength is measured with fastchess, using color-reversed game pairs from a pinned opening book and pentanomial statistics. Two tests are run: fixed nodes per move (evaluation quality) and a 10+0.1 time control (practical strength, including the network's per-node cost). Results will be reported as Elo with 95% confidence intervals, game counts and SPRT bounds.
+Strength is measured with fastchess, using color-reversed game pairs from a pinned opening book and pentanomial statistics. Two tests are run: fixed nodes per move (evaluation quality) and a 10+0.1 time control (practical strength, including the network's per-node cost). Results will be reported with game counts and SPRT bounds; the M2 gate claims no Elo figure (D-023). The match tooling, pins and test protocols are described in [sprt/README.md](sprt/README.md).
 
 ## Build
 

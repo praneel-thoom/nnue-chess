@@ -1,0 +1,16 @@
+# date: 2026-12-23T10:55:39-05:00
+# commit: d84f1f9d9897ae21c0883b4810e7aae7242ff11a
+# command: uv run --frozen --no-sync --offline python -m enginetools.machine --record
+$ sysctl hw.model machdep.cpu.brand_string hw.memsize hw.nperflevels hw.perflevel0.name hw.perflevel0.physicalcpu hw.perflevel1.name hw.perflevel1.physicalcpu
+hw.model: Mac17,9
+machdep.cpu.brand_string: Apple M5 Pro
+hw.memsize: 25769803776
+hw.nperflevels: 2
+hw.perflevel0.name: Super
+hw.perflevel0.physicalcpu: 5
+hw.perflevel1.name: Performance
+hw.perflevel1.physicalcpu: 10
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		27.0
+BuildVersion:		26A428
