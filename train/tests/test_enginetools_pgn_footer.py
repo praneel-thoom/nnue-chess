@@ -142,3 +142,13 @@ def test_footer_wrong_first_engine(tmp_path, capsys):
     status, out = run_footer(tmp_path, capsys, "--rounds", "1")
     assert status == 2
     assert "first" in out
+
+
+def test_footer_rounds_past_short_book(tmp_path, capsys):
+    # A two-line book with three rounds: fastchess wraps, so round 3 replays line 1.
+    wrapped = [g.replace('[Round "1"]', '[Round "3"]') for g in PAIR1]
+    write(tmp_path, PAIR1 + PAIR2 + wrapped, output([0, 0, 0, 1, 2]), book_lines=(FEN_A, FEN_B))
+    status, out = run_footer(tmp_path, capsys, "--rounds", "3")
+    assert status == 2
+    assert "past the book's 2 lines" in out
+    assert "1 duplicate openings" in out

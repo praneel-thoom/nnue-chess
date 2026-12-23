@@ -96,7 +96,18 @@ def footer(args: argparse.Namespace) -> tuple[list[str], list[str]]:
     max_round = max((g.round for g in games), default=0)
     if args.book and max_round:
         expected = book_lines(args.book, args.book_start - 1 + max_round)
-        wrong = [g.round for g in games if expected[args.book_start - 2 + g.round] != g.opening]
+        # fastchess wraps to the start of a book that is too short (index modulo the line count),
+        # so a round past the end replays an earlier opening.
+        beyond = sorted({g.round for g in games if args.book_start - 2 + g.round >= len(expected)})
+        if beyond:
+            aborts.append(
+                f"rounds {beyond[:10]} lie past the book's {len(expected)} lines (openings wrapped)"
+            )
+        wrong = [
+            g.round
+            for g in games
+            if g.round not in beyond and expected[args.book_start - 2 + g.round] != g.opening
+        ]
         lines.append(f"round to book line check: {'pass' if not wrong else 'FAIL'}")
         if wrong:
             aborts.append(
