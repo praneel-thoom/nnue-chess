@@ -309,10 +309,12 @@ Revisit when: the bench definition changes, a merge queue is introduced, or the 
 Decision:
 
 - `docs/spec.md` Section 12: a routine update of the value in `bench/signature.txt`, with the bench definition (positions, depth, table size, evaluator) unchanged, is recorded by its commit message stating the new value (INV-I2) and checked by the CI job `bench-signature`, with no decisions entry. A change to the bench definition still needs one. This is the clarification D-022 left pending and D-025's spec note deferred, and it matches INV-I2's "Enforced by" line.
-- `bench/README.md`: one sentence on the CI comparison and the update procedure (the update rides in the pull request that changes the total, in an `ALLOW_PROTECTED=1` session, with a `Bench:` line; branches are updated by rebase).
+- `bench/README.md`: one sentence on the CI comparison and the update procedure (the update is made in the pull request that changes the total, in an `ALLOW_PROTECTED=1` session, with a `Bench:` line; branches are updated by rebase).
 - `tests/oracle/mate_suite_test.cpp`: only the header comment changes, so that it points at committed sources (the prover and the local label `mate_proof`) instead of notes that are not committed; no test logic, inputs or expected values change.
-- D-023's sentence that `bench/signature.txt` "is updated in batches and can lag the code" stays superseded by D-025, and the spec no longer implies otherwise.
+- D-023's sentence that `bench/signature.txt` "is updated in batches and can lag the code" stays superseded by D-025.
 
 Rationale: Section 12 read literally asked for a decisions entry on every signature update, which D-022 rejected and which D-025's per-pull-request update would make routine. The commit message and the blocking CI comparison already record and check each update.
+
+Rejected: editing D-025 in place (the log is append-only, and Section 12 needs an entry for the spec edit itself); no entry for the comment-only change to `tests/oracle/` (Section 12 makes no exception for comments).
 
 Revisit when: the bench definition changes or the change control rules change.
