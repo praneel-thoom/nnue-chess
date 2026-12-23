@@ -318,3 +318,21 @@ Rationale: Section 12 read literally asked for a decisions entry on every signat
 Rejected: editing D-025 in place (the log is append-only, and Section 12 needs an entry for the spec edit itself); no entry for the comment-only change to `tests/oracle/` (Section 12 makes no exception for comments).
 
 Revisit when: the bench definition changes or the change control rules change.
+
+## D-027 An invalid `go` writes `bestmove 0000` (2026-12-23)
+
+Decision:
+
+- A `go` whose arguments cannot be parsed (a numeric keyword without a value, or with a value that is not a whole number or does not fit in 64 bits) writes `info string error: ...` and then `bestmove 0000` at once. Nothing is searched, no timer starts, and neither the table nor the position changes.
+- This holds also when the line contains `infinite`. It narrows D-021's "In infinite mode ... `bestmove` follows `stop` only" for an invalid `go`: no search runs, so there is nothing for a `stop` to end.
+- `bestmove` is written after the search counts as over, as for a valid `go` (D-021, Ordering).
+- A `go` received during a search is queued and runs after that search; each `go` writes its own `bestmove`. A `stop` sent before a queued `go` starts covers it too (D-021), so that `go` returns at once with a legal move; it writes `0000` if it is invalid, or, after `info depth 0 ...`, if the position has no legal move.
+- Unknown tokens are unchanged: ignored with `info string ignored: ...`, and the rest of the line is used. On a line that fails to parse they are not reported: the error is the only `info string` line, so `go foo depth x` writes no `info string ignored: foo`.
+
+Rationale: the UCI protocol text says "for every `go` command a `bestmove` command is needed", and a GUI that waits for it would otherwise hang. `0000` states that no move was searched, which is true: with unknown limits there is no search to run. A legal move from the move generator would look like a searched move.
+
+Rejected: writing the first legal move (it would look like a searched move); a search with a node limit of 1 (it reads and writes the table, so the next search could differ, and its move depends on the table); treating a bad value as an ignored token (`go depth x` would become infinite and still wait for `stop`); waiting for `stop` when the line contains `infinite`.
+
+Not changed: a `go` that has no limit that applies, for example `go mate 3`, `go searchmoves e2e4` or a line with only unknown tokens, is infinite (D-021) and writes `bestmove` only after `stop`.
+
+Revisit when: `mate`, `searchmoves` or `ponder` is supported, or the handling of a `go` without a limit changes.
