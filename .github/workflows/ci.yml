@@ -66,10 +66,11 @@ jobs:
       - name: test
         run: cd build && ctest -L "fast|oracle" -j 3
 
-  # INV-S1 and INV-I2 (docs/decisions.md D-021): the bench total of every build must equal the
-  # "Bench: <total>" line of the commit message. All three entries compare with the same line, so
-  # they also agree with each other when they pass. The comparison with bench/signature.txt is
-  # added separately.
+  # INV-S1 and INV-I2 (docs/decisions.md D-021, D-025). On every event each build's bench total
+  # must equal bench/signature.txt. On pull requests it must also equal the head commit's
+  # "Bench: <total>" line. In the GCC entry, every commit of the pull request or push that changes
+  # bench/signature.txt must state the new value on such a line. The bench output is uploaded
+  # before any check runs, so bench-agreement still compares the three builds when a check fails.
   bench-signature:
     strategy:
       fail-fast: false
@@ -100,6 +101,10 @@ jobs:
           # whose message is not the head commit's. The head commit is the one that must carry the
           # Bench line, and its tree is the one measured. On a push, the pushed commit.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Full history for the signature commits step (its range needs the base commit). All
+          # entries fetch it: an expression such as "cond && 0 || 1" yields 1, because 0 is falsy
+          # in Actions expressions, and the repository is small.
+          fetch-depth: 0
       - name: deps
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then
@@ -118,20 +123,36 @@ jobs:
         run: |
           build/engine bench > bench-${{ matrix.name }}.txt
           cat bench-${{ matrix.name }}.txt
-      # Pull requests only: the head commit's "Bench:" line must equal the real output. Pushes to
-      # main skip it, so any merge method is allowed (a squash or merge commit need not carry the
-      # line); they still run the platform agreement check below.
-      - name: commit message Bench line
-        if: github.event_name == 'pull_request'
-        run: cmake -DENGINE=build/engine -DCOMMIT=HEAD -P cmake/check_bench_commit.cmake
       - uses: actions/upload-artifact@v4
         with:
           name: bench-${{ matrix.name }}
           path: bench-${{ matrix.name }}.txt
+      # Pull requests only: the head commit's "Bench:" line must equal the real output. A branch is
+      # brought up to date by rebase only (D-025): "Update branch" with merge would make the head
+      # a merge commit without the line, and this step fails on it. Pushes to main skip this step;
+      # there the total is checked against bench/signature.txt, and the commits that change
+      # bench/signature.txt are checked for their lines, by the steps below.
+      - name: commit message Bench line
+        if: github.event_name == 'pull_request'
+        run: cmake -DENGINE=build/engine -DCOMMIT=HEAD -P cmake/check_bench_commit.cmake
+      # Every event, blocking (D-025): the total must equal bench/signature.txt in the tree
+      # measured. The file compared is the one uploaded above.
+      - name: signature file
+        if: ${{ !cancelled() }}
+        run: cmake -DSIGNATURE=bench/signature.txt -DBENCH_OUTPUT=bench-${{ matrix.name }}.txt -P cmake/check_bench_signature.cmake
+      # One entry is enough: the check reads only git history. On a pull request the range is
+      # merge-base(base, head)..head; on a push, the commits the push added. The script fails on an
+      # empty or unresolvable range, so wrong wiring cannot pass silently.
+      - name: signature commits
+        if: ${{ !cancelled() && matrix.name == 'linux-gcc-avx2' }}
+        run: cmake -DBASE=${{ github.event.pull_request.base.sha || github.event.before }} -DHEAD=${{ github.event.pull_request.head.sha || github.sha }} -P cmake/check_signature_commits.cmake
 
-  # Every event: the three builds must print the same bench output, line for line.
+  # Every event: the three builds must print the same bench output, line for line. Runs even when
+  # an entry of bench-signature failed a check, so cross-platform agreement (INV-S1) is still
+  # reported; an entry that produced no output fails the count check below.
   bench-agreement:
     needs: bench-signature
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

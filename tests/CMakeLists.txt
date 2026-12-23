@@ -33,6 +33,32 @@ add_test(NAME engine_bench_cli
                  -P ${PROJECT_SOURCE_DIR}/cmake/run_uci_session.cmake)
 set_tests_properties(uci_session engine_bench_cli PROPERTIES LABELS fast TIMEOUT 300)
 
+# Bench signature (spec INV-I2, docs/decisions.md D-025). bench_signature compares this build's
+# bench total with bench/signature.txt; local only, like perft_full, so its label must match
+# neither "fast" nor "oracle" (CI runs the same comparison in the job bench-signature). The two
+# negative tests prove that the check scripts fail on bad input; they run no engine and are cheap.
+add_test(NAME bench_signature
+         COMMAND ${CMAKE_COMMAND} -DSIGNATURE=${PROJECT_SOURCE_DIR}/bench/signature.txt
+                 -DENGINE=$<TARGET_FILE:engine> -P ${PROJECT_SOURCE_DIR}/cmake/check_bench_signature.cmake)
+set_tests_properties(bench_signature PROPERTIES LABELS signature TIMEOUT 300)
+add_test(NAME check_bench_signature_negative
+         COMMAND ${CMAKE_COMMAND} -DCHECK=${PROJECT_SOURCE_DIR}/cmake/check_bench_signature.cmake
+                 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/check_bench_signature_negative
+                 -P ${PROJECT_SOURCE_DIR}/cmake/test_check_bench_signature.cmake)
+find_package(Git QUIET)
+add_test(NAME check_signature_commits_negative
+         COMMAND ${CMAKE_COMMAND} -DCHECK=${PROJECT_SOURCE_DIR}/cmake/check_signature_commits.cmake
+                 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/check_signature_commits_negative
+                 -DPROJECT_DIR=${PROJECT_SOURCE_DIR} -DGIT=${GIT_EXECUTABLE}
+                 -P ${PROJECT_SOURCE_DIR}/cmake/test_check_signature_commits.cmake)
+set_tests_properties(check_bench_signature_negative check_signature_commits_negative
+                     PROPERTIES LABELS fast TIMEOUT 120)
+# The driver prints this line when git is not installed, so ctest reports the test as skipped
+# instead of passing it silently. A regular expression, not SKIP_RETURN_CODE: a cmake -P script can
+# set its own exit code only from CMake 3.29 (cmake_language(EXIT)), above this project's minimum.
+set_tests_properties(check_signature_commits_negative
+                     PROPERTIES SKIP_REGULAR_EXPRESSION "check_signature_commits: skipped")
+
 # The HCE self-play smoke check (64 games). Local only: run it in Release before review. Like
 # perft_full below, the label must match neither "fast" nor "oracle", so that CI does not select it.
 add_executable(selfplay_test selfplay/hce_vs_material_test.cpp)
