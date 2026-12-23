@@ -36,6 +36,14 @@ message(STATUS "NNUE SIMD path: ${NNUE_SIMD_RESOLVED}")
 # so a later position would silently build engine_core without the sanitizers.
 if(NNUE_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+  # A Debug build has no optimization (-O0): small accessors are real calls and small struct
+  # copies often become calls to the sanitizer's memcpy interceptor, so search-heavy tests run many
+  # times slower than needed. The sanitizers still report at -O1 (clang's AddressSanitizer
+  # documentation recommends -O1 or higher for reasonable performance), though -O1 can remove some
+  # undefined behavior that -O0 would execute (D-024). Debug keeps assertions on (no NDEBUG).
+  # Compile options follow CMAKE_CXX_FLAGS_DEBUG on the command line, so -O1 replaces the default
+  # level. Only Debug: a Release sanitizer build keeps its own level.
+  add_compile_options($<$<CONFIG:Debug>:-O1>)
   add_link_options(-fsanitize=address,undefined)
 endif()
 

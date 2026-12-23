@@ -58,7 +58,7 @@ ninja -C build
 cd build && ctest -L fast
 ```
 
-The SIMD path is chosen automatically (NEON on arm64, AVX2 on x86_64) and can be forced with `-DNNUE_SIMD=SCALAR|NEON|AVX2`. A sanitizer build is available with `-DNNUE_SANITIZE=ON`.
+The SIMD path is chosen automatically (NEON on arm64, AVX2 on x86_64) and can be forced with `-DNNUE_SIMD=SCALAR|NEON|AVX2`. A sanitizer build (ASan and UBSan) is available with `-DNNUE_SANITIZE=ON`; with `-DCMAKE_BUILD_TYPE=Debug` it compiles at `-O1` (D-024).
 
 Training:
 

@@ -267,3 +267,15 @@ Rejected: a time control for M2; score adjudication with a material-only engine;
 Later gates: Test B (M8) needs a time control and inherits its risks (load, core tiers, sleep, clock rule, forfeits, and the evaluators' different per-node costs). It is planned with task 18.
 
 Revisit when: a time-control test is planned, the book or fastchess pin changes, or the engine gains threads.
+
+## D-024 Sanitizer builds compile at -O1 (2026-12-23)
+
+Decision: when `NNUE_SANITIZE` is on, a Debug build compiles with `-O1` instead of the Debug default of no optimization. Assertions stay on, because Debug does not define `NDEBUG`. A Release sanitizer build keeps its own optimization level. The CI job `linux-clang-asan-ubsan` and a local `build-asan` pick this up from `CMakeLists.txt`, so both build the same way. No test, timeout or budget changes.
+
+Rationale: in the sanitizer job, the searches of `UciLoop.HashResizesTheTable` ran within reach of its per-wait backstop (`kBackstop`), the mate suite case `mate4_smothered_black` alone took about as long as the whole suite's local time budget (D-022; not enforced in CI), and the times of both varied widely between runs. Measurements on the local machine showed that both tests are CPU-bound: their wall time equals their CPU time, and neither waits or sleeps. The time goes to search at no optimization, where small accessor functions are not inlined and small copies go through the address sanitizer's `memcpy` interceptor. The same sanitizer build at `-O1` ran these tests and the whole `fast` and `oracle` label set many times faster on the local machine, passed the same tests, and still reported a heap buffer overflow, a use after free and a signed integer overflow in a separate check. The variance in CI affected every test, wait-free single-threaded tests included, which points to the runners (not confirmed: the job logs do not record the CPU model); it is not addressed here. Clang's AddressSanitizer documentation says: "To get a reasonable performance add -O1 or higher." The measurements were made locally and are not stored in the repository, so no figure is claimed here.
+
+Cost: optimization can remove code whose result is unused, together with any undefined behavior in it, so `-O1` can hide some undefined behavior that a `-O0` build would execute and report. Stepping through a sanitizer build in a debugger is also less direct. Only clang is used for the sanitizer build (CI and locally); GCC at `-O1` enables flow-based warnings that `-O0` does not, so a GCC sanitizer build with `NNUE_WERROR=ON` is untested.
+
+Rejected: making the tests cheaper (in `HashResizesTheTable`'s position, the table size changes node counts only from depth 6, and the mate suite is an oracle whose coverage would shrink); raising `kBackstop` or the mate suite budget (treats the symptom and keeps the slow build); setting `-O1` only in the CI workflow (the local and CI sanitizer builds would differ).
+
+Revisit when: a sanitizer report is suspected to depend on the optimization level, or a test needs a `-O0` sanitizer run to reproduce a failure.
