@@ -11,7 +11,9 @@ on both. Statistic: total nodes over total time per run; median and IQR per eval
 ratio of the medians. Each HCE node count must equal the matching `engine bench` line (same depth,
 table size and cleared table); a mismatch stops the driver.
 
-With --record, writes bench/results/YYYY-MM-DD-b2-evaluator-nps.txt (needs ALLOW_PROTECTED=1).
+With --record, writes bench/results/YYYY-MM-DD-b2-evaluator-nps.txt (needs ALLOW_PROTECTED=1), and
+refuses if `pmset -g batt` reports Battery Power before or after the runs: spec Section 8 asks for
+wall power, and on battery macOS may lower clocks, which moves nps but not node counts.
 """
 
 from __future__ import annotations
@@ -156,6 +158,19 @@ def summary(values: list[float]) -> tuple[float, float, float, float]:
     return med, q1, q3, q3 - q1
 
 
+def power_source(pmset_batt: str) -> str:
+    """The source named on pmset's first line ("Now drawing from 'AC Power'"), or "unknown"."""
+    m = re.search(r"Now drawing from '([^']+)'", pmset_batt)
+    return m.group(1) if m else "unknown"
+
+
+def refuse_on_battery(pmset_batt: str, when: str) -> None:
+    if power_source(pmset_batt) == "Battery Power":
+        raise SystemExit(
+            f"refused: pmset -g batt reports Battery Power {when}; B2 needs wall power"
+        )
+
+
 def shell(cmd: list[str]) -> str:
     done = subprocess.run(cmd, check=False, capture_output=True, text=True)
     return (done.stdout + done.stderr).rstrip()
@@ -186,6 +201,10 @@ def main(argv: list[str] | None = None) -> int:
     if len(positions) != 16:
         raise SystemExit(f"expected 16 bench positions, found {len(positions)}")
 
+    pmset_before = shell(["pmset", "-g", "batt"])
+    if args.record:
+        refuse_on_battery(pmset_before, "before the runs")
+
     command = "uv run --frozen --no-sync --offline python -m enginetools.b2 --runs " + str(
         args.runs
     )
@@ -212,7 +231,8 @@ def main(argv: list[str] | None = None) -> int:
             "# statistic: per run, total nodes * 1000 / total engine-reported time in ms over the "
             "16 positions; median and IQR (quartiles, inclusive method) per evaluator"
         ),
-        "# pmset -g batt (before): " + " | ".join(shell(["pmset", "-g", "batt"]).splitlines()),
+        f"# power: {power_source(pmset_before)} (pmset -g batt before the runs)",
+        "# pmset -g batt (before): " + " | ".join(pmset_before.splitlines()),
         "# uptime (before): " + shell(["uptime"]),
     ]
     print("\n".join(header), flush=True)
@@ -239,9 +259,11 @@ def main(argv: list[str] | None = None) -> int:
         body.append(line)
         print(line, flush=True)
 
+    pmset_after = shell(["pmset", "-g", "batt"])
     footer = [
         "# HCE node counts equal the engine bench lines in every HCE run: yes",
-        "# pmset -g batt (after): " + " | ".join(shell(["pmset", "-g", "batt"]).splitlines()),
+        f"# power: {power_source(pmset_after)} (pmset -g batt after the runs)",
+        "# pmset -g batt (after): " + " | ".join(pmset_after.splitlines()),
         "# uptime (after): " + shell(["uptime"]),
     ]
     medians = {}
@@ -256,6 +278,7 @@ def main(argv: list[str] | None = None) -> int:
     footer.append(f"# ratio of medians, HCE / Material: {ratio:.3f}")
     print("\n".join(footer))
     if args.record:
+        refuse_on_battery(pmset_after, "after the runs")
         out_path.write_text("\n".join(header + body + footer) + "\n")
         print(f"recorded {out_path.relative_to(REPO)}")
     return 0
