@@ -52,6 +52,7 @@ add_library(
   src/bench/bench.cpp
   src/board/perft.cpp
   src/board/position.cpp
+  src/datagen/format.cpp
   src/eval/evaluate.cpp
   src/eval/hce/hce.cpp
   src/eval/material.cpp
