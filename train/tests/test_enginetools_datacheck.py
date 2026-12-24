@@ -437,6 +437,77 @@ def test_replay_statistics_and_all_replays(generated_run, capsys):
     assert "replayed_searched_depth_" in out
 
 
+@pytest.fixture(scope="module")
+def capped_run(tmp_path_factory):
+    """A run whose cap of 12 full moves drops most games, so some games write no record."""
+    base = tmp_path_factory.mktemp("datacheck-capped")
+    info = base / "BUILD_INFO"
+    info.write_text(
+        "commit: test\nconfigure: test\ncompiler: test\ncompiler_version: test\n"
+        f"binary_sha256: {'a' * 64}\n"
+    )
+    run = base / "run"
+    args = list(DATAGEN_ARGS)
+    args[args.index("--max-fullmove") + 1] = "12"
+    subprocess.run(
+        [str(ENGINE), "datagen", "--dir", str(run), *args, "--build-info", str(info)],
+        check=True,
+        capture_output=True,
+    )
+    return run
+
+
+@needs_engine
+def test_all_replays_cover_games_without_records_and_are_saved(capped_run, tmp_path, capsys):
+    journal = datacheck.parse_journal((capped_run / "journal").read_text())
+    spans = datacheck.game_spans(
+        datacheck.shard_first_games(journal), datacheck.read_shards(capped_run, journal)
+    )
+    with_records = {s.game for s in spans}
+    # The case this test is for: some game played wrote no record.
+    assert len(with_records) < journal.next_game
+    saved = tmp_path / "replays"
+    status, out = check(
+        capped_run, "--samples", "0", "--replays", "all", "--save-replays", str(saved),
+        capsys=capsys,
+    )  # fmt: skip
+    assert status == 0, out
+    assert f"replay: pass ({journal.next_game} games)" in out
+    names = sorted(p.name for p in saved.iterdir())
+    assert names == [datacheck.saved_replay_name(g) for g in range(journal.next_game)]
+    capped = [datacheck.parse_replay((saved / n).read_text()) for n in names]
+    assert any(r.status == "move-cap" and r.end == "move-cap" and not r.records() for r in capped)
+
+
+@needs_engine
+def test_save_replays_refuses_an_existing_directory(generated_run, tmp_path):
+    with pytest.raises(SystemExit):
+        datacheck.main(
+            [str(generated_run), "--engine", str(ENGINE), "--save-replays", str(tmp_path)]
+        )
+
+
+@needs_engine
+def test_datapilot_passes_on_the_saved_replays_of_a_run(capped_run, tmp_path, capsys):
+    from enginetools import datapilot
+
+    saved = tmp_path / "replays"
+    output = tmp_path / "datacheck.txt"
+    status, out = check(
+        capped_run, "--samples", "0", "--replays", "all", "--save-replays", str(saved),
+        capsys=capsys,
+    )  # fmt: skip
+    assert status == 0, out
+    output.write_text(out)
+    status = datapilot.main([str(capped_run), "--replays", str(saved), "--datacheck", str(output)])
+    pilot = capsys.readouterr().out
+    assert status == 0, pilot
+    counts = datapilot.parse_counts((capped_run / "journal").read_text())
+    assert f"games_move-cap {counts['games_move-cap']} " in pilot
+    assert "duplicate_keys_within_shards " in pilot
+    assert pilot.endswith("datapilot: pass\n")
+
+
 def test_missing_engine_is_a_failure_not_a_traceback(tmp_path, capsys):
     status = datacheck.main([str(tmp_path), "--engine", str(tmp_path / "no-engine")])
     out = capsys.readouterr().out

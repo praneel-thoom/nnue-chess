@@ -1,7 +1,7 @@
 """Validation of a datagen run directory, the checks that run outside the engine (D-030, D-031).
 
   python -m enginetools.datacheck <run dir> [--engine build/engine] [--samples K] [--replays J]
-      [--records I,J,...] [--fen-stride S] [--seed N] [--write-manifest]
+      [--records I,J,...] [--fen-stride S] [--seed N] [--write-manifest] [--save-replays DIR]
 
 In order, collecting every failure rather than stopping at the first:
 
@@ -14,9 +14,12 @@ In order, collecting every failure rather than stopping at the first:
    and the output says so. --write-manifest writes manifest.txt at the end, only for a complete run
    whose checks all pass, and never overwrites one.
 4. Replay: the first and last game of each shard and J more games drawn with the seed are played
-   again with `engine datagen --replay` (--replays all: every game); their records must equal the
-   stored bytes. Game length and the completed depth of each searched ply are reported for the
-   replayed games, since records hold neither.
+   again with `engine datagen --replay`; their records must equal the stored bytes. --replays all
+   replays every game below the journal's next game, those that wrote no record included (move
+   cap, rejected opening, every position filtered), which must replay to no record. Game length
+   and the completed depth of each searched ply are reported for the replayed games, since records
+   hold neither. --save-replays DIR writes each replayed game's text to DIR/game-<index>.txt (a new
+   directory), the input of enginetools.datapilot.
 5. Engine sample: K records drawn with the seed (or the records given by --records) are searched
    again by the engine over UCI, from the start position with the game's moves up to the record (the
    search reads game history at every node, so a search from the FEN alone could differ), with the
@@ -160,6 +163,8 @@ class Replay:
     status: str
     result: int | None
     plies: list[Ply]
+    # Termination as the header names it ("-" for a rejected opening).
+    end: str = "-"
 
     def records(self) -> list[bytes]:
         return [p.record for p in self.plies if p.record is not None]
@@ -192,7 +197,7 @@ def parse_replay(text: str) -> Replay:
         else:
             raise ValueError(f"replay: unexpected line {line!r}")
     result = None if fields["result"] == "-" else int(fields["result"])
-    return Replay(int(fields["game"]), fields["status"], result, plies)
+    return Replay(int(fields["game"]), fields["status"], result, plies, fields["end"])
 
 
 def manifest_text(run: Path, journal: Journal, spans: list[GameSpan]) -> str:
@@ -315,11 +320,19 @@ def run_engine(engine: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run([str(engine), *args], capture_output=True, text=True, check=False)
 
 
-def replay(engine: Path, run: Path, game: int) -> Replay:
+def replay_text(engine: Path, run: Path, game: int) -> str:
     done = run_engine(engine, "datagen", "--replay", str(run), "--game", str(game))
     if done.returncode != 0:
         raise RuntimeError(f"replay of game {game} failed: {done.stderr.strip()}")
-    return parse_replay(done.stdout)
+    return done.stdout
+
+
+def replay(engine: Path, run: Path, game: int) -> Replay:
+    return parse_replay(replay_text(engine, run, game))
+
+
+def saved_replay_name(game: int) -> str:
+    return f"game-{game:08d}.txt"
 
 
 def records_of(shards: list[bytes], span: GameSpan) -> list[bytes]:
@@ -360,11 +373,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fen-stride", type=int, default=1)
     parser.add_argument("--seed", type=int, default=20261224)
     parser.add_argument("--write-manifest", action="store_true")
+    parser.add_argument("--save-replays", type=Path, help="a new directory for the replay texts")
     args = parser.parse_args(argv)
     if args.replays != "all" and not args.replays.isdigit():
         parser.error("--replays takes a number or all")
     if args.records and not all(v.isdigit() for v in args.records.split(",")):
         parser.error("--records takes record indices separated by commas")
+    if args.save_replays is not None and args.save_replays.exists():
+        parser.error(f"--save-replays: {args.save_replays} exists; give a new directory")
     run: Path = args.run
     failures: list[str] = []
 
@@ -446,21 +462,32 @@ def main(argv: list[str] | None = None) -> int:
     for shard in range(journal.shard + 1):
         in_shard = [s.game for s in spans if s.shard == shard]
         chosen.update(in_shard[:1] + in_shard[-1:])
-    rest = [g for g in games if g not in chosen]
-    count = len(rest) if args.replays == "all" else min(int(args.replays), len(rest))
-    chosen.update(rng.sample(rest, count))
+    if args.replays == "all":
+        # Every game played, also those without records: a game that wrote nothing must replay to
+        # nothing, and the pilot statistics need the capped and rejected games as well.
+        chosen.update(range(journal.next_game))
+    else:
+        rest = [g for g in games if g not in chosen]
+        chosen.update(rng.sample(rest, min(int(args.replays), len(rest))))
     by_game = {s.game: s for s in spans}
     replays: dict[int, Replay] = {}
     replay_problems = []
+    if args.save_replays is not None:
+        args.save_replays.mkdir(parents=True)
     for game in sorted(chosen):
         try:
-            replays[game] = replay(args.engine, run, game)
+            text = replay_text(args.engine, run, game)
+            replays[game] = parse_replay(text)
         except (RuntimeError, ValueError) as error:
             replay_problems.append(str(error))
             continue
-        if replays[game].records() != records_of(shards, by_game[game]):
+        if args.save_replays is not None:
+            (args.save_replays / saved_replay_name(game)).write_text(text)
+        stored = records_of(shards, by_game[game]) if game in by_game else []
+        if replays[game].records() != stored:
             replay_problems.append(f"game {game} replays to other records than those stored")
-    for line in replay_statistics(list(replays.values())):
+    # Over games with records, so the lines mean the same with --replays all as with a number.
+    for line in replay_statistics([r for r in replays.values() if r.records()]):
         print(line)
     section("replay", replay_problems, f"{len(chosen)} games")
 
