@@ -1,4 +1,4 @@
-"""Compare the games of several fixed-round runs by opening and colour (plan 08 Section 5).
+"""Compare the games of several fixed-round runs by opening and colour.
 
   python -m enginetools.determinism RUN_DIR RUN_DIR RUN_DIR [--command TEXT --record OUT]
 
@@ -66,8 +66,8 @@ RUN_FIELDS = (
     "configure",
     "machine",
 )
-# One binary, compiler and configure line (D-028). Differing commits
-# already fail the comparison below; a differing machine is shown in the header, not refused.
+# One binary, compiler, compiler version and configure line (D-028). Differing commits already
+# fail the comparison below; a differing machine is shown in the header, not refused.
 SAME_FIELDS = ("binary sha256", "compiler", "compiler version", "configure")
 
 

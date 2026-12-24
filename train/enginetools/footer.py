@@ -45,9 +45,10 @@ FINISHED = re.compile(r"^Finished game (\d+) \((\S+) vs (\S+)\): (\S+) \{(.*)\}$
 NO_RECOVER = re.compile(r"Game (\d+) stalled / disconnected and no recover option set")
 # One line per kind, always printed, so a zero is stated rather than implied. fastchess has no
 # crash termination: a failed command or a process error (a crashed engine among them) is a
-# disconnect, an isready timeout is a stall, and the PGN writes both as "abandoned". Its exit
-# lines "Crashed: N" are a per-player count of disconnect and stall losses that reached its
-# tracker, not a separate crash count, so none is shown (D-028).
+# disconnect, an isready timeout is a stall, and the PGN writes both as "abandoned". fastchess's
+# exit lines "Crashed: N" are a per-player count of disconnect and stall losses that reached its
+# tracker, not a separate crash count. Without the recover option, which run.sh does not pass, no
+# such game reaches the tracker, so the count is always 0. None is shown (D-028).
 TERMINATION_LINES = (
     ("time forfeit", "time forfeits"),
     ("illegal move", "illegal moves"),
