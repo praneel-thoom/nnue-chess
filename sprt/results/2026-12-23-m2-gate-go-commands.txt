@@ -1,0 +1,60 @@
+# Search commands sent in the M2 gate run, counted from its engine log
+# for: sprt/results/2026-12-23-m2-hce-vs-material.txt (run id 20261223-114426-f9db903-run, engine commit f9db903a244972e366db75658cc3d5d5a31da990)
+# date: 2026-12-23T22:15:22-0500
+# repository commit: db4a1ad6b85a89423a37ba7c2b91dbdfd4fac40e
+# python: Python 3.13.9; uv 0.14.0
+# input: $SPRT_RUNS/20261223-114426-f9db903-run/engines.log, where SPRT_RUNS is the runs directory of the gate run (outside the repository)
+# purpose: D-023's validity rule; the only src/ change since f9db903 runs only for a go that fails to parse
+# command (from train/): uv run --frozen --no-sync --offline python -I gocount.py, where gocount.py is:
+#   import hashlib, os, re, sys
+#   run = "20261223-114426-f9db903-run"
+#   log = os.path.join(os.environ["SPRT_RUNS"], run, "engines.log")
+#   data = open(log, "rb").read()
+#   sha = hashlib.sha256(data).hexdigest()
+#   footer = "006ca88d82d52c16b21176c10ae1ef6af05704e99e57784805e7f821732b1a4e"
+#   print(f"engine log SHA-256: {sha}")
+#   print(f"equals footer engine log SHA-256 {footer}: {'yes' if sha == footer else 'no'}")
+#   if sha != footer:
+#       sys.exit(1)
+#   sent = re.compile(r"^\[Engine\] \[[^\]]*\] <[^>]*> +(\S+) <--- (.*)$")
+#   recv = re.compile(r"^\[Engine\] \[[^\]]*\] <[^>]*> +(\S+) ---> (.*)$")
+#   go = other = err = null_move = 0
+#   info_strings = {}
+#   per_engine = {}
+#   for line in data.decode().splitlines():
+#       m = sent.match(line)
+#       if m and (m.group(2) == "go" or m.group(2).startswith("go ")):
+#           go += 1
+#           per_engine[m.group(1)] = per_engine.get(m.group(1), 0) + 1
+#           if m.group(2) != "go nodes 25000":
+#               other += 1
+#           continue
+#       m = recv.match(line)
+#       if m:
+#           if m.group(2).startswith("info string"):
+#               info_strings[m.group(2)] = info_strings.get(m.group(2), 0) + 1
+#           if m.group(2).startswith("info string error"):
+#               err += 1
+#           if m.group(2).split()[:2] == ["bestmove", "0000"]:
+#               null_move += 1
+#   print(f"search commands sent (go): {go}")
+#   for name in sorted(per_engine):
+#       print(f"  to {name}: {per_engine[name]}")
+#   print(f"search commands other than 'go nodes 25000': {other}")
+#   print(f"engine lines starting 'info string error': {err}")
+#   print(f"engine lines 'bestmove 0000': {null_move}")
+#   print("all engine lines starting 'info string', by text:")
+#   for text in sorted(info_strings):
+#       print(f"  {info_strings[text]}: {text}")
+# output follows
+engine log SHA-256: 006ca88d82d52c16b21176c10ae1ef6af05704e99e57784805e7f821732b1a4e
+equals footer engine log SHA-256 006ca88d82d52c16b21176c10ae1ef6af05704e99e57784805e7f821732b1a4e: yes
+search commands sent (go): 19541
+  to hce: 9816
+  to material: 9725
+search commands other than 'go nodes 25000': 0
+engine lines starting 'info string error': 0
+engine lines 'bestmove 0000': 0
+all engine lines starting 'info string', by text:
+  424: info string Hash 16 MiB
+# exit status: 0
