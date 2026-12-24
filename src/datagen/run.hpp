@@ -87,6 +87,11 @@ struct RunOptions {
 // table size.
 std::string run_json(const RunOptions& options);
 
+// The options a run file records, with `dir` empty and the test hooks unset. nullopt unless
+// run_json() of the result reproduces `text` exactly, so a run file that was edited by hand, cut
+// short or written by another format version is refused rather than read differently.
+std::optional<RunOptions> parse_run_json(std::string_view text);
+
 // Parses the arguments after `datagen`. Returns the options or a message for the user. Reads the
 // file named by --build-info.
 std::variant<RunOptions, std::string> parse_datagen_args(const std::vector<std::string>& args);
@@ -122,5 +127,19 @@ RunOutcome run_datagen(const RunOptions& options, const std::atomic<bool>& stop,
 // status 130. `stop` must outlive the process's use of the handlers. The handler does nothing else,
 // so it stays async-signal-safe (a lock-free atomic store and _exit).
 void install_stop_signals(std::atomic<bool>& stop);
+
+// Text form of one game as the run produced it, the input of the replay and engine checks of
+// train/enginetools/datacheck.py. One header line, then one line per ply from the start position,
+// each kept ply followed by its record in hex:
+//
+//   game <index> status <status> end <termination or -> result <0, 1, 2 or -> plies <n> records <n>
+//   ply <i> <uci move> random|searched score <side-to-move score> depth <d> verdict <verdict>
+//   record <64 hex digits>
+std::string replay_text(const GameRecord& game, const GameOutput& output);
+
+// `engine datagen --replay <run dir> --game <index>`: plays the game again from the run's run.json
+// (same seed, settings and table size) and prints replay_text. A game depends only on its index
+// (D-030), so its records must equal the stored bytes. Exit status 0, or 1 with a message on `err`.
+int replay_command(const std::vector<std::string>& args, std::ostream& out, std::ostream& err);
 
 }  // namespace engine::datagen

@@ -52,6 +52,7 @@ add_library(
   src/bench/bench.cpp
   src/board/perft.cpp
   src/board/position.cpp
+  src/datagen/check.cpp
   src/datagen/filter.cpp
   src/datagen/format.cpp
   src/datagen/game.cpp

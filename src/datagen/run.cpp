@@ -564,3 +564,184 @@ void install_stop_signals(std::atomic<bool>& stop) {
 }
 
 }  // namespace engine::datagen
+
+namespace engine::datagen {
+namespace {
+
+// The value of a JSON string as json_string writes it, or nullopt.
+std::optional<std::string> json_unquote(std::string_view text) {
+  if (text.size() < 2 || text.front() != '"' || text.back() != '"') return std::nullopt;
+  std::string out;
+  for (std::size_t i = 1; i + 1 < text.size(); ++i) {
+    const char c = text[i];
+    if (c != '\\') {
+      out += c;
+      continue;
+    }
+    if (++i + 1 >= text.size()) return std::nullopt;
+    const char next = text[i];
+    if (next == '"' || next == '\\') {
+      out += next;
+    } else if (next == 'u' && i + 4 < text.size()) {
+      unsigned value = 0;
+      const auto [end, status] =
+          std::from_chars(text.data() + i + 1, text.data() + i + 5, value, 16);
+      if (status != std::errc() || end != text.data() + i + 5 || value >= 0x20) return std::nullopt;
+      out += static_cast<char>(value);
+      i += 4;
+    } else {
+      return std::nullopt;
+    }
+  }
+  return out;
+}
+
+bool parse_u64_text(std::string_view text, std::uint64_t& value) {
+  const auto [end, status] = std::from_chars(text.data(), text.data() + text.size(), value);
+  return !text.empty() && status == std::errc() && end == text.data() + text.size();
+}
+
+std::string to_hex(const Record& record) {
+  static constexpr char kDigits[] = "0123456789abcdef";
+  std::string text;
+  for (const std::uint8_t byte : record) {
+    text += kDigits[byte >> 4];
+    text += kDigits[byte & 15];
+  }
+  return text;
+}
+
+}  // namespace
+
+std::optional<RunOptions> parse_run_json(std::string_view text) {
+  // Fields are read leniently and the result must print back to exactly the same text, as for the
+  // journal: that refuses any line that is missing, extra, reordered or not in canonical form.
+  std::map<std::string, std::string, std::less<>> fields;
+  for (const std::string& line : lines_of(std::string(text))) {
+    if (line == "{" || line == "}") continue;
+    const std::size_t colon = line.find("\": ");
+    if (line.rfind("  \"", 0) != 0 || colon == std::string::npos) return std::nullopt;
+    std::string value = line.substr(colon + 3);
+    if (!value.empty() && value.back() == ',') value.pop_back();
+    fields[line.substr(3, colon - 3)] = value;
+  }
+  RunOptions o;
+  bool ok = true;
+  auto number = [&](const char* key, std::uint64_t max) -> std::uint64_t {
+    std::uint64_t value = 0;
+    const auto it = fields.find(key);
+    if (it == fields.end() || !parse_u64_text(it->second, value) || value > max) ok = false;
+    return value;
+  };
+  auto text_field = [&](const char* key) -> std::string {
+    const auto it = fields.find(key);
+    const std::optional<std::string> value =
+        it == fields.end() ? std::nullopt : json_unquote(it->second);
+    if (!value) ok = false;
+    return value.value_or("");
+  };
+  constexpr std::uint64_t kU64 = std::numeric_limits<std::uint64_t>::max();
+  constexpr auto kInt = static_cast<std::uint64_t>(std::numeric_limits<int>::max());
+  o.seed = number("seed", kU64);
+  o.games = number("games", kU64);
+  const std::string evaluator = text_field("evaluator");
+  if (evaluator != "hce" && evaluator != "material") ok = false;
+  o.game.evaluator = evaluator == "material" ? Evaluator::kMaterial : Evaluator::kHce;
+  o.game.nodes = number("nodes", kU64);
+  o.game.depth = static_cast<int>(number("depth", kInt));
+  o.game.random_plies = static_cast<int>(number("random_plies", kInt));
+  o.game.balance_bound = static_cast<int>(number("balance_bound", kInt));
+  o.game.opening_attempts = static_cast<int>(number("opening_attempts", kInt));
+  o.game.max_fullmove = static_cast<int>(number("max_fullmove", kInt));
+  o.game.win.score = static_cast<int>(number("win_score", kInt));
+  o.game.win.plies = static_cast<int>(number("win_plies", kInt));
+  const auto enforce = fields.find("win_enforce");
+  if (enforce == fields.end() || (enforce->second != "true" && enforce->second != "false")) {
+    ok = false;
+  }
+  o.game.win.enforce = enforce != fields.end() && enforce->second == "true";
+  o.game.filter.min_ply = static_cast<int>(number("min_ply", kInt));
+  o.hash_mb = static_cast<std::size_t>(number("hash_mb", TranspositionTable::kMaxMebibytes));
+  o.shard_records = number("shard_records", kU64);
+  o.journal_games = number("journal_games", kU64);
+  o.journal_seconds = number("journal_seconds", kU64);
+  o.disk_floor_mb = number("disk_floor_mb", kU64);
+  o.build.commit = text_field("commit");
+  o.build.configure = text_field("configure");
+  o.build.compiler = text_field("compiler");
+  o.build.compiler_version = text_field("compiler_version");
+  o.build.binary_sha256 = text_field("binary_sha256");
+  if (!ok || run_json(o) != text) return std::nullopt;
+  return o;
+}
+
+std::string replay_text(const GameRecord& game, const GameOutput& output) {
+  std::string text = "game " + std::to_string(game.index) + " status " + to_string(game.status) +
+                     " end " + (game.ending ? to_string(game.ending->termination) : "-") +
+                     " result " +
+                     (game.ending && game.status == GameStatus::kFinished
+                          ? std::to_string(static_cast<int>(game.ending->result))
+                          : "-") +
+                     " plies " + std::to_string(game.plies.size()) + " records " +
+                     std::to_string(output.records.size()) + "\n";
+  // Records exist only for a finished game, one per kept ply in order (game_output).
+  std::size_t next = 0;
+  for (std::size_t i = 0; i < game.plies.size(); ++i) {
+    const Ply& ply = game.plies[i];
+    text += "ply " + std::to_string(i) + " " + Position::to_uci(ply.move) +
+            (ply.random ? " random" : " searched") + " score " + std::to_string(ply.score) +
+            " depth " + std::to_string(ply.depth) + " verdict " + to_string(ply.verdict) + "\n";
+    if (ply.verdict == Verdict::kKept && !ply.random && game.status == GameStatus::kFinished) {
+      if (next >= output.records.size())
+        throw std::logic_error("replay: more kept plies than records");
+      text += "record " + to_hex(output.records[next++]) + "\n";
+    }
+  }
+  if (next != output.records.size()) throw std::logic_error("replay: more records than kept plies");
+  return text;
+}
+
+int replay_command(const std::vector<std::string>& args, std::ostream& out, std::ostream& err) {
+  std::uint64_t index = 0;
+  if (args.size() != 4 || args[0] != "--replay" || args[2] != "--game" ||
+      !parse_u64_text(args[3], index)) {
+    err << "usage: engine datagen --replay <run dir> --game <index>\n";
+    return 1;
+  }
+  const fs::path run_file = fs::path(args[1]) / "run.json";
+  std::optional<RunOptions> options;
+  try {
+    options = parse_run_json(read_text(run_file));
+  } catch (const std::exception& error) {
+    err << "datagen: " << error.what() << "\n";
+    return 1;
+  }
+  if (!options) {
+    err << "datagen: " << run_file.string() << " is not a run file of this format\n";
+    return 1;
+  }
+  // The run's own limits, as the run command checks them: a hand-edited run.json that round trips
+  // can still hold values the run would have refused.
+  options->dir = args[1];
+  if (const std::optional<std::string> bad = check_options(*options)) {
+    err << "datagen: " << run_file.string() << ": " << *bad << "\n";
+    return 1;
+  }
+  if (index >= options->games) {
+    err << "datagen: the run has games 0 to " << options->games - 1 << "\n";
+    return 1;
+  }
+  // The same table size as the run's workers: the table is cleared before every search, so only
+  // its size can matter (D-030).
+  try {
+    TranspositionTable tt(options->hash_mb);
+    const GameRecord game = play_game(options->seed, index, options->game, tt);
+    out << replay_text(game, game_output(game));
+  } catch (const std::exception& error) {
+    err << "datagen: " << error.what() << "\n";
+    return 1;
+  }
+  return 0;
+}
+
+}  // namespace engine::datagen
