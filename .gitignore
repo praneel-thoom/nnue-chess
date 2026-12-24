@@ -4,7 +4,7 @@ build-*/
 compile_commands.json
 .DS_Store
 
-data/
+/data/
 nets/*.nnue
 nets/*.pt
 sprt/pgn/
