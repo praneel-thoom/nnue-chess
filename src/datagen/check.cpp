@@ -98,6 +98,8 @@ std::string statistics_text(const Statistics& s, const JournalState& journal) {
         << c.terminations[i] << "\n";
   }
   out << "journal_positions " << c.positions << "\n";
+  out << "journal_fallbacks " << c.fallbacks << "\n";
+  out << "journal_fallback_max_nodes " << c.fallback_max_nodes << "\n";
   for (int i = 0; i < kVerdictCount; ++i) {
     out << "journal_verdict_" << to_string(static_cast<Verdict>(i)) << " " << c.verdicts[i] << "\n";
   }
@@ -129,7 +131,10 @@ CheckResult check_run(const fs::path& dir, std::uint64_t fen_stride, std::ostrea
   const std::optional<JournalState> journal =
       journal_raw ? parse_journal(*journal_raw) : std::nullopt;
   if (!journal) {
-    fail("journal missing or unreadable in " + dir.string());
+    fail(journal_raw && is_journal_version_one(*journal_raw)
+             ? "journal of format version 1 in " + dir.string() +
+                   ", written before the fallback counts (D-032); generate the run again"
+             : "journal missing or unreadable in " + dir.string());
     return result;
   }
 

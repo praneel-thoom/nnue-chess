@@ -39,6 +39,10 @@ struct Counts {
   std::array<std::uint64_t, kTerminationCount> terminations{};
   // Searched positions of every game played, move-capped games included: the cost of the run.
   std::uint64_t positions = 0;
+  // Depth-1 fallback searches over the same positions, and the largest node count of one (D-032).
+  // The maximum is merged as a maximum, not summed.
+  std::uint64_t fallbacks = 0;
+  std::uint64_t fallback_max_nodes = 0;
   // Filter verdicts of the searched positions of finished games, the games that are written.
   std::array<std::uint64_t, kVerdictCount> verdicts{};
   std::uint64_t records = 0;
@@ -95,6 +99,9 @@ struct JournalState {
 };
 
 std::string journal_text(const JournalState& state);
+// True if `text` is a journal of format version 1, written before the fallback counts (D-032), so
+// that its refusal can name the reason.
+bool is_journal_version_one(std::string_view text);
 // nullopt if the text is not a complete journal as journal_text writes it.
 std::optional<JournalState> parse_journal(std::string_view text);
 

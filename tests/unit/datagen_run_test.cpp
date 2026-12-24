@@ -357,6 +357,23 @@ TEST(DatagenRun, ResumeRefusesARunWithoutAJournal) {
   EXPECT_FALSE(fs::exists(options.dir / "log.txt"));
 }
 
+// A journal of the format before the fallback counts names its version (D-032) and changes nothing.
+TEST(DatagenRun, ResumeRefusesAVersionOneJournal) {
+  TempDir dir;
+  RunOptions options = test_options(dir.path());
+  options.games = 2;
+  ASSERT_EQ(run(options).status, RunStatus::kComplete);
+  std::string journal = read_file(journal_path(options.dir));
+  journal.replace(0, 17, "datagen journal 1");
+  write_file(journal_path(options.dir), journal);
+  const std::map<std::string, std::string> before = output_files(options.dir);
+  options.resume = true;
+  const RunOutcome outcome = run(options);
+  EXPECT_EQ(outcome.status, RunStatus::kRefused);
+  EXPECT_NE(outcome.message.find("format version 1"), std::string::npos) << outcome.message;
+  EXPECT_EQ(output_files(options.dir), before);
+}
+
 TEST(DatagenRun, ResumeOfACompleteRunChangesNothing) {
   TempDir dir;
   RunOptions options = test_options(dir.path());

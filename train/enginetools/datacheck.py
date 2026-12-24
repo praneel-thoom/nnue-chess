@@ -65,7 +65,9 @@ class Journal:
 
 def parse_journal(text: str) -> Journal:
     """The fields of the journal that the checks need (src/datagen/writer.cpp writes it)."""
-    if not text.endswith("end\n") or not text.startswith("datagen journal 1\n"):
+    if text.startswith("datagen journal 1\n"):
+        raise ValueError("journal: version 1, written before the fallback counts (D-032)")
+    if not text.endswith("end\n") or not text.startswith("datagen journal 2\n"):
         raise ValueError("journal: not a complete journal")
     values: dict[str, str] = {}
     finished = []
@@ -147,6 +149,9 @@ class Ply(NamedTuple):
     depth: int
     verdict: str
     record: bytes | None
+    # Nodes of the depth-1 search that chose the move when the label completed no iteration, else 0
+    # (D-032).
+    fallback_nodes: int = 0
 
 
 @dataclass
@@ -173,8 +178,13 @@ def parse_replay(text: str) -> Replay:
     for line in lines[1:]:
         words = line.split()
         if words[0] == "ply":
-            _, i, move, kind, _, score, _, depth, _, verdict = words
-            plies.append(Ply(int(i), move, kind == "random", int(score), int(depth), verdict, None))
+            _, i, move, kind, _, score, _, depth, _, verdict, _, fallback = words
+            plies.append(
+                Ply(
+                    int(i), move, kind == "random", int(score), int(depth), verdict, None,
+                    int(fallback),
+                )
+            )  # fmt: skip
         elif words[0] == "record":
             if not plies or plies[-1].verdict != "kept" or plies[-1].record is not None:
                 raise ValueError(f"replay: a record line not after a kept ply: {line}")

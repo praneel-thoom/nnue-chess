@@ -3,6 +3,7 @@
 // crash between the data sync and the journal loses nothing that a resume cannot replay.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -163,6 +164,10 @@ TEST(DatagenWriter, CountsOfAFinishedGame) {
     if (ply.random) continue;
     ++expected.positions;
     ++expected.verdicts[static_cast<int>(ply.verdict)];
+    if (ply.fallback_nodes > 0) {
+      ++expected.fallbacks;
+      expected.fallback_max_nodes = std::max(expected.fallback_max_nodes, ply.fallback_nodes);
+    }
   }
   expected.records = expected.verdicts[static_cast<int>(Verdict::kKept)];
   EXPECT_EQ(output.counts, expected);
@@ -196,6 +201,46 @@ TEST(DatagenWriter, RejectedOpeningWritesNothing) {
   EXPECT_EQ(output.counts, expected);
 }
 
+// Fallbacks are a cost, counted over every game played like positions, so a capped game counts
+// them too; the largest node count is a maximum over games, not a sum (D-032).
+TEST(DatagenWriter, FallbackCounts) {
+  GameRecord finished;
+  finished.status = GameStatus::kFinished;
+  finished.ending = Ending{Termination::kRepetition, Result::kDraw};
+  GameRecord capped;
+  capped.status = GameStatus::kMoveCap;
+  capped.ending = Ending{Termination::kMoveCap, Result::kDraw};
+  // game_output plays a finished game's moves to encode its records, so the moves are a legal line
+  // (knights out and back); the verdicts are made up, and none is kept.
+  Position pos = Position::startpos();
+  std::vector<Move> line;
+  for (const char* uci : {"g1f3", "g8f6", "f3g1", "f6g8"}) {
+    const std::optional<Move> move = pos.parse_uci(uci);
+    ASSERT_TRUE(move.has_value()) << uci;
+    line.push_back(*move);
+    pos.make(*move);
+  }
+  finished.plies = {Ply{line[0], true, 0, 0, 0, Verdict::kEarlyPly, 0},
+                    Ply{line[1], false, 0, 0, 900, Verdict::kNoDepth, 7000},
+                    Ply{line[2], false, 10, 3, 900, Verdict::kInCheck, 0},
+                    Ply{line[3], false, 0, 0, 900, Verdict::kNoDepth, 6000}};
+  capped.plies = {Ply{line[0], false, 0, 0, 900, Verdict::kNoDepth, 15000}};
+  Counts total = game_output(finished).counts;
+  EXPECT_EQ(total.positions, 3U);
+  EXPECT_EQ(total.fallbacks, 2U);
+  EXPECT_EQ(total.fallback_max_nodes, 7000U);
+  const Counts from_capped = game_output(capped).counts;
+  EXPECT_EQ(from_capped.fallbacks, 1U);
+  EXPECT_EQ(from_capped.fallback_max_nodes, 15000U);
+  total.add(from_capped);
+  EXPECT_EQ(total.fallbacks, 3U);
+  EXPECT_EQ(total.fallback_max_nodes, 15000U);
+  // add() keeps the larger maximum in either order.
+  Counts other = from_capped;
+  other.add(game_output(finished).counts);
+  EXPECT_EQ(other.fallback_max_nodes, 15000U);
+}
+
 // encode() refuses a halfmove clock above 127. Selfplay never gets there (games end at 100), and
 // the writer must say so loudly rather than drop the position or write a wrong record.
 TEST(DatagenWriter, EncodeRefusalIsAnError) {
@@ -223,6 +268,8 @@ JournalState sample_state() {
   for (int i = 0; i < kTerminationCount; ++i) state.counts.terminations[i] = 100 + i;
   for (int i = 0; i < kVerdictCount; ++i) state.counts.verdicts[i] = 1000 + i;
   state.counts.positions = 99999;
+  state.counts.fallbacks = 12;
+  state.counts.fallback_max_nodes = 15404;
   state.counts.records = 1000;
   return state;
 }
@@ -249,6 +296,21 @@ TEST(DatagenJournal, RejectsIncompleteText) {
   std::string bad = text;
   bad.replace(bad.find("next_game 1234"), 14, "next_game 12x4");
   EXPECT_FALSE(parse_journal(bad).has_value());
+}
+
+// Version 2 added the fallback counts (D-032). A version-1 journal is refused, also with the new
+// lines added under the old header.
+TEST(DatagenJournal, RefusesVersionOne) {
+  const std::string text = journal_text(sample_state());
+  ASSERT_EQ(text.rfind("datagen journal 2\n", 0), 0U);
+  std::string old = text;
+  old.replace(0, 17, "datagen journal 1");
+  EXPECT_FALSE(parse_journal(old).has_value());
+  std::string without = old;
+  for (const char* line : {"fallbacks 12\n", "fallback_max_nodes 15404\n"}) {
+    without.erase(without.find(line), std::string_view(line).size());
+  }
+  EXPECT_FALSE(parse_journal(without).has_value());
 }
 
 // A game whose records are distinct made-up bytes; the writer does not look inside records.

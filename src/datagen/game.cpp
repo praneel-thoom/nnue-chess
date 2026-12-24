@@ -1,6 +1,7 @@
 #include "datagen/game.hpp"
 
 #include <cstdlib>
+#include <stdexcept>
 
 #include "datagen/rng.hpp"
 #include "search/score.hpp"
@@ -22,11 +23,32 @@ SearchResult search_fresh(Position& pos, const GameSettings& settings, Transposi
   return search(pos, limits, tt);
 }
 
+// The fallback of search_label. No node limit: depth 1 is a finite tree (one ply of moves, then
+// quiescence lines that end when captures and evasions run out, or at kMaxPly), so the search ends,
+// while any node cap would bring back the same case at a higher threshold and need a second rule
+// for it. Its cost is counted in the journal instead (D-032).
+SearchResult search_depth_one(Position& pos, Evaluator evaluator, TranspositionTable& tt) {
+  tt.clear();
+  SearchLimits limits;
+  limits.depth = 1;
+  limits.evaluator = evaluator;
+  return search(pos, limits, tt);
+}
+
 int from_white(const Position& pos, int score) {
   return pos.side_to_move() == Color::WHITE ? score : -score;
 }
 
 }  // namespace
+
+LabelSearch search_label(Position& pos, const GameSettings& settings, TranspositionTable& tt) {
+  const SearchResult label = search_fresh(pos, settings, tt);
+  if (label.depth > 0) return LabelSearch{label, label.best_move, 0};
+  const SearchResult fallback = search_depth_one(pos, settings.evaluator, tt);
+  // With no node limit and no stop flag the first iteration always completes.
+  if (fallback.depth < 1) throw std::logic_error("datagen: the depth-1 fallback completed nothing");
+  return LabelSearch{label, fallback.best_move, fallback.nodes};
+}
 
 const char* to_string(Termination termination) {
   switch (termination) {
@@ -138,7 +160,7 @@ GameRecord play_game(std::uint64_t run_seed, std::uint64_t index, const GameSett
       pos.legal_moves(moves);
       const auto pick = uniform_below(rng, static_cast<std::uint32_t>(moves.size()));
       const Move move = moves[static_cast<int>(pick)];
-      game.plies.push_back(Ply{move, true, 0, 0, 0, Verdict::kEarlyPly});
+      game.plies.push_back(Ply{move, true, 0, 0, 0, Verdict::kEarlyPly, 0});
       pos.make(move);
     }
     // An opening in which the game is already over is drawn again, like an unbalanced one.
@@ -174,13 +196,18 @@ GameRecord play_game(std::uint64_t run_seed, std::uint64_t index, const GameSett
           end->termination == Termination::kMoveCap ? GameStatus::kMoveCap : GameStatus::kFinished;
       return game;
     }
-    // game_end found a legal move, so the search returns one, even at depth 0.
-    const SearchResult found = pending ? *pending : search_fresh(pos, settings, tt);
+    // game_end found a legal move, so search_label returns one. The balance search completed an
+    // iteration (an opening without one is drawn again), so it needs no fallback.
+    const LabelSearch searched =
+        pending ? LabelSearch{*pending, pending->best_move, 0} : search_label(pos, settings, tt);
     pending.reset();
-    game.plies.push_back(Ply{found.best_move, false, found.score, found.depth, found.nodes,
-                             classify(pos, ply, found, settings.filter)});
+    const SearchResult& found = searched.label;
+    game.plies.push_back(Ply{searched.move, false, found.score, found.depth, found.nodes,
+                             classify(pos, ply, found, settings.filter), searched.fallback_nodes});
+    // The label's score, so adjudication depends only on searches at the run's limits; a label
+    // without depth scores 0 and ends any run of large scores.
     win.add(from_white(pos, found.score));
-    pos.make(found.best_move);
+    pos.make(searched.move);
   }
 }
 
