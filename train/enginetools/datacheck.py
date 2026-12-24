@@ -292,8 +292,13 @@ class UciEngine:
         raise RuntimeError(f"engine exited before {prefix!r}")
 
     def close(self) -> None:
-        self.send("quit")
-        self.proc.wait(timeout=10)
+        try:
+            self.send("quit")
+            self.proc.wait(timeout=10)
+        finally:
+            for pipe in (self.proc.stdin, self.proc.stdout):
+                if pipe is not None:
+                    pipe.close()
 
 
 def run_engine(engine: Path, *args: str) -> subprocess.CompletedProcess:
