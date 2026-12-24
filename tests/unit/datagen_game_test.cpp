@@ -255,7 +255,7 @@ std::string describe(const GameRecord& game) {
   for (const Ply& ply : game.plies) {
     text += Position::to_uci(ply.move) + (ply.random ? " r " : " s ") + std::to_string(ply.score) +
             " " + std::to_string(ply.depth) + " " + std::to_string(ply.nodes) + " " +
-            to_string(ply.verdict) + "\n";
+            to_string(ply.verdict) + " " + std::to_string(ply.fallback_nodes) + "\n";
   }
   return text;
 }
@@ -292,9 +292,11 @@ TEST(DatagenGame, OtherSeedGivesAnotherGame) {
 // Replays a finished game: every move is legal, random plies come first and are dropped as early,
 // each searched label equals a fresh search with a new table and the filter's verdict, and the
 // final position ends the game as recorded. This is the check the engine sample check of the
-// checker repeats over UCI.
+// checker repeats over UCI. A label without a completed iteration is followed by the move of a
+// fresh depth-1 search with no node limit (D-032); at 300 nodes these games have some.
 TEST(DatagenGame, LabelsMatchFreshSearches) {
   const GameSettings settings = test_settings(300);
+  int fallbacks = 0;
   for (std::uint64_t index = 0; index < 2; ++index) {
     SCOPED_TRACE(::testing::Message() << "game " << index);
     const GameRecord game = run(11, index, settings);
@@ -319,7 +321,22 @@ TEST(DatagenGame, LabelsMatchFreshSearches) {
         limits.depth = settings.depth;
         limits.evaluator = settings.evaluator;
         const SearchResult found = search(pos, limits, fresh);
-        EXPECT_EQ(ply.move, found.best_move);
+        if (found.depth > 0) {
+          EXPECT_EQ(ply.move, found.best_move);
+          EXPECT_EQ(ply.fallback_nodes, 0U);
+        } else {
+          ++fallbacks;
+          TranspositionTable fresh_again(1);
+          SearchLimits depth_one;
+          depth_one.depth = 1;
+          depth_one.evaluator = settings.evaluator;
+          const SearchResult fallback = search(pos, depth_one, fresh_again);
+          EXPECT_EQ(fallback.depth, 1);
+          EXPECT_EQ(ply.move, fallback.best_move);
+          EXPECT_EQ(ply.fallback_nodes, fallback.nodes);
+          EXPECT_GT(ply.fallback_nodes, settings.nodes);
+          EXPECT_NE(ply.verdict, Verdict::kKept);
+        }
         EXPECT_EQ(ply.score, found.score);
         EXPECT_EQ(ply.depth, found.depth);
         EXPECT_EQ(ply.nodes, found.nodes);
@@ -334,6 +351,61 @@ TEST(DatagenGame, LabelsMatchFreshSearches) {
               game.plies[static_cast<std::size_t>(settings.random_plies)].score);
     EXPECT_LE(std::abs(*game.opening_score), settings.balance_bound);
   }
+  // The fallback branch above ran.
+  EXPECT_GE(fallbacks, 1);
+}
+
+// A position in which depth 1 needs more than 5,000 nodes: quiescence searches every capture with
+// no pruning (D-015), and many pieces are attacked. Found in a selfplay game at 5,000 nodes, where
+// the search completed no iteration and the game went on with the first legal move, Ke2 (D-032).
+constexpr const char* kDepthOneOverBudget =
+    "rn1qkb2/pbp1ppp1/5Pr1/3p3p/2p1P3/P4P1P/1P1P4/RNBQKBNR w KQq - 0 9";
+
+TEST(DatagenGame, FallbackSearchesDepthOneWhenTheBudgetCompletesNone) {
+  std::optional<Position> pos = Position::from_fen(kDepthOneOverBudget);
+  ASSERT_TRUE(pos.has_value());
+  const GameSettings settings = test_settings(5000);
+  // Preconditions: at 5,000 nodes no iteration completes, and depth 1 alone needs more.
+  TranspositionTable tt(1);
+  SearchLimits budget;
+  budget.nodes = 5000;
+  budget.evaluator = settings.evaluator;
+  const SearchResult over = search(*pos, budget, tt);
+  ASSERT_EQ(over.depth, 0);
+  tt.clear();
+  SearchLimits depth_one;
+  depth_one.depth = 1;
+  depth_one.evaluator = settings.evaluator;
+  const SearchResult one = search(*pos, depth_one, tt);
+  ASSERT_EQ(one.depth, 1);
+  ASSERT_GT(one.nodes, 5000U);
+  MoveList moves;
+  pos->legal_moves(moves);
+  ASSERT_NE(one.best_move, moves[0]);
+
+  TranspositionTable used(1);
+  const LabelSearch searched = search_label(*pos, settings, used);
+  std::printf("label depth %d nodes %llu, fallback move %s nodes %llu, first legal move %s\n",
+              searched.label.depth, static_cast<unsigned long long>(searched.label.nodes),
+              Position::to_uci(searched.move).c_str(),
+              static_cast<unsigned long long>(searched.fallback_nodes),
+              Position::to_uci(moves[0]).c_str());
+  // The label stays the search at the run's limits; only the move comes from the fallback.
+  EXPECT_EQ(searched.label.depth, 0);
+  EXPECT_EQ(searched.label.score, over.score);
+  EXPECT_EQ(searched.label.nodes, over.nodes);
+  EXPECT_EQ(searched.move, one.best_move);
+  EXPECT_EQ(searched.fallback_nodes, one.nodes);
+  EXPECT_EQ(pos->fen(), kDepthOneOverBudget);
+}
+
+TEST(DatagenGame, NoFallbackWhenAnIterationCompletes) {
+  Position pos = Position::startpos();
+  TranspositionTable tt(1);
+  const LabelSearch searched = search_label(pos, test_settings(5000), tt);
+  EXPECT_GT(searched.label.depth, 0);
+  EXPECT_EQ(searched.move, searched.label.best_move);
+  EXPECT_EQ(searched.fallback_nodes, 0U);
 }
 
 TEST(DatagenGame, MoveCapDropsTheGame) {
@@ -427,9 +499,11 @@ TEST(DatagenGame, WinAdjudicationAuditAndEnforce) {
 TEST(DatagenGame, GoldenHashOfAFourGameRun) {
   const GameSettings settings = test_settings(200);
   std::string text;
+  int fallbacks = 0;
   for (std::uint64_t index = 0; index < 4; ++index) {
     const GameRecord game = run(20261224, index, settings);
     text += describe(game);
+    for (const Ply& ply : game.plies) fallbacks += ply.fallback_nodes > 0 ? 1 : 0;
     std::printf("game %llu status %s plies %zu end %s result %d hash %016llx\n",
                 static_cast<unsigned long long>(index), to_string(game.status), game.plies.size(),
                 game.ending ? to_string(game.ending->termination) : "-",
@@ -437,8 +511,9 @@ TEST(DatagenGame, GoldenHashOfAFourGameRun) {
                 static_cast<unsigned long long>(fnv1a(describe(game))));
   }
   const std::uint64_t hash = fnv1a(text);
+  std::printf("depth-1 fallbacks in the four games: %d\n", fallbacks);
   std::printf("datagen golden hash: %016llx\n", static_cast<unsigned long long>(hash));
-  EXPECT_EQ(hash, 0xb9b066d16ca967c4ULL);
+  EXPECT_EQ(hash, 0x4609bb6b9b88e57bULL);
 }
 
 }  // namespace

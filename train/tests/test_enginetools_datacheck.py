@@ -15,7 +15,7 @@ from data import format as fmt
 from enginetools import datacheck
 from enginetools.common import REPO
 
-JOURNAL = """datagen journal 1
+JOURNAL = """datagen journal 2
 shard 1
 shard_bytes 96
 next_game 9
@@ -33,6 +33,8 @@ termination insufficient-material 1
 termination win-adjudication 0
 termination move-cap 0
 positions 500
+fallbacks 3
+fallback_max_nodes 15404
 verdict kept 7
 verdict in-check 10
 verdict noisy-best-move 20
@@ -54,6 +56,11 @@ def test_parse_journal():
     assert journal.last_game == 8
     assert journal.finished == [datacheck.ShardSummary(0, 128, 0, 4)]
     assert journal.records == 7
+
+
+def test_parse_journal_refuses_version_one():
+    with pytest.raises(ValueError, match="version 1"):
+        datacheck.parse_journal(JOURNAL.replace("datagen journal 2", "datagen journal 1"))
 
 
 def test_parse_journal_without_games_in_the_current_shard():
@@ -88,12 +95,13 @@ def test_game_spans_follow_the_ids_and_wrap():
     ]
 
 
-REPLAY = """game 3 status finished end checkmate result 2 plies 4 records 1
-ply 0 e2e4 random score 0 depth 0 verdict early-ply
-ply 1 e7e5 random score 0 depth 0 verdict early-ply
-ply 2 g1f3 searched score 31 depth 3 verdict kept
+REPLAY = """game 3 status finished end checkmate result 2 plies 5 records 1
+ply 0 e2e4 random score 0 depth 0 verdict early-ply fallback 0
+ply 1 e7e5 random score 0 depth 0 verdict early-ply fallback 0
+ply 2 g1f3 searched score 31 depth 3 verdict kept fallback 0
 record {hex}
-ply 3 b8c6 searched score -12 depth 3 verdict occurred-before
+ply 3 b8c6 searched score -12 depth 3 verdict occurred-before fallback 0
+ply 4 f1c4 searched score 0 depth 0 verdict no-depth fallback 5151
 """
 
 
@@ -103,9 +111,10 @@ def test_parse_replay():
     assert replay.index == 3
     assert replay.status == "finished"
     assert replay.result == 2
-    assert [p.move for p in replay.plies] == ["e2e4", "e7e5", "g1f3", "b8c6"]
-    assert replay.plies[2] == datacheck.Ply(2, "g1f3", False, 31, 3, "kept", data)
+    assert [p.move for p in replay.plies] == ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"]
+    assert replay.plies[2] == datacheck.Ply(2, "g1f3", False, 31, 3, "kept", data, 0)
     assert replay.plies[3].record is None
+    assert replay.plies[4] == datacheck.Ply(4, "f1c4", False, 0, 0, "no-depth", None, 5151)
     assert replay.records() == [data]
     assert replay.kept_plies() == [2]
 
@@ -122,7 +131,7 @@ def small_run(tmp_path):
     (run / "shard-0000.bin").write_bytes(record(0) * 2 + record(1))
     (run / "shard-0001.bin").write_bytes(record(4))
     journal = datacheck.parse_journal(
-        "datagen journal 1\nshard 1\nshard_bytes 32\nnext_game 5\nfirst_game 4\nlast_game 4\n"
+        "datagen journal 2\nshard 1\nshard_bytes 32\nnext_game 5\nfirst_game 4\nlast_game 4\n"
         "finished 0 96 0 1\n" + JOURNAL.split("last_game 8\nfinished 0 128 0 4\n")[1]
     )
     spans = datacheck.game_spans(

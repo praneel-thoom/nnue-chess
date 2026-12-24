@@ -11,6 +11,7 @@
 #include "datagen/filter.hpp"
 #include "datagen/format.hpp"
 #include "eval/evaluate.hpp"
+#include "search/search.hpp"
 #include "search/tt.hpp"
 
 namespace engine::datagen {
@@ -114,6 +115,8 @@ struct Ply {
   int depth;
   std::uint64_t nodes;
   Verdict verdict;
+  // Nodes of the depth-1 fallback search that chose the move, 0 if there was none (D-032).
+  std::uint64_t fallback_nodes = 0;
 };
 
 // Where the win rule first held, in audit mode (WinAdjudicationSettings::enforce false).
@@ -136,6 +139,20 @@ struct GameRecord {
   std::vector<Ply> plies;
   std::optional<WinAudit> win_audit;
 };
+
+// The search of one position of the game (D-032). `label` is the search at the run's limits on a
+// cleared table: the ply's score, depth, nodes and verdict come from it alone. If it completed no
+// iteration, its move would be the first legal move generated (D-015), which no search chose, so
+// the move played comes from a second search on a cleared table at depth 1 with no node limit, and
+// `fallback_nodes` is its node count. Otherwise the move is the label's and `fallback_nodes` is 0.
+// `pos` must have a legal move.
+struct LabelSearch {
+  SearchResult label;
+  Move move;
+  std::uint64_t fallback_nodes;
+};
+
+LabelSearch search_label(Position& pos, const GameSettings& settings, TranspositionTable& tt);
 
 // Plays game `index` of the run with seed `run_seed`. `tt` is cleared before every search; only
 // its size matters. `settings` must be valid().

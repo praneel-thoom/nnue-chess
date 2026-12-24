@@ -237,6 +237,12 @@ TEST(DatagenReplay, TextFormat) {
   for (std::string line; std::getline(in, line);) {
     if (line.rfind("ply ", 0) == 0) {
       EXPECT_EQ(line.rfind("ply " + std::to_string(plies) + " ", 0), 0U) << line;
+      // Last field: the node count of the depth-1 fallback, 0 if none (D-032).
+      const std::size_t at = line.rfind(" fallback ");
+      ASSERT_NE(at, std::string::npos) << line;
+      const std::string nodes = line.substr(at + 10);
+      EXPECT_FALSE(nodes.empty()) << line;
+      EXPECT_EQ(nodes.find_first_not_of("0123456789"), std::string::npos) << line;
       ++plies;
     } else if (line.rfind("record ", 0) == 0) {
       EXPECT_EQ(line.size(), 7U + 64U);
@@ -275,6 +281,8 @@ TEST(DatagenCheck, PassesAGeneratedRun) {
   EXPECT_EQ(statistic(result, "records"), journal->counts.records);
   EXPECT_GE(statistic(result, "shards"), 2U);
   EXPECT_EQ(statistic(result, "games_with_records"), stored_games(run).size());
+  EXPECT_EQ(statistic(result, "journal_fallbacks"), journal->counts.fallbacks);
+  EXPECT_EQ(statistic(result, "journal_fallback_max_nodes"), journal->counts.fallback_max_nodes);
 }
 
 TEST(DatagenCheck, FenLinesAtTheStride) {
@@ -478,8 +486,14 @@ TEST(DatagenCheck, MissingOrBrokenRunFiles) {
   fs::remove(copy.path() / "a" / "run.json");
   EXPECT_TRUE(has_failure(check_run(copy.path() / "a", 1, nullptr), "run.json"));
   copy_run(run, copy.path() / "b");
-  write_file(journal_path(copy.path() / "b"), "datagen journal 1\n");
+  write_file(journal_path(copy.path() / "b"), "datagen journal 2\n");
   EXPECT_TRUE(has_failure(check_run(copy.path() / "b", 1, nullptr), "journal"));
+  // A journal of the format before the fallback counts names its version (D-032).
+  copy_run(run, copy.path() / "c");
+  std::string old = read_file(journal_path(copy.path() / "c"));
+  old.replace(0, 17, "datagen journal 1");
+  write_file(journal_path(copy.path() / "c"), old);
+  EXPECT_TRUE(has_failure(check_run(copy.path() / "c", 1, nullptr), "format version 1"));
 }
 
 // Rewrites the journal of `run` through `change`.

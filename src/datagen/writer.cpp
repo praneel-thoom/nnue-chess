@@ -4,6 +4,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <charconv>
 #include <cstdio>
@@ -87,7 +88,8 @@ std::vector<std::string_view> split(std::string_view line) {
   return words;
 }
 
-constexpr std::string_view kJournalHeader = "datagen journal 1";
+// Version 2 adds the fallback counts (D-032); a version-1 journal is refused.
+constexpr std::string_view kJournalHeader = "datagen journal 2";
 
 }  // namespace
 
@@ -100,6 +102,8 @@ void Counts::add(const Counts& other) {
   for (std::size_t i = 0; i < terminations.size(); ++i) terminations[i] += other.terminations[i];
   for (std::size_t i = 0; i < verdicts.size(); ++i) verdicts[i] += other.verdicts[i];
   positions += other.positions;
+  fallbacks += other.fallbacks;
+  fallback_max_nodes = std::max(fallback_max_nodes, other.fallback_max_nodes);
   records += other.records;
 }
 
@@ -122,7 +126,13 @@ GameOutput game_output(const GameRecord& game) {
   output.index = game.index;
   output.counts.games[static_cast<int>(game.status)] = 1;
   for (const Ply& ply : game.plies) {
-    if (!ply.random) ++output.counts.positions;
+    if (ply.random) continue;
+    ++output.counts.positions;
+    if (ply.fallback_nodes > 0) {
+      ++output.counts.fallbacks;
+      output.counts.fallback_max_nodes =
+          std::max(output.counts.fallback_max_nodes, ply.fallback_nodes);
+    }
   }
   if (game.status != GameStatus::kFinished) return output;
 
@@ -139,6 +149,10 @@ GameOutput game_output(const GameRecord& game) {
   }
   output.counts.records = output.records.size();
   return output;
+}
+
+bool is_journal_version_one(std::string_view text) {
+  return text.substr(0, 18) == "datagen journal 1\n";
 }
 
 std::string journal_text(const JournalState& state) {
@@ -160,6 +174,8 @@ std::string journal_text(const JournalState& state) {
         state.counts.terminations[i]);
   }
   put(text, "positions", state.counts.positions);
+  put(text, "fallbacks", state.counts.fallbacks);
+  put(text, "fallback_max_nodes", state.counts.fallback_max_nodes);
   for (int i = 0; i < kVerdictCount; ++i) {
     put(text, std::string("verdict ") + to_string(static_cast<Verdict>(i)),
         state.counts.verdicts[i]);
@@ -220,6 +236,12 @@ std::optional<JournalState> parse_journal(std::string_view text) {
     } else if (key == "positions") {
       ok = number(1);
       state.counts.positions = value;
+    } else if (key == "fallbacks") {
+      ok = number(1);
+      state.counts.fallbacks = value;
+    } else if (key == "fallback_max_nodes") {
+      ok = number(1);
+      state.counts.fallback_max_nodes = value;
     } else if (key == "records") {
       ok = number(1);
       state.counts.records = value;

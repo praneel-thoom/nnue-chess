@@ -134,6 +134,7 @@ void install_stop_signals(std::atomic<bool>& stop);
 //
 //   game <index> status <status> end <termination or -> result <0, 1, 2 or -> plies <n> records <n>
 //   ply <i> <uci move> random|searched score <side-to-move score> depth <d> verdict <verdict>
+//       fallback <nodes of the depth-1 fallback search that chose the move, 0 if none (D-032)>
 //   record <64 hex digits>
 std::string replay_text(const GameRecord& game, const GameOutput& output);
 

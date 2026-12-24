@@ -399,9 +399,17 @@ RunOutcome run_datagen(const RunOptions& options, const std::atomic<bool>& stop,
       if (stored != expected) {
         return {RunStatus::kRefused, run_json_difference(stored, expected), std::nullopt};
       }
-      const std::optional<JournalState> journal = fs::exists(journal_path(dir))
-                                                      ? parse_journal(read_text(journal_path(dir)))
-                                                      : std::nullopt;
+      const std::string journal_raw =
+          fs::exists(journal_path(dir)) ? read_text(journal_path(dir)) : std::string();
+      if (is_journal_version_one(journal_raw)) {
+        return {RunStatus::kRefused,
+                "the journal of " + dir.string() +
+                    " has format version 1, written before the fallback counts (D-032); a resume "
+                    "would not continue the same run",
+                std::nullopt};
+      }
+      const std::optional<JournalState> journal =
+          journal_raw.empty() ? std::nullopt : parse_journal(journal_raw);
       if (!journal) {
         return {RunStatus::kRefused,
                 "the journal of " + dir.string() +
@@ -690,7 +698,8 @@ std::string replay_text(const GameRecord& game, const GameOutput& output) {
     const Ply& ply = game.plies[i];
     text += "ply " + std::to_string(i) + " " + Position::to_uci(ply.move) +
             (ply.random ? " random" : " searched") + " score " + std::to_string(ply.score) +
-            " depth " + std::to_string(ply.depth) + " verdict " + to_string(ply.verdict) + "\n";
+            " depth " + std::to_string(ply.depth) + " verdict " + to_string(ply.verdict) +
+            " fallback " + std::to_string(ply.fallback_nodes) + "\n";
     if (ply.verdict == Verdict::kKept && !ply.random && game.status == GameStatus::kFinished) {
       if (next >= output.records.size())
         throw std::logic_error("replay: more kept plies than records");
