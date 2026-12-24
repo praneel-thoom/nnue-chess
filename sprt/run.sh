@@ -238,7 +238,8 @@ check_clean() {
   local dirty
   dirty="$(tree_status | grep -v '^?? sprt/results/' || true)"
   [[ -z "$dirty" ]] || die "check 5: the tree is not clean:"$'\n'"$dirty"
-  untracked_results="$(tree_status | sed -n 's/^?? //p' | tr '\n' ' ')"
+  # paste joins without a trailing separator (tr '\n' ' ' left one, plan 08g item 6).
+  untracked_results="$(tree_status | sed -n 's/^?? //p' | paste -sd ' ' -)"
   say "check 5 passed: clean tree${untracked_results:+ (untracked results: $untracked_results)}"
 }
 check_main() {
@@ -269,7 +270,29 @@ build_engine() {
     echo "compiler_version: $compiler_version"
     echo "binary_sha256: $binary_sha"
   } >"$BUILD/BUILD_INFO"
-  say "check 7 passed: built $ENGINE ($binary_sha)"
+  read_uci_options
+  say "check 7 passed: built $ENGINE ($binary_sha); uci options listed, Threads option $engine_threads"
+}
+# The engine's own option list, for the results header: with no Threads option offered, fastchess
+# cannot set a thread count (the footer shows from the log that none was sent). Both header lines
+# come from the one parsed list. A binary that lists no options stops the run here, so a results
+# header can never lack this proof (plan 08g item 8).
+read_uci_options() {
+  local out line
+  local -a options=()
+  out="$(printf 'uci\nquit\n' | "$ENGINE")" || die "check 7: $ENGINE failed on uci"
+  grep -qx 'uciok' <<<"$out" || die "check 7: $ENGINE did not answer uci with uciok"
+  while IFS= read -r line; do
+    if [[ "$line" == "option name "* ]]; then options+=("$line"); fi
+  done <<<"$out"
+  [[ ${#options[@]} -gt 0 ]] || die "check 7: $ENGINE lists no uci options"
+  local i
+  engine_uci_options="${options[0]}"
+  for ((i = 1; i < ${#options[@]}; i++)); do engine_uci_options+=" | ${options[i]}"; done
+  engine_threads="not offered"
+  for line in "${options[@]}"; do
+    if [[ "$line" == "option name Threads "* ]]; then engine_threads="offered"; fi
+  done
 }
 check_bench() {
   (cd "$REPO" && cmake -DENGINE="$ENGINE" -DCOMMIT=HEAD -P "$REPO/cmake/check_bench_commit.cmake") \
@@ -395,9 +418,12 @@ header() { # the results header, one "# key: value" per line
   echo "# machine: ${machine_file:-no machine file}; $(sysctl -n hw.model) $(sysctl -n machdep.cpu.brand_string); $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVersion))"
   echo "# compiler: ${compiler_version:-not built} (${compiler:-})"
   echo "# configure: $configure_line"
-  echo "# bench: ${bench_total:-not run}; HEAD's Bench: line $(git -C "$REPO" log -1 --format=%B HEAD | sed -n 's/^Bench: //p' | sort -u | tr '\n' ' ')"
+  echo "# bench: ${bench_total:-not run}; HEAD's Bench: line $(git -C "$REPO" log -1 --format=%B HEAD | sed -n 's/^Bench: //p' | sort -u | paste -sd ' ' -)"
   echo "# binary SHA-256: ${binary_sha:-not built}"
-  echo "# compliance: ${compliance_state:-not run}; fastchess ${fastchess_version:-not checked}"
+  echo "# engine uci options: ${engine_uci_options:-not built}"
+  echo "# engine Threads option: ${engine_threads:-not built}"
+  # The version line already starts with "fastchess" (plan 08g item 7).
+  echo "# compliance: ${compliance_state:-not run}; ${fastchess_version:-fastchess not checked}"
   echo "# fastchess pin: $(kv "$LOCK" fastchess_tag) $(kv "$LOCK" fastchess_commit)"
   echo "# book: $(kv "$LOCK" book_name) $(kv "$LOCK" book_url) SHA-256 $(kv "$LOCK" book_sha256), $(kv "$LOCK" book_positions) lines"
   echo "# shuffle seed: $(kv "$LOCK" shuffle_seed); shuffled SHA-256 $(kv "$LOCK" shuffled_sha256)"
