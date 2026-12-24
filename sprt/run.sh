@@ -431,9 +431,10 @@ if [[ "$mode" == determinism-compare ]]; then
     dirs+=("$SPRT_RUNS/$id")
   done
   if [[ $record -eq 1 ]]; then
+    # enginetools.determinism writes this name, or -2, -3, ... if it exists (never overwrites),
+    # and prints the name it used.
     dest="$REPO/sprt/results/$(date +%Y-%m-%d)-determinism.txt"
     py -m enginetools.determinism "${dirs[@]}" --record "$dest"
-    say "recorded ${dest#"$REPO"/}"
   else
     py -m enginetools.determinism "${dirs[@]}"
   fi

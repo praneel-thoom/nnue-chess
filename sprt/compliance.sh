@@ -4,7 +4,7 @@
 #   FASTCHESS=/abs/path/fastchess sprt/compliance.sh [--engine PATH] [--record]
 #
 # Default engine: build-match/engine (built by sprt/run.sh). --engine is for failure tests only and
-# cannot be combined with --record. --record writes sprt/results/YYYY-MM-DD-compliance.txt and needs
+# cannot be combined with --record. --record writes sprt/results/YYYY-MM-DD-compliance.txt (-2, -3, ... if taken) and needs
 # ALLOW_PROTECTED=1; that check is a convention (an inline assignment passes it, and the hooks do
 # not see writes made by scripts). --record also refuses unless the tracked tree is clean,
 # build-match/BUILD_INFO's commit is HEAD and the binary's SHA-256 equals BUILD_INFO's.
@@ -167,9 +167,17 @@ if [[ $record -eq 1 ]]; then
     echo "compliance.sh: not recording a failed check" >&2
     exit 1
   fi
-  dest="$REPO/sprt/results/$(date +%Y-%m-%d)-compliance.txt"
+  # Never overwrite a stored result: a second record on the same date gets -2, -3, ..., as in
+  # run.sh run mode. noclobber (set -C) makes the write itself fail if the name was taken meanwhile.
   mkdir -p "$REPO/sprt/results"
-  printf '%s\n' "$report" >"$dest"
+  base="$REPO/sprt/results/$(date +%Y-%m-%d)-compliance"
+  dest="$base.txt"
+  n=2
+  while [[ -e "$dest" ]]; do
+    dest="$base-$n.txt"
+    n=$((n + 1))
+  done
+  (set -C && printf '%s\n' "$report" >"$dest")
   echo "compliance.sh: recorded ${dest#"$REPO"/}"
 fi
 [[ $verdict == pass ]]

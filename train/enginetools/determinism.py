@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from enginetools import pgn
-from enginetools.common import require_protected, sha256_file
+from enginetools.common import require_protected, sha256_file, write_new
 
 
 def keyed(games: list[pgn.Game]) -> dict[tuple[str, str], pgn.Game]:
@@ -58,6 +58,14 @@ def read_info(run_dir: Path) -> dict[str, str]:
     return info
 
 
+def record(dest: Path, text: str) -> Path:
+    """Write the comparison to dest, or dest-2, dest-3, ...; never overwrite a stored file."""
+    require_protected(str(dest))
+    written = write_new(dest, text)
+    print(f"recorded {written}")
+    return written
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="enginetools.determinism")
     parser.add_argument("runs", nargs="+", type=Path)
@@ -86,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.record:
         if failures:
             sys.exit("refused: not recording a failed comparison")
-        args.record.write_text(text)
+        record(args.record, text)
     return 1 if failures else 0
 
 
