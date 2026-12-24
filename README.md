@@ -2,7 +2,7 @@
 
 A UCI chess engine in C++20 with a self-trained, quantized NNUE evaluation. The project covers the full pipeline: selfplay data generation, PyTorch training, integer quantization, incrementally updated inference with NEON and AVX2 kernels, and SPRT-measured strength against the engine's own handcrafted evaluation.
 
-**Status:** early development. The M2 gate SPRT result is stored; see Measuring strength. Every number that appears in this README will link to the command and raw output that produced it.
+**Status:** early development. Milestone M2 is closed ([docs/decisions.md](docs/decisions.md) D-029); its gate SPRT result is stored, see Measuring strength. Every number that appears in this README will link to the command and raw output that produced it.
 
 ## Goals
 
@@ -46,7 +46,7 @@ Mutation checks (deliberately injected bugs) confirm that the tests catch each t
 
 Strength is measured with fastchess, using color-reversed game pairs from a pinned opening book and pentanomial statistics. Two tests are run: fixed nodes per move (evaluation quality) and a 10+0.1 time control (practical strength, including the network's per-node cost). Results will be reported with game counts and SPRT bounds; the M2 gate claims no Elo figure (D-023). The match tooling, pins and test protocols are described in [sprt/README.md](sprt/README.md).
 
-M2 gate, handcrafted evaluation against material only: SPRT [0, 10] logistic, alpha = beta = 0.05, pentanomial, accepted H1 at LLR = 2.95 after 208 games (104 pairs; pentanomial counts LL, LD, WL, DD, WD, WW 0, 0, 10, 0, 8, 86); same binary, fixed 25,000 nodes per move, book `UHO_Lichess_4852_v1.epd` 7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a, 1 thread, Hash 16 MiB, concurrency 4, no adjudication, 300-move cap; fastchess v1.8.3-alpha d7b47e8dec6b564aaf4cbb2922ab37e6c6761e75; engine commit f9db903; machine Apple M5 Pro, macOS 27.0; compiler Apple clang 21.0.0; flags `-DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF`; raw output [sprt/results/2026-12-23-m2-hce-vs-material.txt](sprt/results/2026-12-23-m2-hce-vs-material.txt).
+M2 gate, handcrafted evaluation against material only: SPRT [0, 10] logistic, alpha = beta = 0.05, pentanomial, accepted H1 at LLR = 2.95 after 208 games (104 pairs; pentanomial counts LL, LD, WL, DD, WD, WW 0, 0, 10, 0, 8, 86); same binary, fixed 25,000 nodes per move, book `UHO_Lichess_4852_v1.epd` 7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a, 1 thread ([recheck](sprt/results/2026-12-23-m2-hce-vs-material-recheck.txt)), Hash 16 MiB, concurrency 4, no adjudication, 300-move cap; fastchess v1.8.3-alpha d7b47e8dec6b564aaf4cbb2922ab37e6c6761e75; engine commit f9db903; machine Apple M5 Pro, macOS 27.0; compiler Apple clang 21.0.0; flags `-DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF`; raw output [sprt/results/2026-12-23-m2-hce-vs-material.txt](sprt/results/2026-12-23-m2-hce-vs-material.txt).
 
 ## Build
 

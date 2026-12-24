@@ -362,3 +362,26 @@ Rationale: a compliance record names HEAD, so it must come from HEAD's build and
 Rejected: checking the build in `compliance.sh` without `--record` (`run.sh` calls it right after its own build); treating untracked files as dirty for compliance (`build-match/` is untracked); a separate crash count (fastchess has no crash termination, and its `Crashed: N` lines count disconnects and stalls per losing player, and are always 0 without the recover option); putting the options sent in the header (the log exists only after play); editing the stored M2 results file.
 
 Revisit when: the fastchess pin changes (output formats, PGN writing at a stop), the engine gains a `Threads` option, or a time-control test is planned.
+
+## D-029 M2 closed (2026-12-23)
+
+Decision: milestone M2 closes at commit 6685a96 on `main`. Each item of the spec Section 7 gate, with its evidence:
+
+- INV-S1: the CI jobs `bench-signature` and `bench-agreement` on the closing pull request (three CI builds on two OSes). For the gate configuration, 40 of 40 games were identical over three runs (concurrency 4, 4 and 1) in each determinism file: `sprt/results/2026-12-23-determinism.txt` covers the gate binary (same SHA-256; it was recorded at d84f1f9, which is not an ancestor of `main`, and D-023 ties it to the gate binary by SHA-256 376024215519ca92730a773dee86f63f2761b6981c64e1c2f8468db7d8ab6c2e), and `sprt/results/2026-12-23-determinism-2.txt` covers the binary built at 0f4a11c, after 07e; the second does not cover the gate binary.
+- INV-S2 and INV-S4: `tests/oracle/mate_suite_test.cpp` (label `oracle`) in Release and in the sanitizer build, locally and in CI, and the prover checks (label `mate_proof`) locally.
+- INV-S3: `tests/unit/search_legal_test.cpp`. INV-S5: `tests/oracle/symmetry_test.cpp`, for the HCE and the material evaluation.
+- INV-I1: `sprt/results/2026-12-23-compliance-2.txt`, recorded at 6685a96 by `sprt/compliance.sh --record`.
+- INV-I2: the CI job `bench-signature` and the local ctest `bench_signature`.
+- Full sizes (spec Section 5): the perft oracle at full depths (label `perft_full`) and the mate prover (label `mate_proof`), run locally at 6685a96; commands and output in `bench/results/2026-12-23-m2-gate.txt`.
+- Mutations: MUT-10 and MUT-11, the Section 6 rows that name M2 files, MUT-11 also at the root only, and the survivor of D-022, with results in `bench/results/2026-12-23-m2-gate.txt` and in the closing pull request. MUT-10, MUT-11 and MUT-11 at the root were killed; the D-022 survivor survived again. MUT-10 does not compile with warnings as errors (it leaves a parameter unused), so the mutation builds used `NNUE_WERROR=OFF`, as the task 07 runner did. This entry is the Section 12 record for adding that file under `bench/`.
+- SPRT: the result recorded in D-023 (`sprt/results/2026-12-23-m2-hce-vs-material.txt`, engine commit f9db903). It stays valid under D-023's M2 gate validity rule: `git diff f9db903 6685a96 -- src/` is one hunk in the `ParseError` branch of `UciEngine::go` in `src/uci/uci.cpp` (07e, D-027), which adds a comment and writes `bestmove 0000` before returning. That branch runs only for a `go` that fails to parse. fastchess was configured with `nodes=25000` (the fastchess command in the results header), and the search commands in the gate run's engine log are counted in `sprt/results/2026-12-23-m2-gate-go-commands.txt`; `go nodes 25000` parses, so the games do not reach the branch. No build input for the Release match build changed outside `src/`: the `CMakeLists.txt` change of D-024 applies only to Debug sanitizer builds, and the configure line and compiler are the same in the gate results header and in `sprt/results/2026-12-23-determinism-2.txt`. The binary differs from the gate binary, since a source file changed.
+- The gate run's footer was rechecked with the footer of D-028 in `sprt/results/2026-12-23-m2-hce-vs-material-recheck.txt`. Its header names 0f4a11c, the commit of the tool that ran the check, not f9db903; the run is identified by its run directory and by PGN and engine log SHA-256 equal to the original footer's.
+- `docs/spec.md` Section 7: the M2 deliverable reads "HCE (piece-square tables with tapering, see D-019, D-020)" and the M3b deliverable gains "the small term set of D-002 (passed, isolated and doubled pawns, king shelter, mobility, bishop pair)", the edits D-020 left pending.
+
+Claims: as D-023. The SPRT accepted H1 at the stated error rates, alpha = beta = 0.05, for the HCE against material only at fixed nodes, under the conditions in the results file. No Elo figure or interval is claimed, and nothing is claimed for a time control, for other engines, or for the NNUE. "One thread" rests on D-021 and on D-028's evidence that the engine offers no `Threads` option and fastchess sent none.
+
+Rationale: closing against 6685a96, a commit on `main`, keeps the commit of the new compliance record an ancestor of `main`; "Rebase and merge" (D-025) gives a pull request's commits new SHAs, so a record made at a branch commit would name a commit outside `main`. The commits of the closing pull request change no build input of the engine.
+
+Not changed: every stored file under `sprt/results/` stays as written.
+
+Revisit when: a later gate reuses any M2 result, or the validity rule is applied again.
