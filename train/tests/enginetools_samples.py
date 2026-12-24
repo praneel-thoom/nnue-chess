@@ -1,5 +1,7 @@
 """Hand-written fastchess-style PGN, log and output samples for the enginetools tests."""
 
+import re
+
 FEN_A = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
 FEN_B = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
 FEN_C = "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1"
@@ -27,7 +29,6 @@ UNFINISHED = game(3, "hce", "material", "*", FEN_C, "1... e5 {+0.10/5 0.002s}", 
 
 def output(ptnml, llr=None, first="hce"):
     lines = [
-        "Started game 1 of 4 (hce vs material)",
         "--------------------------------------------------",
         f"Results of {first} vs material (25000 nodes, NULL, 16MB, book.epd):",
         "Elo: 338.04 +/- nan, nElo: 737.02 +/- 340.48",
@@ -60,3 +61,49 @@ def game_traffic(thread, name, evaluator, fen, plies, go="go nodes 25000", newga
         lines.append(log_line(thread, name, "--->", "bestmove e2e4"))
         moves += ["e2e4", "e7e5"]
     return lines
+
+
+TAGS = re.compile(r'\[(Round|White|Black|Result) "([^"]*)"\]')
+
+
+def runner_lines(games, engine1="hce", started_only=(), reason="White mates"):
+    """fastchess's Started/Finished lines for the PGN texts in `games`, in order.
+
+    Game ids follow fastchess: game 2R - 1 of round R has engine 1 as White, game 2R the other
+    colour. Ids in `started_only` get a Started line and no Finished line (running at the stop).
+    """
+    lines = []
+    for text in games:
+        tags = dict(TAGS.findall(text))
+        rnd = int(tags["Round"])
+        gid = 2 * rnd - 1 if tags["White"] == engine1 else 2 * rnd
+        pair = f"({tags['White']} vs {tags['Black']})"
+        lines.append(f"Started game {gid} of 40 {pair}")
+        lines.append(f"Finished game {gid} {pair}: {tags['Result']} {{{reason}}}")
+    for gid, white, black in started_only:
+        lines.append(f"Started game {gid} of 40 ({white} vs {black})")
+    return "\n".join(lines) + "\n"
+
+
+UCI_OPTIONS = [
+    "option name Hash type spin default 16 min 1 max 1024",
+    "option name Evaluator type combo default HCE var HCE var Material",
+]
+
+
+def option_log(games=2, extra_sent=(), names=("hce", "material"), with_setoption=True):
+    """An engine log with each engine's uci replies and the options sent before each game."""
+    lines = []
+    for thread, name in zip(("b1", "b2"), names):
+        lines.append(log_line(thread, name, "<---", "uci"))
+        lines += [log_line(thread, name, "--->", o) for o in UCI_OPTIONS]
+        lines.append(log_line(thread, name, "--->", "uciok"))
+        evaluator = {"hce": "HCE", "material": "Material"}.get(name, "HCE")
+        for _ in range(games if with_setoption else 0):
+            lines.append(
+                log_line(thread, name, "<---", f"setoption name Evaluator value {evaluator}")
+            )
+            lines.append(log_line(thread, name, "<---", "setoption name Hash value 16"))
+    for name, text in extra_sent:
+        lines.append(log_line("b9", name, "<---", text))
+    return "\n".join(lines) + "\n"
