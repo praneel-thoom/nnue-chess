@@ -4,6 +4,9 @@ add_executable(
   unit/bench_test.cpp
   unit/board_roundtrip_test.cpp
   unit/colour_flip_test.cpp
+  unit/datagen_filter_test.cpp
+  unit/datagen_game_test.cpp
+  unit/datagen_rng_test.cpp
   unit/format_test.cpp
   unit/hce_test.cpp
   unit/mate_prover_test.cpp
