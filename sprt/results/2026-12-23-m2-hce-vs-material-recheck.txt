@@ -1,0 +1,40 @@
+# Recheck of 2026-12-23-m2-hce-vs-material.txt with the current footer
+# date: 2026-12-23T21:15:58-05:00
+# tool commit: 0f4a11c80d80b7ed184375f4280b851f27d7093b (train/enginetools/footer.py)
+# command (from train/): uv run --frozen --no-sync --offline python -m enginetools.footer --pgn /Users/praneelt/nnue-chess-runs/20261223-114426-f9db903-run/games.pgn --log /Users/praneelt/nnue-chess-runs/20261223-114426-f9db903-run/engines.log --output /Users/praneelt/nnue-chess-runs/20261223-114426-f9db903-run/fastchess.out --book /Users/praneelt/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd --book-start 1 --engine1 hce --sprt 'elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic' --pairs-max 20000 --record ../sprt/results/2026-12-23-m2-hce-vs-material-recheck.txt --original ../sprt/results/2026-12-23-m2-hce-vs-material.txt
+# run directory: /Users/praneelt/nnue-chess-runs/20261223-114426-f9db903-run
+# PGN and engine log SHA-256 equal the original footer's: yes
+# footer games in PGN: 209
+# footer terminations: normal 209
+# footer time forfeits: 0
+# footer illegal moves: 0
+# footer abandoned (disconnect or stall; fastchess counts crashes here): 0
+# footer unterminated in the PGN: 0
+# footer cap hits (maxmoves draws): 0
+# footer duplicate openings: 0
+# footer round to book line check: pass
+# footer population: first 104 complete pairs in completion order
+# footer pentanomial recount (LL, LD, WL, DD, WD, WW): 0, 0, 10, 0, 8, 86
+# footer pentanomial recount as Ptnml(0-2): [0, 0, 10, 8, 86]
+# footer runner Ptnml(0-2): [0, 0, 10, 8, 86]
+# footer recount equals runner counts: yes
+# footer complete pairs beyond the population: 0
+# footer complete games whose pair is incomplete, not counted: 1
+# footer   round 105 material-hce: 0-1 (normal)
+# footer games started but not finished at the stop (not in the PGN): 3
+# footer   game 209 (hce vs material), round 105
+# footer   game 211 (hce vs material), round 106
+# footer   game 212 (material vs hce), round 106
+# footer Finished game lines equal games in PGN: yes (209)
+# footer LLR bounds: (-2.9444, 2.9444)
+# footer independent LLR from runner counts: 2.950105
+# footer independent LLR from recount: 2.950105
+# footer LLR with theta solved exactly (information): 2.950280
+# footer runner LLR (printed): 2.95
+# footer uci options (engine log): hce: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material; material: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material
+# footer options sent (engine log): hce: setoption name Evaluator value HCE x212, setoption name Hash value 16 x212; material: setoption name Evaluator value Material x212, setoption name Hash value 16 x212
+# footer Threads sent: none
+# footer PGN SHA-256: 39b4a2b46789e40a87a566bb8f21601c6ced762dfc02161d2d90880c85b1f23d
+# footer engine log SHA-256: 006ca88d82d52c16b21176c10ae1ef6af05704e99e57784805e7f821732b1a4e
+# footer verdict (from LLR and bounds): H1 accepted
+# footer status: valid
