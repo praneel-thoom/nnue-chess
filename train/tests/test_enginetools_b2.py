@@ -45,7 +45,7 @@ def test_summary_median_and_iqr():
     assert (med, q1, q3, iqr) == (3.0, 2.0, 4.0, 2.0)
 
 
-# main() with its outside world replaced (plan 08g item 2). REPO points at tmp_path, so out_path is
+# main() with its outside world replaced (D-028). REPO points at tmp_path, so out_path is
 # tmp_path/bench/results/...: a passing test never writes into the real, protected bench/results/.
 FAKE_POSITIONS = [
     b2.BenchPosition(f"8/8/8/8/8/8/8/K6k w - - 0 {i + 1}", 7, 1000 + i) for i in range(16)
@@ -113,7 +113,7 @@ def test_main_records_on_ac_power(tmp_path, monkeypatch):
     assert world.runs == 20
     (name,) = written(tmp_path)
     assert name.endswith("-b2-evaluator-nps.txt")
-    # A second record on the same day keeps the first (plan 08g item 9).
+    # A second record on the same day keeps the first (D-028).
     world.pmset = [AC, AC]
     assert world.main("--record") == 0
     assert len(written(tmp_path)) == 2

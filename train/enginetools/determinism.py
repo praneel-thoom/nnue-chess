@@ -66,7 +66,7 @@ RUN_FIELDS = (
     "configure",
     "machine",
 )
-# The approved rule (plan 08g, N6): one binary, compiler and configure line. Differing commits
+# One binary, compiler and configure line (D-028). Differing commits
 # already fail the comparison below; a differing machine is shown in the header, not refused.
 SAME_FIELDS = ("binary sha256", "compiler", "compiler version", "configure")
 

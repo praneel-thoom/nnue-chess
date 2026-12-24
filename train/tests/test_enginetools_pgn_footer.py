@@ -357,3 +357,22 @@ def test_recheck_record_needs_allow_protected(tmp_path, capsys, monkeypatch):
     with pytest.raises(SystemExit, match="needs ALLOW_PROTECTED=1"):
         run_footer(tmp_path, capsys, "--rounds", "2", "--record", str(dest), "--original", "x")
     assert not dest.exists()
+
+
+def test_footer_aborts_on_a_log_with_one_engine(tmp_path, capsys):
+    # The per-engine rules only see engines present in the log, so a log naming one engine passes
+    # them; this rule is what catches it.
+    write(tmp_path, PAIR1 + PAIR2, output([0, 0, 0, 1, 1]), log=option_log(4, names=("hce",)))
+    status, out = run_footer(tmp_path, capsys, "--rounds", "2")
+    assert status == 2
+    assert "abort reason: thread proof missing: engine log names 1 engine(s), expected 2" in out
+
+
+def test_footer_aborts_when_an_engine_lists_no_options(tmp_path, capsys):
+    # Options were sent to both engines, so only the missing option list can trip the abort.
+    log = option_log(4, without_options=("material",))
+    write(tmp_path, PAIR1 + PAIR2, output([0, 0, 0, 1, 1]), log=log)
+    status, out = run_footer(tmp_path, capsys, "--rounds", "2")
+    assert status == 2
+    assert "abort reason: thread proof missing: no uci option replies from material" in out
+    assert "material: none" in out

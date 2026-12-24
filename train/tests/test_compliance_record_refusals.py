@@ -1,4 +1,4 @@
-"""sprt/compliance.sh --record refusals (plan 08g item 1), without fastchess.
+"""sprt/compliance.sh --record refusals (D-028), without fastchess.
 
 The script is copied into a temporary git repository laid out like this one (sprt/ and
 build-match/), so the refusals run against a HEAD and a BUILD_INFO the test controls and the

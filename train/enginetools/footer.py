@@ -6,7 +6,7 @@
 
 Prints `# footer ...` lines and a status. Exit 0 when the run is valid, 2 when it is aborted.
 
-With --record (a recheck of a stored run, plan 08g), writes DEST, or DEST-2, ... if it exists,
+With --record (a recheck of a stored run, D-028), writes DEST, or DEST-2, ... if it exists,
 with a header naming the command, the tool commit and the original results file, and refuses
 (writes nothing) unless the PGN and engine log hash to the values in that file's footer and the
 thread proof (uci options and options sent, from the log) is present. Needs ALLOW_PROTECTED=1.
@@ -16,8 +16,9 @@ pairs to complete in PGN order (completion order), P being the pair total of fas
 report. Complete pairs after them, and unfinished or unpaired games, are listed separately and not
 counted. Games still running at the stop never reach the PGN (fastchess writes a game, and prints
 its Finished line, only when it was not interrupted and no stop is set), so they are found in the
-runner output: Started without Finished. The verdict comes from the LLR and the bounds, never from fastchess's "completed - H1 was
-accepted" line, which says H1 whenever the last scheduled game ends inside the bounds.
+runner output: Started without Finished. The verdict comes from the LLR and the bounds, never
+from fastchess's "completed - H1 was accepted" line, which says H1 whenever the last scheduled
+game ends inside the bounds.
 """
 
 from __future__ import annotations
@@ -43,8 +44,10 @@ STARTED = re.compile(r"^Started game (\d+) of \d+ \((\S+) vs (\S+)\)$")
 FINISHED = re.compile(r"^Finished game (\d+) \((\S+) vs (\S+)\): (\S+) \{(.*)\}$")
 NO_RECOVER = re.compile(r"Game (\d+) stalled / disconnected and no recover option set")
 # One line per kind, always printed, so a zero is stated rather than implied. fastchess has no
-# crash termination: an engine that crashes is a disconnect, written "abandoned" like a stall, and
-# its exit summary ("Crashed: N") counts those same games, so no separate crash figure is shown.
+# crash termination: a failed command or a process error (a crashed engine among them) is a
+# disconnect, an isready timeout is a stall, and the PGN writes both as "abandoned". Its exit
+# lines "Crashed: N" are a per-player count of disconnect and stall losses that reached its
+# tracker, not a separate crash count, so none is shown (D-028).
 TERMINATION_LINES = (
     ("time forfeit", "time forfeits"),
     ("illegal move", "illegal moves"),
