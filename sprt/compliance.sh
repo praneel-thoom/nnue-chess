@@ -6,7 +6,8 @@
 # Default engine: build-match/engine (built by sprt/run.sh). --engine is for failure tests only and
 # cannot be combined with --record. --record writes sprt/results/YYYY-MM-DD-compliance.txt and needs
 # ALLOW_PROTECTED=1; that check is a convention (an inline assignment passes it, and the hooks do
-# not see writes made by scripts).
+# not see writes made by scripts). --record also refuses unless the tracked tree is clean,
+# build-match/BUILD_INFO's commit is HEAD and the binary's SHA-256 equals BUILD_INFO's.
 #
 # Pass rule: fastchess exits 0, prints "Engine passed all compliance checks.", and every one of the
 # EXPECTED_STEPS step lines reports Passed. A run that takes longer than TIMEOUT_S is killed and
@@ -51,6 +52,40 @@ fi
 if [[ $record -eq 1 && "${ALLOW_PROTECTED:-}" != "1" ]]; then
   echo "compliance.sh: refused: --record writes sprt/results/ and needs ALLOW_PROTECTED=1" >&2
   exit 2
+fi
+# A recorded result names HEAD, so the binary must be the one run.sh built from HEAD's tracked files
+# (the same checks as enginetools.b2). Without this a binary left in build-match/ by an earlier
+# commit would be recorded under a later one. Untracked files do not count: build-match/ itself is
+# untracked. These run before the FASTCHESS check so they need no fastchess binary.
+build_info="$REPO/build-match/BUILD_INFO"
+build_state=""
+if [[ $record -eq 1 ]]; then
+  changed="$(git -C "$REPO" status --porcelain --untracked-files=no | cut -c 4- | paste -sd ' ' -)"
+  if [[ -n "$changed" ]]; then
+    echo "compliance.sh: refused: --record needs a clean tracked tree; changed: $changed" >&2
+    exit 2
+  fi
+  if [[ ! -f "$build_info" ]]; then
+    echo "compliance.sh: refused: $build_info missing; run sprt/run.sh --preflight first" >&2
+    exit 2
+  fi
+  head="$(git -C "$REPO" rev-parse HEAD)"
+  built_commit="$(sed -n 's/^commit: //p' "$build_info")"
+  if [[ "$built_commit" != "$head" ]]; then
+    echo "compliance.sh: refused: BUILD_INFO commit $built_commit is not HEAD $head" >&2
+    exit 2
+  fi
+  built_sha="$(sed -n 's/^binary_sha256: //p' "$build_info")"
+  if [[ ! -f "$engine" ]]; then
+    echo "compliance.sh: refused: no engine at $engine" >&2
+    exit 2
+  fi
+  actual_sha="$(shasum -a 256 "$engine" | cut -d ' ' -f 1)"
+  if [[ "$actual_sha" != "$built_sha" ]]; then
+    echo "compliance.sh: refused: engine SHA-256 $actual_sha differs from BUILD_INFO's $built_sha" >&2
+    exit 2
+  fi
+  build_state="tracked tree clean; BUILD_INFO commit equals HEAD; SHA-256 equals BUILD_INFO"
 fi
 if [[ -z "${FASTCHESS:-}" || "${FASTCHESS:0:1}" != "/" || ! -x "$FASTCHESS" ]]; then
   echo "compliance.sh: FASTCHESS must be the absolute path of the fastchess binary" >&2
@@ -114,7 +149,8 @@ record_flag=""
 report="# date: $(date '+%Y-%m-%dT%H:%M:%S%z')
 # commit: $(git -C "$REPO" rev-parse HEAD)
 # engine: $engine
-# engine SHA-256: $(shasum -a 256 "$engine" | cut -d ' ' -f 1)
+# engine SHA-256: $(shasum -a 256 "$engine" | cut -d ' ' -f 1)${build_state:+
+# build: $build_state}
 # fastchess: $version_line
 # command: FASTCHESS=$FASTCHESS sprt/compliance.sh$record_flag
 # checker: \"\$FASTCHESS\" --compliance <engine>, ${TIMEOUT_S} s timeout
