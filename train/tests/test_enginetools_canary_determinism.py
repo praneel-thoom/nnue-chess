@@ -117,3 +117,82 @@ def test_b2_refuses_mismatched_build(tmp_path):
     (tmp_path / "BUILD_INFO").unlink()
     with pytest.raises(SystemExit, match="missing"):
         b2.verify_build(tmp_path, "abc")
+
+
+# Determinism file header (plan 08g item 3): date, command, machine, compiler and flags.
+RUN_INFO = {
+    "commit": "abc",
+    "binary sha256": "f" * 64,
+    "rounds": "20",
+    "concurrency": "4",
+    "overrides": "-rounds 20",
+    "command": "fastchess ...",
+    "compiler": "/usr/bin/c++",
+    "compiler version": "Apple clang version 21.0.0",
+    "configure": "cmake -DCMAKE_BUILD_TYPE=Release",
+    "machine": "sprt/results/2026-12-23-machine.txt; Mac17,9 Apple M5 Pro; macOS 27.0 (26A428)",
+}
+
+
+def run_dirs(tmp_path, changes=({}, {}, {})):
+    dirs = []
+    for i, change in enumerate(changes, start=1):
+        d = tmp_path / f"run{i}"
+        d.mkdir()
+        (d / "games.pgn").write_text("".join(PAIR1 + PAIR2))
+        info = {**RUN_INFO, **change}
+        (d / "run-info.txt").write_text(
+            "".join(f"{k}: {v}\n" for k, v in info.items() if v is not None)
+        )
+        dirs.append(str(d))
+    return dirs
+
+
+COMMAND = ["--command", "sprt/run.sh --determinism-compare run1 run2 run3 --record"]
+
+
+def test_determinism_header_has_spec_fields(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("ALLOW_PROTECTED", "1")
+    dest = tmp_path / "2026-12-23-determinism.txt"
+    assert determinism.main([*run_dirs(tmp_path), *COMMAND, "--record", str(dest)]) == 0
+    text = dest.read_text().splitlines()
+    assert text[0].startswith("# date: 20")
+    assert text[1] == "# command: sprt/run.sh --determinism-compare run1 run2 run3 --record"
+    assert text[2] == f"# machine: {RUN_INFO['machine']}"
+    assert text[3] == "# compiler: Apple clang version 21.0.0 (/usr/bin/c++)"
+    assert text[4] == "# configure: cmake -DCMAKE_BUILD_TYPE=Release"
+    assert "#   compiler version: Apple clang version 21.0.0" in text
+    assert "#   machine: " + RUN_INFO["machine"] in text
+    assert text[-1] == "# result: identical"
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        ({"compiler version": None}, "run 2 has no compiler version"),
+        ({"machine": None}, "run 2 has no machine"),
+        ({"binary sha256": "e" * 64}, "runs differ in binary sha256"),
+        ({"configure": "cmake -DCMAKE_BUILD_TYPE=Debug"}, "runs differ in configure"),
+    ],
+)
+def test_determinism_record_refuses_incomplete_or_mixed_runs(
+    tmp_path, monkeypatch, change, message
+):
+    monkeypatch.setenv("ALLOW_PROTECTED", "1")
+    dest = tmp_path / "d.txt"
+    with pytest.raises(SystemExit, match=message):
+        determinism.main([*run_dirs(tmp_path, ({}, change, {})), *COMMAND, "--record", str(dest)])
+    assert not dest.exists()
+
+
+def test_determinism_record_needs_the_command(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALLOW_PROTECTED", "1")
+    with pytest.raises(SystemExit, match="--record needs --command"):
+        determinism.main([*run_dirs(tmp_path), "--record", str(tmp_path / "d.txt")])
+
+
+def test_determinism_without_record_prints_missing(tmp_path, capsys):
+    status = determinism.main(run_dirs(tmp_path, ({"compiler": None}, {}, {})))
+    out = capsys.readouterr().out
+    assert status == 0
+    assert "#   compiler: (missing)" in out

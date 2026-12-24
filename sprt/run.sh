@@ -401,13 +401,21 @@ write_run_info() { # write_run_info DIR ROUNDS CONCURRENCY OVERRIDES
     echo "concurrency: $3"
     echo "overrides: $4"
     echo "command: $(quoted "${cmd[@]}")"
+    # Spec 1.4 fields for the determinism file, which is built from these files (plan 08g item 3).
+    echo "compiler: ${compiler:-}"
+    echo "compiler version: ${compiler_version:-}"
+    echo "configure: $configure_line"
+    echo "machine: $(machine_line)"
     if [[ $test_mode -eq 1 ]]; then echo "TEST: test-only path (lock $LOCK, config $CONFIG)"; fi
   } >"$1/run-info.txt"
 }
-
-header() { # the results header, one "# key: value" per line
+machine_line() { # the newest machine file, model and chip, and OS
   local machine_file
   machine_file="$(cd "$REPO" && find sprt/results -name '*-machine.txt' 2>/dev/null | sort | tail -n 1 || true)"
+  echo "${machine_file:-no machine file}; $(sysctl -n hw.model) $(sysctl -n machdep.cpu.brand_string); $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVersion))"
+}
+
+header() { # the results header, one "# key: value" per line
   if [[ $test_mode -eq 1 ]]; then echo "# TEST: test-only path; not a result"; fi
   echo "# date: $(date '+%Y-%m-%dT%H:%M:%S%z')"
   echo "# run id: $run_id"
@@ -415,7 +423,7 @@ header() { # the results header, one "# key: value" per line
   echo "# clean tree: yes${untracked_results:+ (untracked under sprt/results/: $untracked_results)}"
   echo "# branch state: ${main_state:-not checked}"
   echo "# local origin/main: ${origin_main:-not read}"
-  echo "# machine: ${machine_file:-no machine file}; $(sysctl -n hw.model) $(sysctl -n machdep.cpu.brand_string); $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVersion))"
+  echo "# machine: $(machine_line)"
   echo "# compiler: ${compiler_version:-not built} (${compiler:-})"
   echo "# configure: $configure_line"
   echo "# bench: ${bench_total:-not run}; HEAD's Bench: line $(git -C "$REPO" log -1 --format=%B HEAD | sed -n 's/^Bench: //p' | sort -u | paste -sd ' ' -)"
@@ -460,7 +468,8 @@ if [[ "$mode" == determinism-compare ]]; then
     # enginetools.determinism writes this name, or -2, -3, ... if it exists (never overwrites),
     # and prints the name it used.
     dest="$REPO/sprt/results/$(date +%Y-%m-%d)-determinism.txt"
-    py -m enginetools.determinism "${dirs[@]}" --record "$dest"
+    py -m enginetools.determinism "${dirs[@]}" --record "$dest" \
+      --command "sprt/run.sh --determinism-compare ${compare_ids[*]} --record"
   else
     py -m enginetools.determinism "${dirs[@]}"
   fi
