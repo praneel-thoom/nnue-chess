@@ -39,7 +39,12 @@ add_test(NAME uci_session
 add_test(NAME engine_bench_cli
          COMMAND ${CMAKE_COMMAND} -DENGINE=$<TARGET_FILE:engine> -DMODE=bench
                  -P ${PROJECT_SOURCE_DIR}/cmake/run_uci_session.cmake)
-set_tests_properties(uci_session engine_bench_cli PROPERTIES LABELS fast TIMEOUT 300)
+add_test(NAME engine_datagen_cli
+         COMMAND ${CMAKE_COMMAND} -DENGINE=$<TARGET_FILE:engine> -DMODE=datagen
+                 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/datagen_cli
+                 -P ${PROJECT_SOURCE_DIR}/cmake/run_uci_session.cmake)
+set_tests_properties(uci_session engine_bench_cli engine_datagen_cli PROPERTIES LABELS fast
+                     TIMEOUT 300)
 
 # Bench signature (spec INV-I2, docs/decisions.md D-025). bench_signature compares this build's
 # bench total with bench/signature.txt; local only, like perft_full, so its label must match
