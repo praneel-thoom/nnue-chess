@@ -209,18 +209,42 @@ TEST(Format, RoundTripAlongRandomGames) {
 
 // INV-D2 at the format layer: the score and result are stored as given, whichever side is to
 // move. Conversion from the side to move is the writer's job.
+//
+// Each case has a single castling right, so state byte 24 also pins that right's bit on its own
+// (bit 0 side to move, bits 1-4 K Q k q), independent of the encoders and the fixture.
 TEST(Format, ScoreAndResultDoNotDependOnSideToMove) {
+  struct Case {
+    const char* board_and_rights;  // the FEN up to the side to move, then the castling field
+    std::uint8_t state_white;      // byte 24 with White to move; Black to move sets bit 0
+  };
+  const Case cases[] = {
+      {"4k3/8/8/8/8/8/8/4K2R K", 0x02},
+      {"4k3/8/8/8/8/8/8/R3K3 Q", 0x04},
+      {"4k2r/8/8/8/8/8/8/4K3 k", 0x08},
+      {"r3k3/8/8/8/8/8/8/4K3 q", 0x10},
+  };
   const Labels labels{-321, Result::kWhiteWins, 7};
-  const auto white = encode(from_fen("4k3/8/8/8/8/8/8/4K2R w K - 0 30"), labels);
-  const auto black = encode(from_fen("4k3/8/8/8/8/8/8/4K2R b K - 0 30"), labels);
-  ASSERT_TRUE(white.has_value());
-  ASSERT_TRUE(black.has_value());
-  for (const std::size_t byte : {26u, 27u, 28u}) {
-    EXPECT_EQ((*white)[byte], (*black)[byte]) << "byte " << byte;
+  for (const Case& c : cases) {
+    const std::string text = c.board_and_rights;
+    const std::size_t space = text.find(' ');
+    const std::string board = text.substr(0, space);
+    const std::string rights = text.substr(space + 1);
+    SCOPED_TRACE(text);
+    const auto white = encode(from_fen(board + " w " + rights + " - 0 30"), labels);
+    const auto black = encode(from_fen(board + " b " + rights + " - 0 30"), labels);
+    ASSERT_TRUE(white.has_value());
+    ASSERT_TRUE(black.has_value());
+    EXPECT_EQ((*white)[24], c.state_white);
+    EXPECT_EQ((*black)[24], c.state_white | 0x01);
+    EXPECT_EQ((*white)[25], 0x00);  // halfmove 0, no en passant
+    EXPECT_EQ((*black)[25], 0x00);
+    for (const std::size_t byte : {26u, 27u, 28u}) {
+      EXPECT_EQ((*white)[byte], (*black)[byte]) << "byte " << byte;
+    }
+    EXPECT_EQ((*white)[26], 0xBF);  // -321 = 0xFEBF
+    EXPECT_EQ((*white)[27], 0xFE);
+    EXPECT_EQ((*white)[28], 2);
   }
-  EXPECT_EQ((*white)[26], 0xBF);  // -321 = 0xFEBF
-  EXPECT_EQ((*white)[27], 0xFE);
-  EXPECT_EQ((*white)[28], 2);
 }
 
 TEST(Format, EncodeRejectsValuesOutsideTheLayout) {

@@ -4,6 +4,21 @@ The shared fixture tests/data/format_fixture.{fen,bin} holds one record per line
 "<fen>;<score>;<result>;<game id>", with every FEN written as the engine's Position::fen() writes
 it (tests/unit/format_test.cpp checks that). Both decoders must agree on it, both ways.
 
+The .bin file was written by the Python encoder from the .fen file. To rebuild it after editing
+the .fen file, run this from train/ (without the indentation it has here):
+
+    uv run python -c '
+    from pathlib import Path
+    from data.format import encode
+    d = Path("../tests/data")
+    lines = (d / "format_fixture.fen").read_text().splitlines()
+    rows = (line.split(";") for line in lines)
+    records = (encode(f, int(s), int(r), int(g)) for f, s, r, g in rows)
+    (d / "format_fixture.bin").write_bytes(b"".join(records))
+    '
+
+The C++ test then checks that its own encoder produces the same bytes.
+
 Two records are also written out byte by byte below, from the layout table in
 src/datagen/format.hpp alone, independent of either encoder.
 """
@@ -99,9 +114,22 @@ def test_fixture_both_ways():
         assert fmt.encode(*decoded) == record, f"line {number}"
 
 
-def test_score_and_result_do_not_depend_on_side_to_move():
-    white = fmt.encode("4k3/8/8/8/8/8/8/4K2R w K - 0 30", -321, 2, 7)
-    black = fmt.encode("4k3/8/8/8/8/8/8/4K2R b K - 0 30", -321, 2, 7)
+@pytest.mark.parametrize(
+    ("board", "rights", "state_white"),
+    [
+        ("4k3/8/8/8/8/8/8/4K2R", "K", 0x02),
+        ("4k3/8/8/8/8/8/8/R3K3", "Q", 0x04),
+        ("4k2r/8/8/8/8/8/8/4K3", "k", 0x08),
+        ("r3k3/8/8/8/8/8/8/4K3", "q", 0x10),
+    ],
+)
+def test_score_and_result_do_not_depend_on_side_to_move(board, rights, state_white):
+    # One castling right per case, so state byte 24 also pins that right's bit on its own
+    # (bit 0 side to move, bits 1-4 K Q k q), independent of the encoders and the fixture.
+    white = fmt.encode(f"{board} w {rights} - 0 30", -321, 2, 7)
+    black = fmt.encode(f"{board} b {rights} - 0 30", -321, 2, 7)
+    assert white[24:26] == bytes([state_white, 0x00])
+    assert black[24:26] == bytes([state_white | 0x01, 0x00])
     assert white[26:29] == black[26:29] == bytes([0xBF, 0xFE, 0x02])
 
 
@@ -126,6 +154,15 @@ def test_score_and_result_do_not_depend_on_side_to_move():
 def test_encode_rejects_bad_input(fen, score, result):
     with pytest.raises(ValueError):
         fmt.encode(fen, score, result, 0)
+
+
+@pytest.mark.parametrize(
+    ("score", "result", "game_id"),
+    [(1.5, 1, 0), (0, 1.0, 0), (0, 1, 1.5), ("1", 1, 0), (0, None, 0), (0, 1, "7")],
+)
+def test_encode_rejects_non_integer_labels(score, result, game_id):
+    with pytest.raises(ValueError):
+        fmt.encode("4k3/8/8/8/8/8/8/4K3 w - - 0 1", score, result, game_id)
 
 
 def corrupt(record: bytes, index: int, value: int) -> bytes:

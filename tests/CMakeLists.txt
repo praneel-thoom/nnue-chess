@@ -19,7 +19,7 @@ add_executable(
   unit/uci_text_test.cpp
   unit/zobrist_test.cpp)
 target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-# Committed fixtures (spec Section 5), read by format_test.cpp.
+# Committed fixtures for INV-D1, read by format_test.cpp.
 target_compile_definitions(unit_tests PRIVATE NNUE_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 target_link_libraries(unit_tests PRIVATE engine_core GTest::gtest_main)
 nnue_set_warnings(unit_tests)

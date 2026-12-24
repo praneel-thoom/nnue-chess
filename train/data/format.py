@@ -10,6 +10,7 @@ FENs are read and written in the engine's form: six fields, castling letters in 
 an en passant square only when a legal capture exists (the encoder trusts its input on that).
 """
 
+import operator
 import struct
 from typing import NamedTuple
 
@@ -41,6 +42,15 @@ def _counter(text: str, low: int, high: int, name: str) -> int:
     if not low <= value <= high:
         raise ValueError(f"{name} {value} outside {low}..{high}")
     return value
+
+
+def _integer(value, name: str) -> int:
+    # operator.index accepts int and numpy integers but not floats, strings or None, which would
+    # otherwise reach struct.pack and fail with struct.error instead of ValueError.
+    try:
+        return operator.index(value)
+    except TypeError:
+        raise ValueError(f"{name} is not an integer: {value!r}") from None
 
 
 def encode(fen: str, score: int, result: int, game_id: int) -> bytes:
@@ -103,6 +113,9 @@ def encode(fen: str, score: int, result: int, game_id: int) -> bytes:
     # Fullmove 0 is excluded: the engine's FEN parser turns it into 1.
     fullmove = _counter(fullmove_text, 1, MAX_FULLMOVE, "fullmove number")
 
+    score = _integer(score, "score")
+    result = _integer(result, "result")
+    game_id = _integer(game_id, "game id")
     if not -(1 << 15) <= score < (1 << 15):
         raise ValueError(f"score {score} does not fit in int16")
     if result not in (0, 1, 2):
