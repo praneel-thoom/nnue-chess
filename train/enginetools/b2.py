@@ -81,6 +81,15 @@ def parse_bench(text: str) -> list[BenchPosition]:
     return out
 
 
+def bench_positions(engine: Path) -> list[BenchPosition]:
+    """The 16 positions, depths and node counts of `engine bench` (a seam for the main() tests)."""
+    bench_out = subprocess.run([str(engine), "bench"], capture_output=True, text=True, check=True)
+    positions = parse_bench(bench_out.stdout)
+    if len(positions) != 16:
+        raise SystemExit(f"expected 16 bench positions, found {len(positions)}")
+    return positions
+
+
 def parse_info(line: str) -> tuple[int, int] | None:
     """(nodes, time in ms) from a UCI info line, or None if it has neither."""
     tokens = line.split()
@@ -204,10 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     info = verify_build(args.build_dir, head)
     engine = args.build_dir / "engine"
 
-    bench_out = subprocess.run([str(engine), "bench"], capture_output=True, text=True, check=True)
-    positions = parse_bench(bench_out.stdout)
-    if len(positions) != 16:
-        raise SystemExit(f"expected 16 bench positions, found {len(positions)}")
+    positions = bench_positions(engine)
 
     pmset_before = shell(["pmset", "-g", "batt"])
     if args.record:

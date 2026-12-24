@@ -1,5 +1,6 @@
 import pytest
 
+from enginetools import b2
 from enginetools.b2 import parse_bench, parse_info, power_source, refuse_on_battery, summary
 
 AC = "Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t19%; charging; (no estimate) present: true"
@@ -42,3 +43,116 @@ def test_parse_bench():
 def test_summary_median_and_iqr():
     med, q1, q3, iqr = summary([1.0, 2.0, 3.0, 4.0, 5.0])
     assert (med, q1, q3, iqr) == (3.0, 2.0, 4.0, 2.0)
+
+
+# main() with its outside world replaced (plan 08g item 2). REPO points at tmp_path, so out_path is
+# tmp_path/bench/results/...: a passing test never writes into the real, protected bench/results/.
+FAKE_POSITIONS = [
+    b2.BenchPosition(f"8/8/8/8/8/8/8/K6k w - - 0 {i + 1}", 7, 1000 + i) for i in range(16)
+]
+
+
+class FakeWorld:
+    def __init__(self, monkeypatch, tmp_path, pmset):
+        self.pmset = list(pmset)  # one pmset text per call: before the runs, after the runs
+        self.runs = 0
+        self.called = []
+        build = tmp_path / "build-match"
+        build.mkdir()
+        self.build = build
+        monkeypatch.setattr(b2, "REPO", tmp_path)
+        monkeypatch.setattr(b2, "tree_problems", self.record("tree_problems", []))
+        monkeypatch.setattr(b2, "head_commit", self.record("head_commit", "abc"))
+        info = {
+            "commit": "abc",
+            "binary_sha256": "f" * 64,
+            "compiler": "c++",
+            "compiler_version": "clang",
+            "configure": "cmake",
+        }
+        monkeypatch.setattr(b2, "verify_build", self.record("verify_build", info))
+        monkeypatch.setattr(b2, "bench_positions", self.record("bench_positions", FAKE_POSITIONS))
+        monkeypatch.setattr(b2, "shell", self.shell)
+        monkeypatch.setattr(b2, "one_run", self.one_run)
+
+    def record(self, name, value):
+        def fake(*_args, **_kwargs):
+            self.called.append(name)
+            return value
+
+        return fake
+
+    def shell(self, cmd):
+        self.called.append("shell")
+        if cmd[:1] == ["pmset"]:
+            return self.pmset.pop(0)
+        return "fake " + " ".join(cmd)
+
+    def one_run(self, _engine, _evaluator, positions):
+        self.called.append("one_run")
+        self.runs += 1
+        return [(p.nodes, 10) for p in positions]
+
+    def main(self, *extra):
+        return b2.main(["--build-dir", str(self.build), *extra])
+
+
+def results_dir(tmp_path):
+    return tmp_path / "bench" / "results"
+
+
+def written(tmp_path):
+    return sorted(p.name for p in results_dir(tmp_path).iterdir())
+
+
+def test_main_records_on_ac_power(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALLOW_PROTECTED", "1")
+    results_dir(tmp_path).mkdir(parents=True)
+    world = FakeWorld(monkeypatch, tmp_path, [AC, AC])
+    assert world.main("--record") == 0
+    assert world.runs == 20
+    (name,) = written(tmp_path)
+    assert name.endswith("-b2-evaluator-nps.txt")
+    # A second record on the same day keeps the first (plan 08g item 9).
+    world.pmset = [AC, AC]
+    assert world.main("--record") == 0
+    assert len(written(tmp_path)) == 2
+
+
+def test_main_refuses_battery_before_the_runs(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALLOW_PROTECTED", "1")
+    results_dir(tmp_path).mkdir(parents=True)
+    world = FakeWorld(monkeypatch, tmp_path, [BATTERY, AC])
+    with pytest.raises(SystemExit, match="Battery Power before the runs"):
+        world.main("--record")
+    assert world.runs == 0
+    assert written(tmp_path) == []
+
+
+def test_main_refuses_battery_after_the_runs_before_writing(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALLOW_PROTECTED", "1")
+    results_dir(tmp_path).mkdir(parents=True)
+    world = FakeWorld(monkeypatch, tmp_path, [AC, BATTERY])
+    with pytest.raises(SystemExit, match="Battery Power after the runs"):
+        world.main("--record")
+    assert world.runs == 20
+    # Fails if the after-run refusal is moved below the write.
+    assert written(tmp_path) == []
+
+
+def test_main_without_record_ignores_battery(tmp_path, monkeypatch):
+    monkeypatch.delenv("ALLOW_PROTECTED", raising=False)
+    world = FakeWorld(monkeypatch, tmp_path, [BATTERY, BATTERY])
+    assert world.main() == 0
+    assert world.runs == 20
+    assert not results_dir(tmp_path).exists()
+
+
+def test_main_record_needs_allow_protected(tmp_path, monkeypatch):
+    # The session that runs these tests may export ALLOW_PROTECTED=1; this case needs it unset.
+    monkeypatch.delenv("ALLOW_PROTECTED", raising=False)
+    world = FakeWorld(monkeypatch, tmp_path, [AC, AC])
+    with pytest.raises(SystemExit, match="needs ALLOW_PROTECTED=1"):
+        world.main("--record")
+    assert world.called == []
+    assert not results_dir(tmp_path).exists()
