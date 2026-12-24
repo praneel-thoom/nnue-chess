@@ -196,9 +196,9 @@ A milestone closes only when its gate passes, results are stored, and mutation c
 | :- | :- | :- |
 | M0 | Repo skeleton, CMake, CI (format, release, ASan/UBSan, macOS arm64, Python), pre-commit hooks | CI green on a PR |
 | M1 | Vendored movegen, board wrapper with make/unmake, Zobrist, perft command | INV-B1 full depths locally, INV-B2, INV-B3 |
-| M2 | Search (negamax, alpha-beta, ID, TT, qsearch, move ordering), HCE (PeSTO tables + small term set), UCI, `bench` | INV-S1 to S5 for HCE, INV-I1, INV-I2; SPRT: HCE engine vs material-only eval accepts H1 |
+| M2 | Search (negamax, alpha-beta, ID, TT, qsearch, move ordering), HCE (piece-square tables with tapering, see D-019, D-020), UCI, `bench` | INV-S1 to S5 for HCE, INV-I1, INV-I2; SPRT: HCE engine vs material-only eval accepts H1 |
 | M3 | Selfplay datagen, record format, filter, dedup, shard manifest | INV-D1 to D5; throughput measured and stored |
-| M3b | Texel tuning of HCE on the same data (see D-002); additional hand-designed terms, each tested on its own (see D-011) | Tuned HCE vs untuned HCE SPRT accepts H1 or result recorded honestly; one SPRT per custom term, every result (pass or fail) recorded |
+| M3b | Texel tuning of HCE on the same data (see D-002); the small term set of D-002 (passed, isolated and doubled pawns, king shelter, mobility, bishop pair); additional hand-designed terms, each tested on its own (see D-011) | Tuned HCE vs untuned HCE SPRT accepts H1 or result recorded honestly; one SPRT per custom term, every result (pass or fail) recorded |
 | M4 | PyTorch training, K fit, float export, Python reference fixtures | Val loss below a baseline that predicts from material only; INV-D4 |
 | M5 | Quantized export, C++ loader, scalar inference with full refresh | INV-T1 to T4, INV-S5 for NNUE |
 | M6 | Incrementally updated accumulator stack | INV-N1 at 10M positions, INV-N3 |
