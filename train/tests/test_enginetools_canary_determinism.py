@@ -119,7 +119,7 @@ def test_b2_refuses_mismatched_build(tmp_path):
         b2.verify_build(tmp_path, "abc")
 
 
-# Determinism file header (plan 08g item 3): date, command, machine, compiler and flags.
+# Determinism file header (D-028): date, command, machine, compiler and flags.
 RUN_INFO = {
     "commit": "abc",
     "binary sha256": "f" * 64,

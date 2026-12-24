@@ -238,7 +238,7 @@ check_clean() {
   local dirty
   dirty="$(tree_status | grep -v '^?? sprt/results/' || true)"
   [[ -z "$dirty" ]] || die "check 5: the tree is not clean:"$'\n'"$dirty"
-  # paste joins without a trailing separator (tr '\n' ' ' left one, plan 08g item 6).
+  # paste joins without a trailing separator; tr '\n' ' ' left a trailing space (D-028).
   untracked_results="$(tree_status | sed -n 's/^?? //p' | paste -sd ' ' -)"
   say "check 5 passed: clean tree${untracked_results:+ (untracked results: $untracked_results)}"
 }
@@ -276,7 +276,7 @@ build_engine() {
 # The engine's own option list, for the results header: with no Threads option offered, fastchess
 # cannot set a thread count (the footer shows from the log that none was sent). Both header lines
 # come from the one parsed list. A binary that lists no options stops the run here, so a results
-# header can never lack this proof (plan 08g item 8).
+# header can never lack this proof (D-028).
 read_uci_options() {
   local out line
   local -a options=()
@@ -401,7 +401,7 @@ write_run_info() { # write_run_info DIR ROUNDS CONCURRENCY OVERRIDES
     echo "concurrency: $3"
     echo "overrides: $4"
     echo "command: $(quoted "${cmd[@]}")"
-    # Spec 1.4 fields for the determinism file, which is built from these files (plan 08g item 3).
+    # Spec 1.4 fields for the determinism file, which is built from these files (D-028).
     echo "compiler: ${compiler:-}"
     echo "compiler version: ${compiler_version:-}"
     echo "configure: $configure_line"
@@ -430,7 +430,7 @@ header() { # the results header, one "# key: value" per line
   echo "# binary SHA-256: ${binary_sha:-not built}"
   echo "# engine uci options: ${engine_uci_options:-not built}"
   echo "# engine Threads option: ${engine_threads:-not built}"
-  # The version line already starts with "fastchess" (plan 08g item 7).
+  # The version line already starts with "fastchess" (D-028).
   echo "# compliance: ${compliance_state:-not run}; ${fastchess_version:-fastchess not checked}"
   echo "# fastchess pin: $(kv "$LOCK" fastchess_tag) $(kv "$LOCK" fastchess_commit)"
   echo "# book: $(kv "$LOCK" book_name) $(kv "$LOCK" book_url) SHA-256 $(kv "$LOCK" book_sha256), $(kv "$LOCK" book_positions) lines"

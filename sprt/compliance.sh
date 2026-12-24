@@ -4,10 +4,11 @@
 #   FASTCHESS=/abs/path/fastchess sprt/compliance.sh [--engine PATH] [--record]
 #
 # Default engine: build-match/engine (built by sprt/run.sh). --engine is for failure tests only and
-# cannot be combined with --record. --record writes sprt/results/YYYY-MM-DD-compliance.txt (-2, -3, ... if taken) and needs
-# ALLOW_PROTECTED=1; that check is a convention (an inline assignment passes it, and the hooks do
-# not see writes made by scripts). --record also refuses unless the tracked tree is clean,
-# build-match/BUILD_INFO's commit is HEAD and the binary's SHA-256 equals BUILD_INFO's.
+# cannot be combined with --record. --record writes sprt/results/YYYY-MM-DD-compliance.txt
+# (-2, -3, ... if taken) and needs ALLOW_PROTECTED=1; that check is a convention (an inline
+# assignment passes it, and the hooks do not see writes made by scripts). --record also refuses
+# unless the tracked tree is clean, build-match/BUILD_INFO's commit is HEAD and the binary's
+# SHA-256 equals BUILD_INFO's.
 #
 # Pass rule: fastchess exits 0, prints "Engine passed all compliance checks.", and every one of the
 # EXPECTED_STEPS step lines reports Passed. A run that takes longer than TIMEOUT_S is killed and

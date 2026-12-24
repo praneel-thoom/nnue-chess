@@ -91,12 +91,17 @@ UCI_OPTIONS = [
 ]
 
 
-def option_log(games=2, extra_sent=(), names=("hce", "material"), with_setoption=True):
-    """An engine log with each engine's uci replies and the options sent before each game."""
+def option_log(
+    games=2, extra_sent=(), names=("hce", "material"), with_setoption=True, without_options=()
+):
+    """An engine log with each engine's uci replies and the options sent before each game.
+
+    Engines named in `without_options` answer uci with uciok only."""
     lines = []
     for thread, name in zip(("b1", "b2"), names):
         lines.append(log_line(thread, name, "<---", "uci"))
-        lines += [log_line(thread, name, "--->", o) for o in UCI_OPTIONS]
+        if name not in without_options:
+            lines += [log_line(thread, name, "--->", o) for o in UCI_OPTIONS]
         lines.append(log_line(thread, name, "--->", "uciok"))
         evaluator = {"hce": "HCE", "material": "Material"}.get(name, "HCE")
         for _ in range(games if with_setoption else 0):

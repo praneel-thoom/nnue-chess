@@ -1,4 +1,4 @@
-"""sprt/run.sh --dry-run header (plan 08g items 6, 7 and 8), without fastchess.
+"""sprt/run.sh --dry-run header (D-028), without fastchess.
 
 macOS only: the header reads the machine with sysctl and sw_vers. A dry run builds, plays and
 writes nothing.
