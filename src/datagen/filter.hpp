@@ -31,6 +31,8 @@ enum class Verdict : std::uint8_t {
 };
 
 inline constexpr int kVerdictCount = 7;
+// Per-reason counts are arrays of this size: a new verdict must come last and raise the count.
+static_assert(static_cast<int>(Verdict::kOccurredBefore) + 1 == kVerdictCount);
 
 const char* to_string(Verdict verdict);
 

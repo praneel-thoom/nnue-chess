@@ -68,6 +68,10 @@ class WinAdjudicator {
 // ends the game when the position's fullmove number exceeds `max_fullmove`.
 std::optional<Ending> game_end(const Position& pos, std::optional<Result> win, int max_fullmove);
 
+// The cap is below 255 full moves (D-030); 255 is also the largest fullmove number a record holds
+// (format.hpp).
+inline constexpr int kMaxFullmoveCap = 254;
+
 struct GameSettings {
   Evaluator evaluator;
   // Search limits of every search, the balance check included. The table is cleared before each
@@ -77,12 +81,12 @@ struct GameSettings {
   // R: uniformly random legal plies from the start position.
   int random_plies;
   // B: the opening is drawn again while the search score after the random plies exceeds this in
-  // absolute value, or a random ply ended the game.
+  // absolute value, the search completed no iteration, or a random ply ended the game.
   int balance_bound;
   // After this many rejected openings the game is skipped.
   int opening_attempts;
   // Hard move cap: a game whose position reaches a higher fullmove number is dropped whole. At most
-  // 255, the largest fullmove number a record holds (format.hpp).
+  // kMaxFullmoveCap.
   int max_fullmove;
   WinAdjudicationSettings win;
   // `filter.min_ply` must be at least `random_plies`, so that every random ply is dropped.

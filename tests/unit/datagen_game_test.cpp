@@ -4,6 +4,7 @@
 // the games across the CI builds, as the bench signature pins the search.
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -24,7 +25,7 @@
 namespace engine::datagen {
 namespace {
 
-constexpr int kNoCap = 255;
+constexpr int kNoCap = 254;
 
 Position parse(std::string_view fen) {
   std::optional<Position> pos = Position::from_fen(fen);
@@ -95,6 +96,37 @@ TEST(DatagenTermination, Repetition) {
 TEST(DatagenTermination, InsufficientMaterial) {
   expect_end(game_end(parse("8/8/4k3/8/8/4K3/8/8 w - - 0 1"), std::nullopt, kNoCap),
              Termination::kInsufficientMaterial, Result::kDraw);
+}
+
+// The draw rules in their order: stalemate, halfmove clock 100, threefold repetition, insufficient
+// material (D-030). Each position below meets two of them, so a swap of the two changes the
+// termination reported.
+TEST(DatagenTermination, StalemateGoesBeforeTheFiftyMoveRule) {
+  expect_end(game_end(parse("7k/5Q2/6K1/8/8/8/8/8 b - - 100 80"), std::nullopt, kNoCap),
+             Termination::kStalemate, Result::kDraw);
+}
+
+TEST(DatagenTermination, FiftyMoveRuleGoesBeforeRepetition) {
+  // Knight and king go out and back twice: the starting position occurs for the third time, on the
+  // ply that brings the halfmove clock to 100.
+  Position pos = parse("4k3/8/8/8/8/8/8/R3K1N1 w - - 92 60");
+  ASSERT_TRUE(play(pos, "g1f3 e8d8 f3g1 d8e8 g1f3 e8d8 f3g1 d8e8"));
+  ASSERT_EQ(pos.halfmove_clock(), 100);
+  ASSERT_TRUE(pos.is_repetition(0));
+  expect_end(game_end(pos, std::nullopt, kNoCap), Termination::kFiftyMoves, Result::kDraw);
+}
+
+TEST(DatagenTermination, FiftyMoveRuleGoesBeforeInsufficientMaterial) {
+  expect_end(game_end(parse("8/8/4k3/8/8/4K3/8/8 w - - 100 80"), std::nullopt, kNoCap),
+             Termination::kFiftyMoves, Result::kDraw);
+}
+
+TEST(DatagenTermination, RepetitionGoesBeforeInsufficientMaterial) {
+  Position pos = parse("4k3/8/8/8/8/8/8/4K1N1 w - - 0 1");
+  ASSERT_TRUE(pos.is_insufficient_material());
+  ASSERT_TRUE(play(pos, "g1f3 e8d8 f3g1 d8e8 g1f3 e8d8 f3g1 d8e8"));
+  ASSERT_TRUE(pos.is_repetition(0));
+  expect_end(game_end(pos, std::nullopt, kNoCap), Termination::kRepetition, Result::kDraw);
 }
 
 // The cap reads the fullmove number of the position about to be searched.
@@ -191,7 +223,9 @@ TEST(DatagenGameSettings, Valid) {
   EXPECT_FALSE(broken([](GameSettings& s) { s.balance_bound = -1; }));
   EXPECT_FALSE(broken([](GameSettings& s) { s.opening_attempts = 0; }));
   EXPECT_FALSE(broken([](GameSettings& s) { s.max_fullmove = 0; }));
-  EXPECT_FALSE(broken([](GameSettings& s) { s.max_fullmove = 256; }));
+  // Below 255 full moves (D-030): at most 254.
+  EXPECT_FALSE(broken([](GameSettings& s) { s.max_fullmove = 255; }));
+  EXPECT_TRUE(broken([](GameSettings& s) { s.max_fullmove = 254; }));
   EXPECT_FALSE(broken([](GameSettings& s) { s.win.plies = -1; }));
   EXPECT_FALSE(broken([](GameSettings& s) { s.win = {0, 2, true}; }));
   EXPECT_FALSE(broken([](GameSettings& s) { s.filter.min_ply = 7; }));
@@ -343,6 +377,25 @@ TEST(DatagenGame, BalanceCheck) {
     }
   }
   EXPECT_GT(rejected, 0);
+}
+
+// A balance search that completed no iteration has a meaningless score of 0, so it shows nothing
+// about the balance: the opening is drawn again. With one node per search no iteration completes.
+TEST(DatagenGame, BalanceSearchWithoutDepthRejectsTheOpening) {
+  GameSettings settings = test_settings(1);
+  settings.balance_bound = kMate;
+  settings.opening_attempts = 3;
+  TranspositionTable tt(1);
+  Position probe = Position::startpos();
+  SearchLimits limits;
+  limits.nodes = 1;
+  ASSERT_EQ(search(probe, limits, tt).depth, 0);
+
+  const GameRecord game = run(13, 0, settings);
+  EXPECT_EQ(game.status, GameStatus::kOpeningRejected);
+  EXPECT_EQ(game.opening_attempts, 3);
+  EXPECT_TRUE(game.plies.empty());
+  EXPECT_FALSE(game.ending.has_value());
 }
 
 // In audit mode the game plays on past the point where the win rule holds; enforced, the same game
