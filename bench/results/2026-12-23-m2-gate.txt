@@ -1,0 +1,297 @@
+# M2 gate checks run locally: full-size oracles (spec Section 5) and mutation checks (spec Section 6)
+# date: 2026-12-23T22:17:04-0500
+# engine commit: 6685a960f293f3b4e3bb468d4ee827efdaa10f0f (main); the mutation worktree is checked out at this commit
+# repository commit when run: 93bd52a8f81a5c02e9688b700de008ae7a88a9ab (6685a96 plus files under sprt/results/ and docs/ only; build/ had no work to do)
+# machine: sprt/results/2026-12-23-machine.txt
+# compiler: Apple clang version 21.0.0 (clang-2100.5.3.3)
+# build/ (perft_full, mate_proof): Ninja build; CMakeCache: CMAKE_BUILD_TYPE:STRING=Release NNUE_SANITIZE:BOOL=OFF NNUE_WERROR:BOOL=ON
+# paths: absolute paths in the output below are replaced by <repo> (the repository), <worktree> (the scratch
+#   mutation worktree) and <scratch> (the directory holding the scripts below), with sed, after the run
+#
+# Mutation build setting: MUT-10 does not compile with warnings as errors. Removing the ply adjustment in
+#   TranspositionTable::store leaves the parameter ply unused, and -Werror turns -Wunused-parameter into
+#   an error (the runmut08f_werror.py output below). The mutation checks therefore ran with
+#   NNUE_WERROR=OFF in their own build (<worktree>/build-mut), as the task 07 mutation runner did. The
+#   other three mutants were also run with NNUE_WERROR=OFF so that all four use the same build.
+#
+# Mutants (spec Section 6 rows MUT-10 and MUT-11 for M2's files, MUT-11 at the root only, and the D-022 survivor M2):
+#   MUT-10       src/search/tt.cpp      slot->score = static_cast<std::int16_t>(from_root_to_node(score, ply));
+#                                    -> slot->score = static_cast<std::int16_t>(score);
+#   MUT-11       src/search/search.cpp  if (moves.empty()) return pos_.in_check() ? -(kMate - ply) : kDraw;
+#                                    -> if (moves.empty()) return -(kMate - ply);
+#   MUT-11-root  src/search/search.cpp  result.score = pos_.in_check() ? -kMate : kDraw;
+#                                    -> result.score = -kMate;
+#   M2           src/search/search.cpp  if (moves.empty()) return pos_.in_check() ? -(kMate - ply) : kDraw;
+#                                    -> if (moves.empty()) return pos_.in_check() ? -(kMate - ply - 1) : kDraw;
+#
+# Result summary (from the output below):
+#   perft_full: 6 of 6 passed. mate_proof: 18 of 18 passed.
+#   MUT-10: killed (unit tests, mate suite). MUT-11: killed (unit tests, mate suite).
+#   MUT-11-root: killed (unit tests, mate suite stalemate_at_root).
+#   M2: survived every check, bench total unchanged; the known equivalent survivor of D-022.
+#
+# command: <scratch>/gate.sh <repo> <worktree> <scratch>, where gate.sh is:
+#   #!/bin/bash
+#   # Driver for the M2 gate file. Prints each command before its output; absolute paths are
+#   # replaced by <repo> and <worktree> in the printed text.
+#   set -u
+#   REPO=$1; WT=$2; D=$3
+#   sub() { sed -e "s#$WT#<worktree>#g" -e "s#$REPO#<repo>#g"; }
+#   step() { echo "\$ $*" | sub; "$@" 2>&1 | sub; echo "# exit status: ${PIPESTATUS[0]}"; }
+#   cd "$REPO"
+#   step ninja -C build
+#   cd "$REPO/build"
+#   step ctest -L perft_full
+#   step ctest -L mate_proof -j 8
+#   cd "$REPO"
+#   step git worktree add -b tmp/08f-mut "$WT" 6685a960f293f3b4e3bb468d4ee827efdaa10f0f
+#   step git -C "$WT" rev-parse HEAD
+#   step python3 -I "$D/runmut08f.py" "$WT" MUT-10 MUT-11 MUT-11-root M2
+#   step python3 -I "$D/runmut08f_werror.py" "$WT" MUT-10
+#   step git -C "$WT" status --porcelain --untracked-files=no
+#   step git worktree remove --force "$WT"
+#   step git branch -D tmp/08f-mut
+#   step git status --porcelain --untracked-files=no
+# runmut08f.py:
+#   #!/usr/bin/env python3
+#   """08f mutation runner (local only). Mutates files only inside the scratch worktree W, never the
+#   main tree. For each mutant: apply, rebuild W/build-mut (Release, NNUE_WERROR=OFF as in task 07, since a mutant can leave a parameter unused), run unit_tests,
+#   mate_suite_test (Suite/*), symmetry_test, the end-to-end ctests, and bench; restore; require
+#   `git -C W diff` to be empty. Mutant texts are copied from notes/measurements/07/mutants.py.
+#   
+#   usage: runmut08f.py WORKTREE NAME...
+#   """
+#   
+#   import re
+#   import subprocess
+#   import sys
+#   
+#   W = sys.argv[1]
+#   names = sys.argv[2:]
+#   BASE_TOTAL = "13545962"
+#   SE = "src/search/search.cpp"
+#   TT = "src/search/tt.cpp"
+#   M = {
+#       "MUT-10": [
+#           (
+#               TT,
+#               "slot->score = static_cast<std::int16_t>(from_root_to_node(score, ply));",
+#               "slot->score = static_cast<std::int16_t>(score);",
+#           )
+#       ],
+#       "MUT-11": [
+#           (
+#               SE,
+#               "if (moves.empty()) return pos_.in_check() ? -(kMate - ply) : kDraw;",
+#               "if (moves.empty()) return -(kMate - ply);",
+#           )
+#       ],
+#       "MUT-11-root": [
+#           (
+#               SE,
+#               "result.score = pos_.in_check() ? -kMate : kDraw;",
+#               "result.score = -kMate;",
+#           )
+#       ],
+#       "M2": [
+#           (
+#               SE,
+#               "if (moves.empty()) return pos_.in_check() ? -(kMate - ply) : kDraw;",
+#               "if (moves.empty()) return pos_.in_check() ? -(kMate - ply - 1) : kDraw;",
+#           )
+#       ],
+#   }
+#   
+#   
+#   def run(cmd, cwd=None, timeout=900):
+#       return subprocess.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout)
+#   
+#   
+#   def gtest(binary, extra):
+#       t = run([binary, "--gtest_brief=1"] + extra)
+#       failed = sorted(
+#           set(re.findall(r"\[  FAILED  \] (\S+?)(?:,| \(|$)", t.stdout, re.M))
+#       )
+#       failed = [x for x in failed if "." in x or "/" in x]
+#       if t.returncode < 0 or (t.returncode != 0 and not failed):
+#           return f"CRASH/TIMEOUT rc={t.returncode}"
+#       return ("KILLED by " + ", ".join(failed)) if failed else "survived"
+#   
+#   
+#   B = f"{W}/build-mut"
+#   c = run(
+#       [
+#           "cmake",
+#           "-S",
+#           W,
+#           "-B",
+#           B,
+#           "-G",
+#           "Ninja",
+#           "-DCMAKE_BUILD_TYPE=Release",
+#           "-DNNUE_WERROR=OFF",
+#       ]
+#   )
+#   assert c.returncode == 0, c.stdout + c.stderr
+#   targets = ["unit_tests", "mate_suite_test", "symmetry_test", "engine"]
+#   b0 = run(["ninja", "-C", B] + targets, timeout=1800)
+#   assert b0.returncode == 0, b0.stdout[-2000:]
+#   assert (
+#       run(["git", "-C", W, "status", "--porcelain", "--untracked-files=no"]).stdout == ""
+#   )
+#   
+#   for name in names:
+#       orig = {}
+#       parts = []
+#       try:
+#           for f, old, new in M[name]:
+#               p = f"{W}/{f}"
+#               if p not in orig:
+#                   orig[p] = open(p).read()
+#               s = open(p).read()
+#               n = s.count(old)
+#               if n != 1:
+#                   raise SystemExit(f"{name}: pattern count {n} in {f}")
+#               open(p, "w").write(s.replace(old, new))
+#           b = run(["ninja", "-C", B] + targets, timeout=1800)
+#           if b.returncode != 0:
+#               parts.append("BUILD FAILED " + b.stdout[-800:])
+#           else:
+#               parts.append("unit: " + gtest(f"{B}/tests/unit_tests", []))
+#               parts.append(
+#                   "mate suite: "
+#                   + gtest(f"{B}/tests/mate_suite_test", ["--gtest_filter=Suite/*"])
+#               )
+#               parts.append("symmetry: " + gtest(f"{B}/tests/symmetry_test", []))
+#               e = run(["ctest", "-R", "uci_session|engine_bench_cli"], cwd=B)
+#               parts.append("e2e: " + ("pass" if e.returncode == 0 else "FAIL"))
+#               bt = run([f"{B}/engine", "bench"])
+#               total = bt.stdout.strip().splitlines()[-1] if bt.stdout.strip() else "none"
+#               parts.append(
+#                   f"bench: {total} (unmutated {BASE_TOTAL}: "
+#                   f"{'same' if total.endswith(BASE_TOTAL) else 'DIFFERS'})"
+#               )
+#       finally:
+#           for p, s in orig.items():
+#               open(p, "w").write(s)
+#       clean = run(["git", "-C", W, "diff"]).stdout == ""
+#       print(
+#           f"{name}: " + " | ".join(parts) + f"  [worktree restored: {clean}]", flush=True
+#       )
+#       if not clean:
+#           raise SystemExit("WORKTREE NOT RESTORED, stopping")
+#   
+#   run(["ninja", "-C", B] + targets, timeout=1800)
+# runmut08f_werror.py is runmut08f.py with these two lines changed (diff runmut08f.py runmut08f_werror.py):
+#   66c66
+#   < B = f"{W}/build-mut"
+#   ---
+#   > B = f"{W}/build-mut-werror"
+#   77c77
+#   <         "-DNNUE_WERROR=OFF",
+#   ---
+#   >         "-DNNUE_WERROR=ON",
+# output follows
+$ ninja -C build
+ninja: Entering directory `build'
+ninja: no work to do.
+# exit status: 0
+$ ctest -L perft_full
+Test project <repo>/build
+    Start 222: Full/Perft.MatchesPublishedCount/startpos_d6
+1/6 Test #222: Full/Perft.MatchesPublishedCount/startpos_d6 ...   Passed    0.29 sec
+    Start 223: Full/Perft.MatchesPublishedCount/kiwipete_d5
+2/6 Test #223: Full/Perft.MatchesPublishedCount/kiwipete_d5 ...   Passed    0.39 sec
+    Start 224: Full/Perft.MatchesPublishedCount/pos3_d6
+3/6 Test #224: Full/Perft.MatchesPublishedCount/pos3_d6 .......   Passed    0.03 sec
+    Start 225: Full/Perft.MatchesPublishedCount/pos4_d5
+4/6 Test #225: Full/Perft.MatchesPublishedCount/pos4_d5 .......   Passed    0.04 sec
+    Start 226: Full/Perft.MatchesPublishedCount/pos5_d5
+5/6 Test #226: Full/Perft.MatchesPublishedCount/pos5_d5 .......   Passed    0.18 sec
+    Start 227: Full/Perft.MatchesPublishedCount/pos6_d5
+6/6 Test #227: Full/Perft.MatchesPublishedCount/pos6_d5 .......   Passed    0.33 sec
+
+100% tests passed out of 6
+
+Label Time Summary:
+perft_full    =   1.25 sec*proc (6 tests)
+
+Total Test time (real) =   1.26 sec
+# exit status: 0
+$ ctest -L mate_proof -j 8
+Test project <repo>/build
+      Start 255: Proof/Proof.ProverAgrees/mate4_smothered_black
+      Start 262: Proof/Proof.ProverAgrees/mate5_rook
+      Start 256: Proof/Proof.ProverAgrees/mate4_rook_cut
+      Start 254: Proof/Proof.ProverAgrees/mate4_promotion
+      Start 257: Proof/Proof.ProverAgrees/mated2
+      Start 245: Proof/Proof.ProverAgrees/mate1_castling
+      Start 258: Proof/Proof.ProverAgrees/mated3
+      Start 261: Proof/Proof.ProverAgrees/only_move_stalemates
+ 1/18 Test #245: Proof/Proof.ProverAgrees/mate1_castling ...........   Passed    0.01 sec
+ 2/18 Test #261: Proof/Proof.ProverAgrees/only_move_stalemates .....   Passed    0.01 sec
+      Start 250: Proof/Proof.ProverAgrees/mate3_quiet_rook
+      Start 249: Proof/Proof.ProverAgrees/mate2_black
+ 3/18 Test #257: Proof/Proof.ProverAgrees/mated2 ...................   Passed    0.01 sec
+ 4/18 Test #258: Proof/Proof.ProverAgrees/mated3 ...................   Passed    0.01 sec
+      Start 259: Proof/Proof.ProverAgrees/stalemate_at_root
+      Start 248: Proof/Proof.ProverAgrees/mate2_white
+ 5/18 Test #254: Proof/Proof.ProverAgrees/mate4_promotion ..........   Passed    0.01 sec
+      Start 253: Proof/Proof.ProverAgrees/mate3_bishop_knight
+ 6/18 Test #249: Proof/Proof.ProverAgrees/mate2_black ..............   Passed    0.00 sec
+      Start 260: Proof/Proof.ProverAgrees/stalemate_trap
+ 7/18 Test #250: Proof/Proof.ProverAgrees/mate3_quiet_rook .........   Passed    0.00 sec
+      Start 251: Proof/Proof.ProverAgrees/mate3_black
+ 8/18 Test #259: Proof/Proof.ProverAgrees/stalemate_at_root ........   Passed    0.00 sec
+ 9/18 Test #256: Proof/Proof.ProverAgrees/mate4_rook_cut ...........   Passed    0.01 sec
+      Start 246: Proof/Proof.ProverAgrees/mate1_en_passant
+      Start 247: Proof/Proof.ProverAgrees/mate1_knight_promotion
+10/18 Test #248: Proof/Proof.ProverAgrees/mate2_white ..............   Passed    0.00 sec
+      Start 252: Proof/Proof.ProverAgrees/mate3_promotion
+11/18 Test #253: Proof/Proof.ProverAgrees/mate3_bishop_knight ......   Passed    0.00 sec
+12/18 Test #260: Proof/Proof.ProverAgrees/stalemate_trap ...........   Passed    0.00 sec
+13/18 Test #251: Proof/Proof.ProverAgrees/mate3_black ..............   Passed    0.00 sec
+14/18 Test #246: Proof/Proof.ProverAgrees/mate1_en_passant .........   Passed    0.00 sec
+15/18 Test #247: Proof/Proof.ProverAgrees/mate1_knight_promotion ...   Passed    0.00 sec
+16/18 Test #252: Proof/Proof.ProverAgrees/mate3_promotion ..........   Passed    0.00 sec
+17/18 Test #262: Proof/Proof.ProverAgrees/mate5_rook ...............   Passed    0.04 sec
+18/18 Test #255: Proof/Proof.ProverAgrees/mate4_smothered_black ....   Passed    0.34 sec
+
+100% tests passed out of 18
+
+Label Time Summary:
+mate_proof    =   0.46 sec*proc (18 tests)
+
+Total Test time (real) =   0.35 sec
+# exit status: 0
+$ git worktree add -b tmp/08f-mut <worktree> 6685a960f293f3b4e3bb468d4ee827efdaa10f0f
+Preparing worktree (new branch 'tmp/08f-mut')
+HEAD is now at 6685a96 sprt: record a recheck of the M2 gate run with the current footer
+# exit status: 0
+$ git -C <worktree> rev-parse HEAD
+6685a960f293f3b4e3bb468d4ee827efdaa10f0f
+# exit status: 0
+$ python3 -I <scratch>/runmut08f.py <worktree> MUT-10 MUT-11 MUT-11-root M2
+MUT-10: unit: KILLED by SearchTable.ADeeperEntryIsUsed, SearchTable.AnEntryWithAMateBeyondTheFiftyMoveRuleIsNotUsed, TranspositionTable.ConvertsMateScores | mate suite: KILLED by Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate2_black, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate2_white, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate3_bishop_knight, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate3_black, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate3_promotion, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate3_quiet_rook, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate4_promotion, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate4_rook_cut, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate4_smothered_black, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mated2, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mated3, Suite/Suite.FoundWithTheTableOffOnAndRepeated/stalemate_trap | symmetry: survived | e2e: pass | bench: Nodes searched: 13545962 (unmutated 13545962: same)  [worktree restored: True]
+MUT-11: unit: KILLED by SearchExact.Stalemate, SearchProperty.EqualsPlainNegamax | mate suite: KILLED by Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate3_bishop_knight, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate3_black, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mate4_promotion, Suite/Suite.FoundWithTheTableOffOnAndRepeated/mated3, Suite/Suite.FoundWithTheTableOffOnAndRepeated/only_move_stalemates, Suite/Suite.FoundWithTheTableOffOnAndRepeated/stalemate_trap | symmetry: survived | e2e: pass | bench: Nodes searched: 13545962 (unmutated 13545962: same)  [worktree restored: True]
+MUT-11-root: unit: KILLED by SearchExact.NoLegalMoveAtTheRoot, UciLoop.NoLegalMove | mate suite: KILLED by Suite/Suite.FoundWithTheTableOffOnAndRepeated/stalemate_at_root | symmetry: survived | e2e: pass | bench: Nodes searched: 13545962 (unmutated 13545962: same)  [worktree restored: True]
+M2: unit: survived | mate suite: survived | symmetry: survived | e2e: pass | bench: Nodes searched: 13545962 (unmutated 13545962: same)  [worktree restored: True]
+# exit status: 0
+$ python3 -I <scratch>/runmut08f_werror.py <worktree> MUT-10
+MUT-10: BUILD FAILED <worktree>/third_party -O3 -DNDEBUG -std=c++20 -arch arm64 -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Wold-style-cast -Wcast-align -Wnull-dereference -Werror -MD -MT CMakeFiles/engine_core.dir/src/search/tt.cpp.o -MF CMakeFiles/engine_core.dir/src/search/tt.cpp.o.d -o CMakeFiles/engine_core.dir/src/search/tt.cpp.o -c <worktree>/src/search/tt.cpp
+<worktree>/src/search/tt.cpp:94:55: error: unused parameter 'ply' [-Werror,-Wunused-parameter]
+   94 | void TranspositionTable::store(std::uint64_t key, int ply, int depth, int score, Bound bound,
+      |                                                       ^
+1 error generated.
+ninja: build stopped: subcommand failed.
+  [worktree restored: True]
+# exit status: 0
+$ git -C <worktree> status --porcelain --untracked-files=no
+# exit status: 0
+$ git worktree remove --force <worktree>
+# exit status: 0
+$ git branch -D tmp/08f-mut
+Deleted branch tmp/08f-mut (was 6685a96).
+# exit status: 0
+$ git status --porcelain --untracked-files=no
+# exit status: 0
