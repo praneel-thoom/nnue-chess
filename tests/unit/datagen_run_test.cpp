@@ -10,7 +10,6 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <map>
 #include <optional>
 #include <random>
@@ -55,7 +54,11 @@ class TempDir {
 
 std::string read_file(const fs::path& path) {
   std::ifstream in(path, std::ios::binary);
-  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  // Through rdbuf, not std::string(istreambuf_iterator, ...): GCC 13 at -O3 reports a false
+  // -Wnull-dereference inside libstdc++ for the iterator constructor.
+  std::ostringstream text;
+  text << in.rdbuf();
+  return text.str();
 }
 
 void write_file(const fs::path& path, std::string_view text) {
