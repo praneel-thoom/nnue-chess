@@ -7,6 +7,7 @@ add_executable(
   unit/datagen_filter_test.cpp
   unit/datagen_game_test.cpp
   unit/datagen_rng_test.cpp
+  unit/datagen_writer_test.cpp
   unit/format_test.cpp
   unit/hce_test.cpp
   unit/mate_prover_test.cpp
