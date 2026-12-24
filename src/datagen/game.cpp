@@ -103,9 +103,10 @@ std::optional<Ending> game_end(const Position& pos, std::optional<Result> win, i
 }
 
 bool GameSettings::valid() const {
-  // The record's fullmove byte holds 1 to 255, and every searched position has a fullmove number
-  // of at most max_fullmove, so the cap makes the stored number exact (format.hpp).
-  const bool cap_ok = max_fullmove >= 1 && max_fullmove <= 255;
+  // The cap is below 255 full moves (D-030). Every searched position has a fullmove number of at
+  // most max_fullmove, so it always fits the record's fullmove byte (1 to 255, format.hpp) and the
+  // stored number is exact.
+  const bool cap_ok = max_fullmove >= 1 && max_fullmove <= kMaxFullmoveCap;
   // A bound of 0 with the rule on would count every score of 0 as a win for both sides.
   const bool win_ok = win.plies >= 0 && (win.plies == 0 || win.score > 0);
   return nodes >= 1 && depth >= 1 && depth <= kMaxDepth && random_plies >= 0 &&
@@ -144,7 +145,9 @@ GameRecord play_game(std::uint64_t run_seed, std::uint64_t index, const GameSett
     if (ended || game_end(pos, std::nullopt, settings.max_fullmove).has_value()) continue;
     const SearchResult found = search_fresh(pos, settings, tt);
     game.opening_score = found.score;
-    if (std::abs(found.score) <= settings.balance_bound) balance = found;
+    // With no completed iteration the score is a meaningless 0, so the opening's balance is
+    // unknown: it counts as not balanced.
+    if (found.depth > 0 && std::abs(found.score) <= settings.balance_bound) balance = found;
   }
   if (!balance) {
     game.status = GameStatus::kOpeningRejected;

@@ -76,6 +76,12 @@ TEST(DatagenRng, UniformBelowKnownOutputs) {
        0xFFFFFFFFU,
        {1853088625U, 3832858217U, 3689880059U, 2112154379U, 1694710295U, 2519936095U},
        6},
+      // n = 2^31 + 1 rejects about half of all draws. The first four outputs here follow 4, 5, 2
+      // and 5 rejected draws in a row, so retrying once instead of looping gives other values.
+      {5,
+       (1U << 31) + 1,
+       {403641287U, 967387892U, 972181370U, 977603122U, 246669735U, 2120565039U},
+       22},
   };
   for (const RangeCase& c : cases) {
     SCOPED_TRACE(::testing::Message() << "state " << c.state << " n " << c.n);
