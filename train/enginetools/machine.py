@@ -2,7 +2,8 @@
 
   python -m enginetools.machine [--record]
 
-With --record, writes sprt/results/YYYY-MM-DD-machine.txt (needs ALLOW_PROTECTED=1).
+With --record, writes sprt/results/YYYY-MM-DD-machine.txt, or -2, -3, ... if that exists (needs
+ALLOW_PROTECTED=1).
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import datetime
 import subprocess
 import sys
 
-from enginetools.common import REPO, head_commit, require_protected
+from enginetools.common import REPO, head_commit, require_protected, write_new
 
 SYSCTL_KEYS = [
     "hw.model",
@@ -55,7 +56,8 @@ def main(argv: list[str] | None = None) -> int:
         out = REPO / "sprt" / "results" / f"{datetime.date.today().isoformat()}-machine.txt"
         require_protected(str(out))
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text)
+        written = write_new(out, text)
+        print(f"recorded {written.relative_to(REPO)}")
     return 0
 
 

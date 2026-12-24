@@ -54,6 +54,27 @@ def require_protected(what: str) -> None:
         sys.exit(f"refused: writing {what} needs ALLOW_PROTECTED=1 (a protected session)")
 
 
+def write_new(path: Path, text: str) -> Path:
+    """Write text to path, or to path-2, path-3, ... before the suffix; never overwrite.
+
+    Stored results are raw output and are never edited after the fact, and every record name holds
+    only a date, so a second record on the same day must not replace the first. This is the rule
+    sprt/run.sh uses for results files. Exclusive creation ("x") makes the check and the write one
+    step, so a file appearing between them is not overwritten either. Returns the path written.
+    """
+    if not path.suffix:
+        raise ValueError(f"{path}: a record path needs a suffix")
+    candidate, n = path, 2
+    while True:
+        try:
+            with open(candidate, "x") as handle:
+                handle.write(text)
+            return candidate
+        except FileExistsError:
+            candidate = path.with_name(f"{path.stem}-{n}{path.suffix}")
+            n += 1
+
+
 def read_key_values(path: Path) -> dict[str, str]:
     """Parse the key=value lines of the lock file or a config (no shell evaluation)."""
     values: dict[str, str] = {}

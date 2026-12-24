@@ -11,7 +11,8 @@ on both. Statistic: total nodes over total time per run; median and IQR per eval
 ratio of the medians. Each HCE node count must equal the matching `engine bench` line (same depth,
 table size and cleared table); a mismatch stops the driver.
 
-With --record, writes bench/results/YYYY-MM-DD-b2-evaluator-nps.txt (needs ALLOW_PROTECTED=1), and
+With --record, writes bench/results/YYYY-MM-DD-b2-evaluator-nps.txt, or -2, -3, ... if that exists
+(needs ALLOW_PROTECTED=1), and
 refuses if `pmset -g batt` reports Battery Power before or after the runs: spec Section 8 asks for
 wall power, and on battery macOS may lower clocks, which moves nps but not node counts.
 """
@@ -27,7 +28,14 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from enginetools.common import REPO, head_commit, require_protected, sha256_file, tree_problems
+from enginetools.common import (
+    REPO,
+    head_commit,
+    require_protected,
+    sha256_file,
+    tree_problems,
+    write_new,
+)
 
 BENCH_LINE = re.compile(r"^bench (\d+)/(\d+) depth (\d+) nodes (\d+) .* fen (.+)$")
 HASH_MIB = 16
@@ -279,8 +287,8 @@ def main(argv: list[str] | None = None) -> int:
     print("\n".join(footer))
     if args.record:
         refuse_on_battery(pmset_after, "after the runs")
-        out_path.write_text("\n".join(header + body + footer) + "\n")
-        print(f"recorded {out_path.relative_to(REPO)}")
+        written = write_new(out_path, "\n".join(header + body + footer) + "\n")
+        print(f"recorded {written.relative_to(REPO)}")
     return 0
 
 
