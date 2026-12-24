@@ -11,8 +11,9 @@
 #   cmake -DENGINE=<engine> -DMODE=datagen -DWORK=<scratch dir> -P run_uci_session.cmake
 #     Runs a two-game `engine datagen` in WORK (emptied first). Expects exit status 0, a shard whose
 #     size is a positive multiple of 32, a journal and run.json; then the same command again (exit
-#     1: the directory holds a run), with --resume (exit 0, shard unchanged), and `engine datagen`
-#     with no options (exit 1 and the usage text).
+#     1: the directory holds a run), with --resume (exit 0, shard unchanged), `engine datacheck` on
+#     the run (exit 0, a pass), `engine datagen --replay` of game 1 (exit 0), `engine datacheck`
+#     with no run (exit 2 and its usage), and `engine datagen` with no options (exit 1 and usage).
 
 if(NOT DEFINED ENGINE OR NOT DEFINED MODE)
   message(FATAL_ERROR "usage: cmake -DENGINE=... -DMODE=session|bench|datagen [-DINPUT=...] [-DWORK=...] -P run_uci_session.cmake")
@@ -95,6 +96,20 @@ elseif(MODE STREQUAL "datagen")
   file(SHA256 "${shard}" after)
   if(NOT status EQUAL 0 OR NOT before STREQUAL after)
     message(FATAL_ERROR "resume of a complete run: exit status ${status}, or the shard changed: ${err}")
+  endif()
+  execute_process(COMMAND "${ENGINE}" datacheck "${WORK}/run"
+    OUTPUT_VARIABLE out RESULT_VARIABLE status TIMEOUT 120)
+  if(NOT status EQUAL 0 OR NOT out MATCHES "datacheck: pass")
+    message(FATAL_ERROR "datacheck: exit status ${status}, expected 0 and a pass: ${out}")
+  endif()
+  execute_process(COMMAND "${ENGINE}" datagen --replay "${WORK}/run" --game 1
+    OUTPUT_VARIABLE out RESULT_VARIABLE status TIMEOUT 120)
+  if(NOT status EQUAL 0 OR NOT out MATCHES "^game 1 status ")
+    message(FATAL_ERROR "datagen --replay: exit status ${status}, expected 0 and game 1: ${out}")
+  endif()
+  execute_process(COMMAND "${ENGINE}" datacheck ERROR_VARIABLE err RESULT_VARIABLE status TIMEOUT 120)
+  if(NOT status EQUAL 2 OR NOT err MATCHES "usage: engine datacheck")
+    message(FATAL_ERROR "datacheck with no run: exit status ${status}, expected 2 and usage: ${err}")
   endif()
   execute_process(COMMAND "${ENGINE}" datagen ERROR_VARIABLE err RESULT_VARIABLE status TIMEOUT 120)
   if(NOT status EQUAL 1 OR NOT err MATCHES "usage: engine datagen")
