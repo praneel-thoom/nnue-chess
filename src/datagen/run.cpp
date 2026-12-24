@@ -10,7 +10,6 @@
 #include <cstdio>
 #include <ctime>
 #include <fstream>
-#include <iterator>
 #include <limits>
 #include <map>
 #include <mutex>
@@ -59,7 +58,11 @@ std::string json_string(std::string_view text) {
 std::string read_text(const fs::path& path) {
   std::ifstream in(path, std::ios::binary);
   if (!in) throw std::runtime_error("cannot read " + path.string());
-  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  // Through rdbuf, not std::string(istreambuf_iterator, ...): GCC 13 at -O3 reports a false
+  // -Wnull-dereference inside libstdc++ for the iterator constructor.
+  std::ostringstream text;
+  text << in.rdbuf();
+  return text.str();
 }
 
 std::vector<std::string> lines_of(const std::string& text) {
