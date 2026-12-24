@@ -1,18 +1,20 @@
-"""Statistics of a datagen pilot run, from its replay texts (D-030, D-032).
+"""Statistics of a datagen pilot run, from its replay texts (D-030, D-032, D-033).
 
   python -m enginetools.datapilot <run dir> --replays DIR [--datacheck FILE]
 
 DIR holds one replay text per game (`enginetools.datacheck --replays all --save-replays DIR`), for
 every game the run played, capped and rejected games included. FILE is the saved output of that
 datacheck call, for the duplicate count of the engine checker. Prints one "name value" line per
-statistic. Exit status 0, or 1 when the inputs do not agree (a game missing, or kept plies of
-finished games that differ from the journal's record count).
+statistic. Exit status 0, or 1 when the inputs do not agree (a game missing, kept plies of
+finished games that differ from the journal's record count, fallback counts that differ from the
+journal's, or a fallback where none can run).
 
 Rebuilt from the replays, since the run writes none of these: the opening balance (the score of
 ply R, which is the balance search, D-030), completed depth of every searched ply, game length,
-and two offline adjudication audits over a grid of settings. Each rule is audited alone, checked
-before each move where `game_end` (src/datagen/game.cpp) checks win adjudication: after a natural
-ending at the final position, before the move cap.
+the depth-1 fallbacks (D-032: how many, in how many games, their node counts), and two offline
+adjudication audits over a grid of settings. Each rule is audited alone, checked before each move
+where `game_end` (src/datagen/game.cpp) checks win adjudication: after a natural ending at the
+final position, before the move cap.
 
 - Win rule, as WinAdjudicator: the last N searched plies all scored at least A from White, or all
   at most -A (mate scores count as large).
@@ -152,13 +154,26 @@ def opening_bucket(score: int) -> str:
 
 
 def parse_counts(text: str) -> dict[str, int]:
-    """The count lines of a journal ("games finished 7" becomes games_finished 7)."""
+    """The count lines of a journal ("games finished 7" becomes games_finished 7).
+
+    Only format version 2 has the fallback counts (D-032); another version is refused.
+    """
+    if text.startswith("datagen journal 1\n"):
+        raise ValueError("journal: version 1, written before the fallback counts (D-032)")
+    if not text.startswith("datagen journal 2\n"):
+        raise ValueError("journal: no 'datagen journal 2' header")
     counts = {}
     for line in text.splitlines():
         words = line.split()
         if len(words) == 3 and words[0] in ("games", "termination", "verdict"):
             counts[f"{words[0]}_{words[1]}"] = int(words[2])
-        elif len(words) == 2 and words[0] in ("positions", "records", "next_game"):
+        elif len(words) == 2 and words[0] in (
+            "positions",
+            "records",
+            "next_game",
+            "fallbacks",
+            "fallback_max_nodes",
+        ):
             counts[words[0]] = int(words[1])
     return counts
 
@@ -279,6 +294,48 @@ def statistics(
         out.append(f"journal_{key} {verdicts[key]} fraction {fraction(verdicts[key], judged)}")
     out.append(f"journal_positions {journal['positions']}")
     out.append(f"journal_records {journal['records']}")
+
+    # Depth-1 fallbacks (D-032). The journal counts them over the searched plies of finished and
+    # capped games, as it counts positions. A rejected opening keeps no plies, and ply R reuses the
+    # balance search, which completed an iteration, so neither can hold a fallback. A searched ply
+    # falls back exactly when its label completed no iteration (depth 0).
+    fallback_nodes = [p.fallback_nodes for r in played for p in r.plies if p.fallback_nodes > 0]
+    fallback_games = sum(1 for r in played if any(p.fallback_nodes > 0 for p in r.plies))
+    most = max(fallback_nodes, default=0)
+    all_searched = sum(1 for r in played for p in r.plies if not p.random)
+    if all_searched != journal["positions"]:
+        problems.append(
+            f"searched plies {all_searched}, the journal's positions {journal['positions']}"
+        )
+    for r in replays:
+        for p in r.plies:
+            if p.random or p.index == bound or r.status == "opening-rejected":
+                ok = p.fallback_nodes == 0
+            else:
+                ok = (p.fallback_nodes > 0) == (p.depth == 0)
+            if not ok:
+                problems.append(
+                    f"game {r.index} ply {p.index}: depth {p.depth} with fallback "
+                    f"{p.fallback_nodes} nodes, which no run writes"
+                )
+    out.append(f"journal_fallbacks {journal['fallbacks']}")
+    out.append(f"journal_fallback_max_nodes {journal['fallback_max_nodes']}")
+    out.append(
+        f"fallbacks {len(fallback_nodes)} fraction {fraction(len(fallback_nodes), all_searched)}"
+    )
+    out.append(f"fallback_games {fallback_games} fraction {fraction(fallback_games, len(played))}")
+    if fallback_nodes:
+        out += [f"fallback_nodes_{k} {v}" for k, v in quantiles(fallback_nodes).items()]
+    if journal["fallbacks"] != len(fallback_nodes):
+        problems.append(
+            f"{len(fallback_nodes)} fallbacks in the replays, the journal counts "
+            f"{journal['fallbacks']}"
+        )
+    if journal["fallback_max_nodes"] != most:
+        problems.append(
+            f"largest fallback {most} nodes in the replays, the journal records "
+            f"{journal['fallback_max_nodes']}"
+        )
     if "duplicate_keys_within_shards" in datacheck and "records" in datacheck:
         dup = datacheck["duplicate_keys_within_shards"]
         out.append(

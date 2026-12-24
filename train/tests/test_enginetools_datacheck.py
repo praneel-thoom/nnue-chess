@@ -504,6 +504,8 @@ def test_datapilot_passes_on_the_saved_replays_of_a_run(capped_run, tmp_path, ca
     assert status == 0, pilot
     counts = datapilot.parse_counts((capped_run / "journal").read_text())
     assert f"games_move-cap {counts['games_move-cap']} " in pilot
+    assert f"journal_fallbacks {counts['fallbacks']}\n" in pilot
+    assert f"journal_fallback_max_nodes {counts['fallback_max_nodes']}\n" in pilot
     assert "duplicate_keys_within_shards " in pilot
     assert pilot.endswith("datapilot: pass\n")
 

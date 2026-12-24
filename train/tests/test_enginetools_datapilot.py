@@ -21,18 +21,24 @@ def game(
     end: str = "checkmate",
     index: int = 0,
     kept: set[int] | None = None,
+    fallback: dict[int, int] | None = None,
 ) -> Replay:
     """A game of `random_plies` random plies then one searched ply per White score.
 
     Scores are stored from the side to move, as the replay text holds them. Plies in `kept` (by
-    index from the start position) have the verdict kept; the others are filtered.
+    index from the start position) have the verdict kept; the others are filtered. `fallback` maps
+    a ply index to the node count of its depth-1 fallback search; such a ply's label has depth 0,
+    as in a run, where the fallback runs only when the label completed no iteration.
     """
     kept = kept or set()
+    fallback = fallback or {}
     plies = [Ply(i, "a2a3", True, 0, 0, "early-ply", None) for i in range(random_plies)]
     for k, s in enumerate(scores_white):
         i = random_plies + k
         stm = s if i % 2 == 0 else -s
-        plies.append(Ply(i, "a2a3", False, stm, 3, "kept" if i in kept else "in-check", None))
+        verdict = "kept" if i in kept else "in-check"
+        depth = 0 if i in fallback else 3
+        plies.append(Ply(i, "a2a3", False, stm, depth, verdict, None, fallback.get(i, 0)))
     if status != "finished":
         result = None
     return Replay(index, status, result, plies, end)
@@ -134,8 +140,9 @@ OPTIONS = {
 }  # fmt: skip
 
 
-def journal(records: int, next_game: int, **counts: int) -> dict[str, int]:
-    return {"next_game": next_game, "records": records, "positions": 20, **counts}
+def journal(records: int, next_game: int, positions: int, **counts: int) -> dict[str, int]:
+    base = {"next_game": next_game, "records": records, "positions": positions}
+    return {**base, "fallbacks": 0, "fallback_max_nodes": 0, **counts}
 
 
 def test_statistics_report_opening_depth_cap_and_results():
@@ -147,7 +154,7 @@ def test_statistics_report_opening_depth_cap_and_results():
     ]
     # Finished games searched 6 plies: 3 kept, 3 in check. Positions count the capped game too.
     counts = {"verdict_kept": 3, "verdict_in-check": 3, "games_move-cap": 1}
-    lines, problems = dp.statistics(OPTIONS, journal(3, 4, positions=10, **counts), games, {})
+    lines, problems = dp.statistics(OPTIONS, journal(3, 4, 10, **counts), games, {})
     assert problems == []
     assert "journal_verdict_kept 3 fraction 0.5000" in lines
     assert "journal_verdict_in-check 3 fraction 0.5000" in lines
@@ -170,7 +177,7 @@ def test_statistics_report_opening_depth_cap_and_results():
 
 def test_statistics_report_a_missing_game_and_a_record_count_that_differs():
     games = [game([0, 0], kept={2}, index=0), game([0, 0], index=2)]
-    _, problems = dp.statistics(OPTIONS, journal(2, 3), games, {})
+    _, problems = dp.statistics(OPTIONS, journal(2, 3, 4), games, {})
     assert len(problems) == 2
     assert "missing [1]" in problems[0]
     assert "journal records 2" in problems[1]
@@ -179,10 +186,85 @@ def test_statistics_report_a_missing_game_and_a_record_count_that_differs():
 def test_statistics_report_counts_that_differ_from_the_journal():
     games = [game([0, 0], kept={2}, index=0)]
     counts = {"verdict_kept": 1, "verdict_in-check": 2, "games_finished": 2}
-    _, problems = dp.statistics(OPTIONS, journal(1, 1, **counts), games, {})
+    _, problems = dp.statistics(OPTIONS, journal(1, 1, 2, **counts), games, {})
     assert len(problems) == 2
     assert "journal counts 2" in problems[0]
     assert "the journal's verdicts 3" in problems[1]
+
+
+def test_fallbacks_count_finished_and_capped_games_and_agree_with_the_journal():
+    games = [
+        game([0, 0, 0], kept={2}, fallback={3: 5151}, index=0),
+        game([0, 0, 0], status="move-cap", end="move-cap", fallback={3: 15404, 4: 7707}, index=1),
+        Replay(2, "opening-rejected", None, [], "-"),
+        game([0, 0], kept={2}, index=3),
+    ]
+    counts = {"verdict_kept": 2, "verdict_in-check": 3, "fallbacks": 3}
+    lines, problems = dp.statistics(
+        OPTIONS, journal(2, 4, 8, fallback_max_nodes=15404, **counts), games, {}
+    )
+    assert problems == []
+    assert "journal_fallbacks 3" in lines
+    assert "journal_fallback_max_nodes 15404" in lines
+    # 8 searched plies (3 + 3 + 2); 3 played games, the rejected one cannot fall back.
+    assert "fallbacks 3 fraction 0.3750" in lines
+    assert "fallback_games 2 fraction 0.6667" in lines
+    assert "fallback_nodes_min 5151" in lines
+    assert "fallback_nodes_median 7707" in lines
+    assert "fallback_nodes_max 15404" in lines
+    assert "searched_depth_0 3 fraction 0.3750" in lines
+
+
+def test_fallback_counts_that_differ_from_the_journal():
+    games = [game([0, 0], kept={2}, fallback={3: 6000})]
+    counts = {"verdict_kept": 1, "verdict_in-check": 1, "fallbacks": 2, "fallback_max_nodes": 9}
+    _, problems = dp.statistics(OPTIONS, journal(1, 1, 3, **counts), games, {})
+    assert problems == [
+        "searched plies 2, the journal's positions 3",
+        "1 fallbacks in the replays, the journal counts 2",
+        "largest fallback 6000 nodes in the replays, the journal records 9",
+    ]
+
+
+def ply_with(r: Replay, index: int, **fields) -> Replay:
+    plies = [p._replace(**fields) if p.index == index else p for p in r.plies]
+    return Replay(r.index, r.status, r.result, plies, r.end)
+
+
+@pytest.mark.parametrize(
+    ("index", "fields"),
+    [
+        (3, {"depth": 0}),  # a depth-0 label that did not fall back
+        (3, {"fallback_nodes": 5151}),  # a fallback after a label that completed depth 3
+        (2, {"depth": 0, "fallback_nodes": 5151}),  # ply R reuses the balance search
+        (1, {"fallback_nodes": 5151}),  # a random ply
+    ],
+)
+def test_a_fallback_where_none_can_run_is_a_problem(index, fields):
+    r = ply_with(game([0, 0, 0], kept={2}), index, **fields)
+    fallbacks = 1 if fields.get("fallback_nodes") else 0
+    counts = {"verdict_kept": 1, "verdict_in-check": 2, "fallbacks": fallbacks}
+    counts["fallback_max_nodes"] = fields.get("fallback_nodes", 0)
+    _, problems = dp.statistics(OPTIONS, journal(1, 1, 3, **counts), [r], {})
+    assert len(problems) == 1
+    assert problems[0].startswith(f"game 0 ply {index}: depth ")
+
+
+def test_no_fallback_prints_no_node_quantiles():
+    lines, problems = dp.statistics(OPTIONS, journal(1, 1, 1), [game([0], kept={2})], {})
+    assert problems == []
+    assert "fallbacks 0 fraction 0.0000" in lines
+    assert "fallback_games 0 fraction 0.0000" in lines
+    assert not any(line.startswith("fallback_nodes_") for line in lines)
+
+
+def test_parse_counts_refuses_a_journal_without_the_fallback_counts():
+    with pytest.raises(ValueError, match="version 1"):
+        dp.parse_counts("datagen journal 1\nnext_game 1\nend\n")
+    with pytest.raises(ValueError, match="no 'datagen journal 2' header"):
+        dp.parse_counts("")
+    counts = dp.parse_counts("datagen journal 2\nfallbacks 3\nfallback_max_nodes 15404\nend\n")
+    assert counts == {"fallbacks": 3, "fallback_max_nodes": 15404}
 
 
 def test_opening_score_at_an_odd_r_is_converted_to_white():
@@ -190,7 +272,7 @@ def test_opening_score_at_an_odd_r_is_converted_to_white():
     options = dict(OPTIONS, random_plies=3, min_ply=3)
     r = game([80, 0], random_plies=3, kept={4})
     assert r.plies[3].score == -80
-    lines, problems = dp.statistics(options, journal(1, 1), [r], {})
+    lines, problems = dp.statistics(options, journal(1, 1, 2), [r], {})
     assert problems == []
     assert "opening_white_50_to_99 1" in lines
 
@@ -204,7 +286,7 @@ def test_random_plies_are_skipped_by_the_rules():
 def test_duplicate_fraction_comes_from_the_datacheck_output():
     text = "records 200\nduplicate_keys_within_shards 3\nengine datacheck: pass\n"
     values = dp.parse_datacheck(text)
-    lines, _ = dp.statistics(OPTIONS, journal(1, 1), [game([0], kept={2})], values)
+    lines, _ = dp.statistics(OPTIONS, journal(1, 1, 1), [game([0], kept={2})], values)
     assert "duplicate_keys_within_shards 3 fraction 0.0150" in lines
 
 
@@ -213,19 +295,23 @@ def test_main_reads_the_run_and_the_saved_replays(tmp_path, capsys):
     run.mkdir()
     (run / "run.json").write_text(json.dumps(OPTIONS))
     (run / "journal").write_text(
-        "datagen journal 1\nnext_game 1\npositions 3\nverdict kept 1\nrecords 1\nend\n"
+        "datagen journal 2\nnext_game 1\npositions 2\nfallbacks 1\nfallback_max_nodes 5151\n"
+        "verdict kept 1\nverdict no-depth 1\nrecords 1\nend\n"
     )
     replays = tmp_path / "replays"
     replays.mkdir()
     (replays / "game-00000000.txt").write_text(
-        "game 0 status finished end checkmate result 2 plies 3 records 1\n"
-        "ply 0 e2e4 random score 0 depth 0 verdict early-ply\n"
-        "ply 1 e7e5 random score 0 depth 0 verdict early-ply\n"
-        "ply 2 g1f3 searched score 31 depth 3 verdict kept\n"
+        "game 0 status finished end checkmate result 2 plies 4 records 1\n"
+        "ply 0 e2e4 random score 0 depth 0 verdict early-ply fallback 0\n"
+        "ply 1 e7e5 random score 0 depth 0 verdict early-ply fallback 0\n"
+        "ply 2 g1f3 searched score 31 depth 3 verdict kept fallback 0\n"
         f"record {'00' * 32}\n"
+        "ply 3 b8c6 searched score 0 depth 0 verdict no-depth fallback 5151\n"
     )
     assert dp.main([str(run), "--replays", str(replays)]) == 0
     out = capsys.readouterr().out
     assert "opening_white_0_to_49 1" in out
-    assert "journal_verdict_kept 1 fraction 1.0000" in out
+    assert "journal_verdict_kept 1 fraction 0.5000" in out
+    assert "fallbacks 1 fraction 0.5000" in out
+    assert "fallback_nodes_max 5151" in out
     assert out.endswith("datapilot: pass\n")
