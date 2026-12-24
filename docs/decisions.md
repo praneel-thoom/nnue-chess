@@ -336,3 +336,29 @@ Rejected: writing the first legal move (it would look like a searched move); a s
 Not changed: a `go` that has no limit that applies, for example `go mate 3`, `go searchmoves e2e4` or a line with only unknown tokens, is infinite (D-021) and writes `bestmove` only after `stop`.
 
 Revisit when: `mate`, `searchmoves` or `ponder` is supported, or the handling of a `go` without a limit changes.
+
+## D-028 SPRT tooling follow-ups: build checks, no overwrites, footer and header evidence (2026-12-23)
+
+Decision:
+
+- `sprt/compliance.sh --record` refuses unless the tracked tree is clean (`git status --porcelain --untracked-files=no` is empty; `build-match/` is untracked), `build-match/BUILD_INFO` exists, its commit is HEAD, and the SHA-256 of `build-match/engine` equals its `binary_sha256`. These checks come before the `FASTCHESS` check. Without `--record` nothing changes, so `run.sh` check 9 behaves as before. A test drives the refusals in a temporary repository without fastchess.
+- No record overwrites a stored file. `compliance.sh`, `run.sh --determinism-compare`, `enginetools.machine`, `enginetools.b2` and the footer's recheck write `YYYY-MM-DD-<name>.txt`, or `<name>-2.txt`, `<name>-3.txt`, ... when the name is taken, as run mode already did for results files, with exclusive creation.
+- `enginetools.b2.main()` is tested with the build check, `engine bench` (moved unchanged into `bench_positions`), the shell commands and the runs replaced, and the output directory redirected to a temporary directory. The tests fail if either battery refusal is removed, if the after-run refusal moves below the write, or if the `ALLOW_PROTECTED=1` check is removed.
+- The determinism file opens with date, the `--determinism-compare ... --record` command, machine, compiler and configure line (spec 1.4), and each run lists the same fields from its `run-info.txt`, which `run.sh` now writes. `--record` refuses when a run lacks a field or the runs differ in binary SHA-256, compiler or configure line.
+- Results footer:
+  - Games running when fastchess stops are never written to the PGN: fastchess 1.8.3 writes a game, and prints its `Finished game` line, only when the game was not interrupted and no stop is set. The footer lists the games the runner output shows as started and not finished, with game id and round (game 2R - 1 of round R has engine 1 as White), separately from complete games whose pair is incomplete. A fixed-rounds run (canary, determinism) with such a game is aborted.
+  - The number of `Finished game` lines must equal the games in the PGN, apart from a game stopped with no recover option (below); otherwise the run is aborted.
+  - Time forfeits, illegal moves, abandoned games and unterminated games each get a line, zero included, followed by each such game by number. fastchess has no crash termination: a crash is a disconnect, written `abandoned` like a stall, and its exit summary `Crashed: N` counts those same games, so no separate crash figure is printed. Any abandoned game in the PGN aborts the run, since games cut by the stop never reach the PGN; so does a game named in fastchess's "stalled / disconnected and no recover option set" line, which gets a `Finished game` line but is not written to the PGN.
+  - From the engine log: each engine's `uci` option lines, the options fastchess sent with their counts, and the number of `Threads` options sent. A log with no engine traffic, fewer than two engines, no option replies or no `setoption` for an engine aborts the run.
+  - `enginetools.footer --record DEST --original FILE` writes a recheck of a stored run with the current footer, after checking that the run's PGN and engine log hash to the values in `FILE`'s footer. It refuses, writing nothing, when the hashes differ or the option evidence is missing.
+- Results header: the engine's `uci` option lines and whether it offers a `Threads` option, both from one parsed reply to `uci` after the build (check 7); a binary that lists no options stops the run. The `Bench:` and untracked-results lines no longer end in a space, and the compliance line no longer repeats "fastchess" before the version line.
+
+Thread count: the header and footer show that the engine offers no `Threads` option and that fastchess sent none, so a thread count was never set. That the search itself runs on one thread comes from D-021 (the search runs on the main thread; the reader and timer threads do not search), not from these lines.
+
+Not changed: `sprt/results/2026-12-23-m2-hce-vs-material.txt` and every other stored file stay as written. The determinism file is regenerated, and a recheck of the M2 gate run is stored, in a separate change recorded at a commit on `main`. No file under `src/` or `bench/` changes, and the bench total is unchanged, so D-023's M2 gate validity condition is unaffected.
+
+Rationale: a compliance record names HEAD, so it must come from HEAD's build and tracked files. Every record file is named by date only, so a second record on the same day replaced committed raw output, which is never edited after the fact. A refusal that no test exercises can be deleted unnoticed. The footer read only the PGN, so games cut by the stop and the kinds of termination that did not occur were invisible, and "one thread" rested on the config and the source rather than on a stored file.
+
+Rejected: checking the build in `compliance.sh` without `--record` (`run.sh` calls it right after its own build); treating untracked files as dirty for compliance (`build-match/` is untracked); a separate crash count (fastchess counts crashes with stalls as disconnects); putting the options sent in the header (the log exists only after play); editing the stored M2 results file.
+
+Revisit when: the fastchess pin changes (output formats, PGN writing at a stop), the engine gains a `Threads` option, or a time-control test is planned.
