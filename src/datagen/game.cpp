@@ -1,0 +1,184 @@
+#include "datagen/game.hpp"
+
+#include <cstdlib>
+
+#include "datagen/rng.hpp"
+#include "search/score.hpp"
+#include "search/search.hpp"
+
+namespace engine::datagen {
+namespace {
+
+// Every search of a game goes through here. Clearing the table first makes a label a function of
+// the game's moves and the limits alone (D-030): the checker can then repeat any search exactly,
+// and the label does not depend on which positions the same table saw before.
+SearchResult search_fresh(Position& pos, const GameSettings& settings, TranspositionTable& tt) {
+  tt.clear();
+  SearchLimits limits;
+  limits.nodes = settings.nodes;
+  limits.depth = settings.depth;
+  limits.evaluator = settings.evaluator;
+  // No stop flag: an interrupted search would change the label of the move.
+  return search(pos, limits, tt);
+}
+
+int from_white(const Position& pos, int score) {
+  return pos.side_to_move() == Color::WHITE ? score : -score;
+}
+
+}  // namespace
+
+const char* to_string(Termination termination) {
+  switch (termination) {
+    case Termination::kCheckmate:
+      return "checkmate";
+    case Termination::kStalemate:
+      return "stalemate";
+    case Termination::kFiftyMoves:
+      return "fifty-moves";
+    case Termination::kRepetition:
+      return "repetition";
+    case Termination::kInsufficientMaterial:
+      return "insufficient-material";
+    case Termination::kWinAdjudication:
+      return "win-adjudication";
+    case Termination::kMoveCap:
+      break;
+  }
+  return "move-cap";
+}
+
+const char* to_string(GameStatus status) {
+  switch (status) {
+    case GameStatus::kFinished:
+      return "finished";
+    case GameStatus::kMoveCap:
+      return "move-cap";
+    case GameStatus::kOpeningRejected:
+      break;
+  }
+  return "opening-rejected";
+}
+
+void WinAdjudicator::add(int score_white) {
+  if (settings_.plies == 0) return;
+  // valid() requires a positive bound when the rule is on, so at most one of these holds.
+  const bool white = score_white >= settings_.score;
+  const bool black = score_white <= -settings_.score;
+  if (!white && !black) {
+    streak_ = 0;
+  } else if (streak_ > 0 && white_ahead_ == white) {
+    ++streak_;
+  } else {
+    streak_ = 1;
+    white_ahead_ = white;
+  }
+}
+
+std::optional<Result> WinAdjudicator::verdict() const {
+  if (settings_.plies == 0 || streak_ < settings_.plies) return std::nullopt;
+  return white_ahead_ ? Result::kWhiteWins : Result::kBlackWins;
+}
+
+std::optional<Ending> game_end(const Position& pos, std::optional<Result> win, int max_fullmove) {
+  MoveList moves;
+  pos.legal_moves(moves);
+  if (moves.empty()) {
+    if (!pos.in_check()) return Ending{Termination::kStalemate, Result::kDraw};
+    const Result winner =
+        pos.side_to_move() == Color::WHITE ? Result::kBlackWins : Result::kWhiteWins;
+    return Ending{Termination::kCheckmate, winner};
+  }
+  // After the mate test: checkmate on the hundredth ply wins (D-015).
+  if (pos.halfmove_clock() >= 100) return Ending{Termination::kFiftyMoves, Result::kDraw};
+  if (pos.is_repetition(0)) return Ending{Termination::kRepetition, Result::kDraw};
+  if (pos.is_insufficient_material()) {
+    return Ending{Termination::kInsufficientMaterial, Result::kDraw};
+  }
+  if (win.has_value()) return Ending{Termination::kWinAdjudication, *win};
+  if (static_cast<int>(pos.raw().fullMoveNumber()) > max_fullmove) {
+    return Ending{Termination::kMoveCap, Result::kDraw};
+  }
+  return std::nullopt;
+}
+
+bool GameSettings::valid() const {
+  // The record's fullmove byte holds 1 to 255, and every searched position has a fullmove number
+  // of at most max_fullmove, so the cap makes the stored number exact (format.hpp).
+  const bool cap_ok = max_fullmove >= 1 && max_fullmove <= 255;
+  // A bound of 0 with the rule on would count every score of 0 as a win for both sides.
+  const bool win_ok = win.plies >= 0 && (win.plies == 0 || win.score > 0);
+  return nodes >= 1 && depth >= 1 && depth <= kMaxDepth && random_plies >= 0 &&
+         balance_bound >= 0 && opening_attempts >= 1 && cap_ok && win_ok &&
+         filter.min_ply >= random_plies;
+}
+
+GameRecord play_game(std::uint64_t run_seed, std::uint64_t index, const GameSettings& settings,
+                     TranspositionTable& tt) {
+  GameRecord game;
+  game.index = index;
+  game.seed = game_seed(run_seed, index);
+  // One stream per game, used only for the opening, so its draws depend on nothing outside the
+  // game. Redrawn openings continue the same stream.
+  SplitMix64 rng(game.seed);
+
+  Position pos = Position::startpos();
+  std::optional<SearchResult> balance;
+  for (int attempt = 1; attempt <= settings.opening_attempts && !balance; ++attempt) {
+    game.opening_attempts = attempt;
+    game.opening_score.reset();
+    game.plies.clear();
+    pos = Position::startpos();
+    bool ended = false;
+    for (int i = 0; i < settings.random_plies && !ended; ++i) {
+      ended = game_end(pos, std::nullopt, settings.max_fullmove).has_value();
+      if (ended) break;
+      MoveList moves;
+      pos.legal_moves(moves);
+      const auto pick = uniform_below(rng, static_cast<std::uint32_t>(moves.size()));
+      const Move move = moves[static_cast<int>(pick)];
+      game.plies.push_back(Ply{move, true, 0, 0, 0, Verdict::kEarlyPly});
+      pos.make(move);
+    }
+    // An opening in which the game is already over is drawn again, like an unbalanced one.
+    if (ended || game_end(pos, std::nullopt, settings.max_fullmove).has_value()) continue;
+    const SearchResult found = search_fresh(pos, settings, tt);
+    game.opening_score = found.score;
+    if (std::abs(found.score) <= settings.balance_bound) balance = found;
+  }
+  if (!balance) {
+    game.status = GameStatus::kOpeningRejected;
+    game.plies.clear();
+    return game;
+  }
+
+  // The balance search ran on the first position of the game proper, with a cleared table and the
+  // label limits, so it is exactly the search that position would get: it is used as its label.
+  std::optional<SearchResult> pending = balance;
+  WinAdjudicator win(settings.win);
+  for (int ply = settings.random_plies;; ++ply) {
+    const std::optional<Result> verdict = win.verdict();
+    const std::optional<Ending> enforced = game_end(pos, verdict, settings.max_fullmove);
+    if (!settings.win.enforce && !game.win_audit && enforced &&
+        enforced->termination == Termination::kWinAdjudication) {
+      game.win_audit = WinAudit{ply, *verdict};
+    }
+    const std::optional<Ending> end =
+        settings.win.enforce ? enforced : game_end(pos, std::nullopt, settings.max_fullmove);
+    if (end) {
+      game.ending = end;
+      game.status =
+          end->termination == Termination::kMoveCap ? GameStatus::kMoveCap : GameStatus::kFinished;
+      return game;
+    }
+    // game_end found a legal move, so the search returns one, even at depth 0.
+    const SearchResult found = pending ? *pending : search_fresh(pos, settings, tt);
+    pending.reset();
+    game.plies.push_back(Ply{found.best_move, false, found.score, found.depth, found.nodes,
+                             classify(pos, ply, found, settings.filter)});
+    win.add(from_white(pos, found.score));
+    pos.make(found.best_move);
+  }
+}
+
+}  // namespace engine::datagen
