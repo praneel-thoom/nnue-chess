@@ -55,6 +55,7 @@ add_library(
   src/datagen/filter.cpp
   src/datagen/format.cpp
   src/datagen/game.cpp
+  src/datagen/writer.cpp
   src/eval/evaluate.cpp
   src/eval/hce/hce.cpp
   src/eval/material.cpp
