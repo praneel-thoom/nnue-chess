@@ -190,8 +190,11 @@ AFTER_E4_D5 = "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
 
 
 class FakeEngine:
-    def __init__(self, best: str, score: int, refuse_position: bool = False):
+    def __init__(
+        self, best: str, score: int, refuse_position: bool = False, refuse_go: bool = False
+    ):
         self.best, self.score, self.refuse_position = best, score, refuse_position
+        self.refuse_go = refuse_go
         self.sent: list[str] = []
 
     def send(self, line: str) -> None:
@@ -200,6 +203,8 @@ class FakeEngine:
     def until(self, prefix: str) -> list[str]:
         if prefix == "readyok" and self.refuse_position and self.sent[-2].startswith("position"):
             return ["info string error: illegal move", "readyok"]
+        if prefix == "bestmove" and self.refuse_go:
+            return ["info string error: go: nodes needs a number", "bestmove 0000"]
         if prefix == "bestmove":
             return [
                 f"info depth 3 score cp {self.score} nodes 9 pv {self.best}",
@@ -231,6 +236,30 @@ def test_sample_searches_from_the_start_position_with_the_game_moves():
     assert not any(line.startswith("position fen") for line in engine.sent)
     assert engine.sent.index("ucinewgame") < engine.sent.index("position startpos moves e2e4 e7e5")
     assert "go depth 64 nodes 200" in engine.sent
+
+
+def test_sample_of_a_run_without_a_node_limit_sends_depth_only():
+    # datagen takes the largest u64 as "no node limit"; UCI go reads nodes as a signed 64-bit value
+    # and refuses it, so the check sends the depth alone, which leaves the same default limit.
+    engine = FakeEngine("g1f3", 31)
+    game, data, spans, options = sample_case(AFTER_E4_E5, ["e2e4", "e7e5", "g1f3"], 31)
+    for nodes in (2**64 - 1, 2**63):
+        engine.sent.clear()
+        options = dict(options, depth=3, nodes=nodes)
+        assert datacheck.engine_sample(engine, options, [data], spans, [0], lambda g: game) == []
+        assert "go depth 3" in engine.sent
+        assert not any("nodes" in line for line in engine.sent)
+    engine.sent.clear()
+    options = dict(options, nodes=2**63 - 1)
+    assert datacheck.engine_sample(engine, options, [data], spans, [0], lambda g: game) == []
+    assert f"go depth 3 nodes {2**63 - 1}" in engine.sent
+
+
+def test_sample_reports_the_engine_refusing_the_search():
+    engine = FakeEngine("g1f3", 31, refuse_go=True)
+    problems = run_sample(engine, AFTER_E4_E5, ["e2e4", "e7e5", "g1f3"], 31)
+    refusal = "info string error: go: nodes needs a number"
+    assert problems == [f"record 0 (game 7, ply 2): engine refused the search: {refusal}"]
 
 
 def test_sample_reports_a_best_move_the_game_did_not_play():
@@ -455,6 +484,27 @@ def capped_run(tmp_path_factory):
         capture_output=True,
     )
     return run
+
+
+@needs_engine
+def test_a_fixed_depth_run_without_a_node_limit_passes_the_engine_sample(tmp_path, capsys):
+    info = tmp_path / "BUILD_INFO"
+    info.write_text(
+        "commit: test\nconfigure: test\ncompiler: test\ncompiler_version: test\n"
+        f"binary_sha256: {'a' * 64}\n"
+    )
+    args = list(DATAGEN_ARGS)
+    args[args.index("--nodes") + 1] = str(2**64 - 1)
+    args[args.index("--depth") + 1] = "2"
+    run = tmp_path / "run"
+    subprocess.run(
+        [str(ENGINE), "datagen", "--dir", str(run), *args, "--build-info", str(info)],
+        check=True,
+        capture_output=True,
+    )
+    status, out = check(run, "--samples", "8", "--replays", "2", capsys=capsys)
+    assert status == 0, out
+    assert "engine sample: pass (8 records)" in out
 
 
 @needs_engine
