@@ -1,9 +1,10 @@
 # date: 2026-12-23T10:55:40-0500
+# paths: on 2026-12-25 the repository's absolute path was replaced by repository-relative paths ('.' for the repository) and the home directory by '~'; nothing else changed.
 # commit: d84f1f9d9897ae21c0883b4810e7aae7242ff11a
-# engine: /Users/praneelt/code/nnue-chess/build-match/engine
+# engine: build-match/engine
 # engine SHA-256: 376024215519ca92730a773dee86f63f2761b6981c64e1c2f8468db7d8ab6c2e
 # fastchess: fastchess alpha 1.8.3 20261107-d7b47e8
-# command: FASTCHESS=/Users/praneelt/tools/fastchess/v1.8.3-alpha/fastchess sprt/compliance.sh --record
+# command: FASTCHESS=~/tools/fastchess/v1.8.3-alpha/fastchess sprt/compliance.sh --record
 # checker: "$FASTCHESS" --compliance <engine>, 60 s timeout
 # expected steps: 40
 # exit status: 0

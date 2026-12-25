@@ -1,18 +1,19 @@
 # date: 2026-12-23T21:15:44-05:00
+# paths: on 2026-12-25 the repository's absolute path was replaced by repository-relative paths ('.' for the repository) and the home directory by '~'; nothing else changed. Before that change the configure line below was identical to the one in sprt/results/2026-12-23-m2-hce-vs-material.txt, which keeps its absolute paths.
 # command: sprt/run.sh --determinism-compare 20261223-211506-0f4a11c-determinism 20261223-211515-0f4a11c-determinism 20261223-211522-0f4a11c-determinism --record
 # machine: sprt/results/2026-12-23-machine.txt; Mac17,9 Apple M5 Pro; macOS 27.0 (26A428)
 # compiler: Apple clang version 21.0.0 (clang-2100.5.3.3) (/usr/bin/c++)
-# configure: cmake -S /Users/praneelt/code/nnue-chess -B /Users/praneelt/code/nnue-chess/build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# configure: cmake -S . -B build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
 # run 1: 20261223-211506-0f4a11c-determinism
 #   commit: 0f4a11c80d80b7ed184375f4280b851f27d7093b
 #   binary sha256: b9c2c19aafc63115949971325d817d42f1929bbc8102f83d454be6e84f6e4599
 #   concurrency: 4
 #   rounds: 20
 #   overrides: -rounds 20 (config pairs_max 20000); -concurrency 4 (config 4); no -sprt
-#   command: /Users/praneelt/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=/Users/praneelt/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20 -repeat -concurrency 4 -maxmoves 300 -report penta=true -ratinginterval 10 -pgnout file=/Users/praneelt/nnue-chess-runs/20261223-211506-0f4a11c-determinism/games.pgn -log file=/Users/praneelt/nnue-chess-runs/20261223-211506-0f4a11c-determinism/engines.log level=info engine=true
+#   command: ~/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=~/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20 -repeat -concurrency 4 -maxmoves 300 -report penta=true -ratinginterval 10 -pgnout file=~/nnue-chess-runs/20261223-211506-0f4a11c-determinism/games.pgn -log file=~/nnue-chess-runs/20261223-211506-0f4a11c-determinism/engines.log level=info engine=true
 #   compiler: /usr/bin/c++
 #   compiler version: Apple clang version 21.0.0 (clang-2100.5.3.3)
-#   configure: cmake -S /Users/praneelt/code/nnue-chess -B /Users/praneelt/code/nnue-chess/build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+#   configure: cmake -S . -B build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
 #   machine: sprt/results/2026-12-23-machine.txt; Mac17,9 Apple M5 Pro; macOS 27.0 (26A428)
 #   PGN SHA-256: 1ac29b78f5579f509185eb15e0a657d28f598448dff1dabb69fa13f6d4250968
 # run 2: 20261223-211515-0f4a11c-determinism
@@ -21,10 +22,10 @@
 #   concurrency: 4
 #   rounds: 20
 #   overrides: -rounds 20 (config pairs_max 20000); -concurrency 4 (config 4); no -sprt
-#   command: /Users/praneelt/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=/Users/praneelt/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20 -repeat -concurrency 4 -maxmoves 300 -report penta=true -ratinginterval 10 -pgnout file=/Users/praneelt/nnue-chess-runs/20261223-211515-0f4a11c-determinism/games.pgn -log file=/Users/praneelt/nnue-chess-runs/20261223-211515-0f4a11c-determinism/engines.log level=info engine=true
+#   command: ~/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=~/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20 -repeat -concurrency 4 -maxmoves 300 -report penta=true -ratinginterval 10 -pgnout file=~/nnue-chess-runs/20261223-211515-0f4a11c-determinism/games.pgn -log file=~/nnue-chess-runs/20261223-211515-0f4a11c-determinism/engines.log level=info engine=true
 #   compiler: /usr/bin/c++
 #   compiler version: Apple clang version 21.0.0 (clang-2100.5.3.3)
-#   configure: cmake -S /Users/praneelt/code/nnue-chess -B /Users/praneelt/code/nnue-chess/build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+#   configure: cmake -S . -B build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
 #   machine: sprt/results/2026-12-23-machine.txt; Mac17,9 Apple M5 Pro; macOS 27.0 (26A428)
 #   PGN SHA-256: c3801582989fd94cede18e0104054e4991603ebf0ef581bd4da88a8ad82ff839
 # run 3: 20261223-211522-0f4a11c-determinism
@@ -33,10 +34,10 @@
 #   concurrency: 1
 #   rounds: 20
 #   overrides: -rounds 20 (config pairs_max 20000); -concurrency 1 (config 4); no -sprt
-#   command: /Users/praneelt/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=/Users/praneelt/code/nnue-chess/build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=/Users/praneelt/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20 -repeat -concurrency 1 -maxmoves 300 -report penta=true -ratinginterval 10 -pgnout file=/Users/praneelt/nnue-chess-runs/20261223-211522-0f4a11c-determinism/games.pgn -log file=/Users/praneelt/nnue-chess-runs/20261223-211522-0f4a11c-determinism/engines.log level=info engine=true
+#   command: ~/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=build-match/engine name=hce option.Evaluator=HCE option.Hash=16 -engine cmd=build-match/engine name=material option.Evaluator=Material option.Hash=16 -each proto=uci nodes=25000 -openings file=~/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=1 -games 2 -rounds 20 -repeat -concurrency 1 -maxmoves 300 -report penta=true -ratinginterval 10 -pgnout file=~/nnue-chess-runs/20261223-211522-0f4a11c-determinism/games.pgn -log file=~/nnue-chess-runs/20261223-211522-0f4a11c-determinism/engines.log level=info engine=true
 #   compiler: /usr/bin/c++
 #   compiler version: Apple clang version 21.0.0 (clang-2100.5.3.3)
-#   configure: cmake -S /Users/praneelt/code/nnue-chess -B /Users/praneelt/code/nnue-chess/build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+#   configure: cmake -S . -B build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
 #   machine: sprt/results/2026-12-23-machine.txt; Mac17,9 Apple M5 Pro; macOS 27.0 (26A428)
 #   PGN SHA-256: b76ac1b952c4fc8b5d0648e853cc44a6b4307ff73713bf7f600befdd213515f5
 # games per run: [40, 40, 40]
