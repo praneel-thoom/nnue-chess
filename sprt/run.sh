@@ -26,6 +26,9 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shown: paths written into a record, repository-relative and without the home directory.
+# shellcheck source=sprt/paths.sh
+source "$REPO/sprt/paths.sh"
 BUILD="$REPO/build-match"
 ENGINE="$BUILD/engine"
 LOCK="$REPO/sprt/fastchess.lock"
@@ -400,11 +403,11 @@ write_run_info() { # write_run_info DIR ROUNDS CONCURRENCY OVERRIDES
     echo "rounds: $2"
     echo "concurrency: $3"
     echo "overrides: $4"
-    echo "command: $(quoted "${cmd[@]}")"
+    echo "command: $(shown "$(quoted "${cmd[@]}")")"
     # Spec 1.4 fields for the determinism file, which is built from these files (D-028).
     echo "compiler: ${compiler:-}"
     echo "compiler version: ${compiler_version:-}"
-    echo "configure: $configure_line"
+    echo "configure: $(shown "$configure_line")"
     echo "machine: $(machine_line)"
     if [[ $test_mode -eq 1 ]]; then echo "TEST: test-only path (lock $LOCK, config $CONFIG)"; fi
   } >"$1/run-info.txt"
@@ -425,7 +428,7 @@ header() { # the results header, one "# key: value" per line
   echo "# local origin/main: ${origin_main:-not read}"
   echo "# machine: $(machine_line)"
   echo "# compiler: ${compiler_version:-not built} (${compiler:-})"
-  echo "# configure: $configure_line"
+  echo "# configure: $(shown "$configure_line")"
   echo "# bench: ${bench_total:-not run}; HEAD's Bench: line $(git -C "$REPO" log -1 --format=%B HEAD | sed -n 's/^Bench: //p' | sort -u | paste -sd ' ' -)"
   echo "# binary SHA-256: ${binary_sha:-not built}"
   echo "# engine uci options: ${engine_uci_options:-not built}"
@@ -437,8 +440,8 @@ header() { # the results header, one "# key: value" per line
   echo "# shuffle seed: $(kv "$LOCK" shuffle_seed); shuffled SHA-256 $(kv "$LOCK" shuffled_sha256)"
   echo "# config: ${CONFIG#"$REPO"/}"
   sed 's/^/#   /' "$CONFIG"
-  echo "# command: $(quoted "${cmd[@]}")"
-  echo "# run directory: $RUN_DIR"
+  echo "# command: $(shown "$(quoted "${cmd[@]}")")"
+  echo "# run directory: $(shown "$RUN_DIR")"
   echo "# caffeinate: caffeinate -i -w <fastchess pid>"
   echo "# watchdog: ${WATCHDOG_S} s without growth of the PGN or the runner output"
 }
