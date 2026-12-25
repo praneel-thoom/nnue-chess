@@ -47,7 +47,7 @@ Check 7 also reads the engine's reply to `uci`: its option lines go into the res
 
 The canary checks the engine log: each option goes only to its engine, every search command is exactly the configured `go nodes`, every game starts with `ucinewgame`, no option error, the HCE's reported scores not all equal, not every pair 1-1, and nothing is written into the repository. The determinism comparison matches games of three runs by opening and colour and requires identical movetext.
 
-A results file holds a header (commit, clean tree, main or unmerged, local `origin/main` SHA, machine, compiler, configure line, bench total, binary SHA-256, the engine's `uci` options and whether it offers `Threads`, compliance, fastchess version, book, config, the exact command, times), fastchess's output verbatim, and a footer recomputed from the PGN, the runner output and the engine log by `enginetools`:
+A results file holds a header (commit, clean tree, main or unmerged, local `origin/main` SHA, machine, compiler, configure line, bench total, binary SHA-256, the engine's `uci` options and whether it offers `Threads`, compliance, fastchess version, book, config, the exact command, times; paths are written repository-relative and paths under the home directory with `~`, by `sprt/paths.sh`, as in the compliance record and `run-info.txt`), fastchess's output verbatim, and a footer recomputed from the PGN, the runner output and the engine log by `enginetools`:
 
 - pairs keyed by opening; duplicate openings (any marks the run aborted);
 - pentanomial counts recounted and compared with fastchess's;

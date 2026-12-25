@@ -17,6 +17,9 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shown: paths written into a record, repository-relative and without the home directory.
+# shellcheck source=sprt/paths.sh
+source "$REPO/sprt/paths.sh"
 LOCK="$REPO/sprt/fastchess.lock"
 TIMEOUT_S=60
 # fastchess v1.8.3-alpha, app/src/engine/compliance.hpp: 40 steps (start, isready, id name and
@@ -149,11 +152,11 @@ record_flag=""
 [[ $record -eq 1 ]] && record_flag=" --record"
 report="# date: $(date '+%Y-%m-%dT%H:%M:%S%z')
 # commit: $(git -C "$REPO" rev-parse HEAD)
-# engine: $engine
+# engine: $(shown "$engine")
 # engine SHA-256: $(shasum -a 256 "$engine" | cut -d ' ' -f 1)${build_state:+
 # build: $build_state}
 # fastchess: $version_line
-# command: FASTCHESS=$FASTCHESS sprt/compliance.sh$record_flag
+# command: $(shown "FASTCHESS=$FASTCHESS") sprt/compliance.sh$record_flag
 # checker: \"\$FASTCHESS\" --compliance <engine>, ${TIMEOUT_S} s timeout
 # expected steps: $EXPECTED_STEPS
 # exit status: $status

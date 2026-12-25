@@ -53,6 +53,7 @@ def repo(tmp_path):
     root = tmp_path / "repo"
     (root / "sprt").mkdir(parents=True)
     shutil.copy2(REPO / "sprt" / "compliance.sh", root / "sprt" / "compliance.sh")
+    shutil.copy2(REPO / "sprt" / "paths.sh", root / "sprt" / "paths.sh")
     shutil.copy2(REPO / "sprt" / "fastchess.lock", root / "sprt" / "fastchess.lock")
     (root / "README").write_text("tracked\n")
     env = clean_env(tmp_path)
@@ -151,3 +152,33 @@ def test_missing_engine_refused(repo):
     assert_refused(
         run(root, env), f"compliance.sh: refused: no engine at {root}/build-match/engine"
     )
+
+
+def test_record_names_no_home_directory_or_absolute_repository_path(repo, tmp_path):
+    # A fake fastchess under a fake home directory that passes every step: the stored record shows
+    # the engine repository-relative and FASTCHESS under "~".
+    root, env, _, _ = repo
+    home = tmp_path / "home"
+    fastchess = home / "tools" / "fastchess"
+    fastchess.parent.mkdir(parents=True)
+    version = next(
+        line.split("=", 1)[1]
+        for line in (REPO / "sprt" / "fastchess.lock").read_text().splitlines()
+        if line.startswith("fastchess_version_line=")
+    )
+    steps = "".join(f"echo 'Passed Step {n}: x'; " for n in range(1, 41))
+    fastchess.write_text(
+        "#!/bin/sh\n"
+        f"if [ \"$1\" = --version ]; then echo '{version}'; exit 0; fi\n"
+        f"{steps}echo 'Engine passed all compliance checks.'\n"
+    )
+    fastchess.chmod(0o755)
+    env = dict(env, HOME=str(home), FASTCHESS=str(fastchess))
+    done = run(root, env)
+    assert done.returncode == 0, done
+    (record,) = (root / "sprt" / "results").iterdir()
+    text = record.read_text()
+    assert str(root) not in text and str(home) not in text
+    lines = text.splitlines()
+    assert "# engine: build-match/engine" in lines
+    assert "# command: FASTCHESS=~/tools/fastchess sprt/compliance.sh --record" in lines

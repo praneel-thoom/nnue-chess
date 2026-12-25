@@ -6,8 +6,10 @@ writes nothing.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -45,3 +47,31 @@ def test_compliance_line_names_fastchess_once(header):
 def test_engine_option_lines(header):
     assert "# engine uci options: not built" in header
     assert "# engine Threads option: not built" in header
+
+
+def test_header_names_no_home_directory_or_absolute_repository_path():
+    # Paths under the home directory in the environment, as on the machine that records results.
+    home = Path.home()
+    env = dict(
+        os.environ,
+        FASTCHESS=str(home / "tools" / "fastchess"),
+        SPRT_RUNS=str(home / "runs"),
+        SPRT_BOOK=str(home / "books" / "book.epd"),
+    )
+    done = subprocess.run(
+        ["bash", str(REPO / "sprt" / "run.sh"), "--dry-run"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+    )
+    lines = done.stdout.splitlines()
+    assert [line for line in lines if str(home) in line or str(REPO) in line] == []
+    (configure,) = [line for line in lines if line.startswith("# configure: ")]
+    assert configure.startswith("# configure: cmake -S . -B build-match ")
+    (command,) = [line for line in lines if line.startswith("# command: ")]
+    assert command.startswith("# command: ~/tools/fastchess -engine cmd=build-match/engine ")
+    assert "file=~/books/book.epd " in command
+    (run_dir,) = [line for line in lines if line.startswith("# run directory: ")]
+    assert run_dir.startswith("# run directory: ~/runs/")
