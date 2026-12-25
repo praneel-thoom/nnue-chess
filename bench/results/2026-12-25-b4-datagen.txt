@@ -1,0 +1,359 @@
+# Datagen B4 (spec Section 8): time of the N5 budget, 10 runs of the same 1,000 games, raw output below each command.
+# Part of the datagen pilot; the other steps are in bench/results/2026-12-24-datagen-pilot.txt.
+# Commit: 0d37b39464c58f4cf56a58804a4e43f97bba2599 (engine binary build-datagen/engine, BUILD_INFO below)
+# Machine: Mac17,9, Apple M5 Pro, 5 performance + 10 efficiency cores, 24 GiB; macOS 27.0 (26A428), Darwin 27.0.0
+# Compiler: Apple clang version 21.0.0 (clang-2100.5.3.3)
+# Flags: cmake -S . -B build-datagen -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# Paths are repository-relative. uv commands run from train/ (uv project); the others from the repository root.
+# Each timed run includes uv and driver start: the 20-game slice of the pilot took 0.31 s real in total, so
+# start-up is at most about 3% of a 1,000-game run here. The driver's lines
+# suggesting Time Machine and Spotlight exclusions print absolute paths and are left out. In the
+# state before each run (date, power source, thermal warnings, top three processes by CPU), the
+# interactive terminal session's own process is shown as "(interactive session)".
+# Table 1 MiB: the 16 and 1 MiB runs of the pilot's step 4a gave identical shards (D-033).
+# B4 here covers the 5,000-node budget only; it is redone if the long run uses another budget.
+
+## BUILD_INFO
+commit: 0d37b39464c58f4cf56a58804a4e43f97bba2599
+configure: cmake -S . -B build-datagen -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+compiler: /usr/bin/c++
+compiler_version: Apple clang version 21.0.0 (clang-2100.5.3.3)
+binary_sha256: 23d3f82d67d1d73d359184dd34f84c25fb980642eb79e0f203df40be19911433
+
+## Step 5: B4, N5 budget, 10 runs of games 0 to 999, threads 4, table 1 MiB
+## Main CI before the series (rerun of the command at the time of writing; it lists the same run):
+## $ gh run list --branch main --limit 2 --json conclusion,status,headSha,databaseId
+## [{"conclusion":"success","databaseId":51653636871,"headSha":"7b039c1f413d10b8e5d6b545e12c67d2739028cf","status":"completed"},{"conclusion":"success","databaseId":51642783314,"headSha":"d583fa0fdd2b22a42b12d1e157cb17ba70d4234b","status":"completed"}]
+## The batch runs under caffeinate -i (the driver also runs the engine under caffeinate -i -m -s).
+## Timed: real seconds of /usr/bin/time -p around the driver call, which includes uv and driver start.
+
+### b4-n5-01, state before the run
+Fri Dec 25 16:52:07 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  6.5 (interactive session)
+  2.7 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  2.4 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-01 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:52:07Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:52:08Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:52:09Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:52:09Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:52:10Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:52:11Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:52:12Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:52:13Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:52:14Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:52:15Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:52:16Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:52:16Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 9.04
+user 35.15
+sys 0.08
+
+### b4-n5-02, state before the run
+Fri Dec 25 16:52:16 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  4.0 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  1.0 /usr/libexec/xprotectd
+  0.9 /usr/libexec/airportd
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-02 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:52:16Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:52:17Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:52:18Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:52:19Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:52:21Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:52:23Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:52:24Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:52:26Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:52:27Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:52:28Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:52:29Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:52:29Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 13.12
+user 51.82
+sys 0.10
+
+### b4-n5-03, state before the run
+Fri Dec 25 16:52:29 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  2.8 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  0.8 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  0.5 /System/Library/CoreServices/powerd.bundle/powerd
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-03 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:52:29Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:52:30Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:52:31Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:52:32Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:52:33Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:52:34Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:52:35Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:52:37Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:52:38Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:52:39Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:52:40Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:52:40Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 10.69
+user 42.06
+sys 0.09
+
+### b4-n5-04, state before the run
+Fri Dec 25 16:52:40 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  4.5 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  1.3 /usr/libexec/xprotectd
+  1.3 /System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-04 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:52:40Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:52:41Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:52:42Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:52:43Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:52:44Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:52:45Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:52:46Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:52:47Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:52:48Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:52:49Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:52:50Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:52:50Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 10.02
+user 39.24
+sys 0.08
+
+### b4-n5-05, state before the run
+Fri Dec 25 16:52:50 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  3.6 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  0.9 (interactive session)
+  0.9 /System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-05 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:52:50Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:52:51Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:52:52Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:52:53Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:52:54Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:52:55Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:52:56Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:52:57Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:52:58Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:52:58Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:52:59Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:52:59Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 9.75
+user 38.38
+sys 0.08
+
+### b4-n5-06, state before the run
+Fri Dec 25 16:53:00 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  3.0 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  1.1 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  0.4 (interactive session)
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-06 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:53:00Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:53:01Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:53:02Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:53:03Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:53:04Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:53:04Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:53:05Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:53:06Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:53:07Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:53:08Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:53:09Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:53:09Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 9.69
+user 38.15
+sys 0.08
+
+### b4-n5-07, state before the run
+Fri Dec 25 16:53:09 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  3.8 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  1.1 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  0.9 /usr/libexec/xprotectd
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-07 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:53:09Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:53:10Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:53:11Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:53:12Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:53:13Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:53:14Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:53:15Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:53:16Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:53:17Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:53:18Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:53:19Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:53:19Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 9.65
+user 37.90
+sys 0.08
+
+### b4-n5-08, state before the run
+Fri Dec 25 16:53:19 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  2.6 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  0.8 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  0.5 (interactive session)
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-08 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:53:19Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:53:20Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:53:21Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:53:22Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:53:23Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:53:24Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:53:25Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:53:26Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:53:27Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:53:28Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:53:29Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:53:29Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 9.60
+user 37.76
+sys 0.08
+
+### b4-n5-09, state before the run
+Fri Dec 25 16:53:29 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  4.5 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  1.1 /System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter
+  1.0 (interactive session)
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-09 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:53:29Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:53:30Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:53:31Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:53:32Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:53:33Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:53:34Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:53:34Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:53:36Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:53:36Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:53:37Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:53:38Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:53:38Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 9.64
+user 37.92
+sys 0.08
+
+### b4-n5-10, state before the run
+Fri Dec 25 16:53:38 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  3.4 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  0.9 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  0.6 cloudphotod
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name b4-n5-10 -- --seed 20261224 --random-plies 8 --min-ply 8 --balance-bound 32000 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 5000 --depth 127
+2026-12-25T16:53:38Z start seed 20261224 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T16:53:39Z checkpoint shard 0 bytes 228224 next_game 100 records 7132 positions 10883
+2026-12-25T16:53:40Z checkpoint shard 0 bytes 456672 next_game 200 records 14271 positions 21857
+2026-12-25T16:53:41Z checkpoint shard 0 bytes 687424 next_game 300 records 21482 positions 32990
+2026-12-25T16:53:42Z checkpoint shard 0 bytes 918880 next_game 400 records 28715 positions 44024
+2026-12-25T16:53:43Z checkpoint shard 0 bytes 1131584 next_game 500 records 35362 positions 54292
+2026-12-25T16:53:44Z checkpoint shard 0 bytes 1360064 next_game 600 records 42502 positions 65258
+2026-12-25T16:53:45Z checkpoint shard 0 bytes 1595552 next_game 700 records 49861 positions 76648
+2026-12-25T16:53:46Z checkpoint shard 0 bytes 1816128 next_game 800 records 56754 positions 87220
+2026-12-25T16:53:47Z checkpoint shard 0 bytes 2027712 next_game 900 records 63366 positions 97383
+2026-12-25T16:53:48Z checkpoint shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+2026-12-25T16:53:48Z complete shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+datagen: complete: shard 0 bytes 2248256 next_game 1000 records 70258 positions 107935
+real 9.60
+user 37.64
+sys 0.08
+
+$ shasum -a 256 data/runs/b4-n5-*/shard-0000.bin data/runs/b4-n5-*/journal
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-01/shard-0000.bin
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-02/shard-0000.bin
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-03/shard-0000.bin
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-04/shard-0000.bin
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-05/shard-0000.bin
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-06/shard-0000.bin
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-07/shard-0000.bin
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-08/shard-0000.bin
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-09/shard-0000.bin
+8ee4275c4cf07e59e0d03b2fd9521bebdf4652f3a70a0d1095eb7348603a1e84  data/runs/b4-n5-10/shard-0000.bin
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-01/journal
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-02/journal
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-03/journal
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-04/journal
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-05/journal
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-06/journal
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-07/journal
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-08/journal
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-09/journal
+0e02c37d0bbc58ad61b338daa7284e76ec8e0bcf72af0150a0a04dfc3fee1eb9  data/runs/b4-n5-10/journal
+
+$ python3 data/b4-stats.py bench/results/2026-12-25-b4-datagen.txt   (quartiles: statistics.quantiles, method inclusive)
+b4-n5-01 games 1000 records 70258 positions 107935 real 9.04
+b4-n5-02 games 1000 records 70258 positions 107935 real 13.12
+b4-n5-03 games 1000 records 70258 positions 107935 real 10.69
+b4-n5-04 games 1000 records 70258 positions 107935 real 10.02
+b4-n5-05 games 1000 records 70258 positions 107935 real 9.75
+b4-n5-06 games 1000 records 70258 positions 107935 real 9.69
+b4-n5-07 games 1000 records 70258 positions 107935 real 9.65
+b4-n5-08 games 1000 records 70258 positions 107935 real 9.60
+b4-n5-09 games 1000 records 70258 positions 107935 real 9.64
+b4-n5-10 games 1000 records 70258 positions 107935 real 9.60
+real_seconds median 9.670 p25 9.610 p75 9.953 min 9.04 max 13.12
+positions_per_hour median 40182799 p25 39047512 p75 40433638 iqr 1386126
+records_per_hour median 26156141 p25 25417150 p75 26319419 iqr 902269
+
+Source of data/b4-stats.py (not in the repository; reproduced here):
+    """B4 rates from the pilot results file: real seconds of the b4-n5 runs and the journal counts."""
+    
+    import re
+    import statistics
+    import sys
+    
+    text = open(sys.argv[1]).read()
+    runs = re.findall(r"### (b4-n5-\d+), state before the run.*?complete: shard 0 bytes \d+ next_game (\d+) records (\d+) positions (\d+)\nreal ([\d.]+)", text, re.S)
+    assert len(runs) == 10, len(runs)
+    for name, games, records, positions, real in runs:
+        print(name, "games", games, "records", records, "positions", positions, "real", real)
+    assert len({r[1:4] for r in runs}) == 1
+    secs = [float(r[4]) for r in runs]
+    records, positions = int(runs[0][2]), int(runs[0][3])
+    def summary(label, values):
+        q1, q2, q3 = statistics.quantiles(values, n=4, method="inclusive")
+        print(f"{label} median {q2:.0f} p25 {q1:.0f} p75 {q3:.0f} iqr {q3 - q1:.0f}")
+    q1, q2, q3 = statistics.quantiles(secs, n=4, method="inclusive")
+    print(f"real_seconds median {q2:.3f} p25 {q1:.3f} p75 {q3:.3f} min {min(secs)} max {max(secs)}")
+    summary("positions_per_hour", [positions * 3600 / s for s in secs])
+    summary("records_per_hour", [records * 3600 / s for s in secs])
+

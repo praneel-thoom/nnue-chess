@@ -445,3 +445,27 @@ The datagen golden hash (D-030, four games at 200 nodes per move) changes, both 
 Rejected: dropping every game with a search that completed no iteration (loses games, and the rate is not known yet); a higher node budget alone (it moves the threshold without removing it); pruning in quiescence (a search change, with its own SPRT, outside data generation); a node cap on the fallback (see above).
 
 Revisit when: the pilot reports the fallback count and the largest fallback node count, or quiescence gains pruning.
+
+## D-033 Datagen pilot: table size, checks and tools (2026-12-25)
+
+Decision: data generation runs with a 1 MiB table (`--hash 1`), cleared before every search as before (D-030). The pilot's tools stay: `train/enginetools/datapilot.py` rebuilds the statistics the run does not write (opening balance, completed depth, game length, depth-1 fallbacks, and offline audits of win and draw adjudication rules) from the replay texts, the journal and the checker output, and `datacheck.py --save-replays <dir>` writes one replay text per game for it. `datacheck.py` samples a run without a node limit (`--nodes` at the u64 maximum, as a fixed-depth run uses) with `go depth` alone, since UCI `go` reads `nodes` as a signed 64-bit value; the search is the same, as the default node limit is that maximum.
+
+What the pilot measures: label depth, generation cost, reproducibility, resume, and the filter and adjudication statistics. It does not measure label quality, so it cannot show that one node budget gives better training data than another; that needs training runs.
+
+Evidence, with commands and raw output in `bench/results/2026-12-24-datagen-pilot.txt` and `bench/results/2026-12-25-b4-datagen.txt`, every run at commit 0d37b39 with one engine binary; the second check of the fixed-depth run and the driver refusals ran at f97059c, which changes only `train/` (the binary rebuilt there has the same SHA-256):
+
+- Table size: at 5,000 nodes (1,000 games), 10,000 nodes (1,000 games) and fixed depth 3 (1,000 games), the 16 MiB and 1 MiB tables gave byte-identical shards and journals. The size changes no record in these runs.
+- Reproducibility: 200 games at 4 threads, 1 thread and 4 threads again gave identical shard, journal and run file SHA-256; so did a run whose engine was killed (SIGKILL) and one stopped with SIGINT, each resumed.
+- Checks: all three 1,000-game runs pass the engine checker, the cross-language decode, the replay of every game and 1,000 engine samples each. Their manifests are in `data-manifests/pilot-*.txt`, with the run files next to them.
+- B4: the 5,000-node budget at 4 threads, 10 runs of the same 1,000 games, all with the same shard SHA-256; the file gives the median and interquartile range of positions searched and records kept per hour, and a projection at several dataset sizes is in the pilot file. It holds for that budget only and is redone if the long run uses another.
+- Move cap: no game of the three 1,000-game runs reached full move 254, so the cap dropped none.
+- Depth-1 fallback (D-032): the pilot file gives the count, the games that contain one, the node-count quantiles and the node sum per configuration. The exact share of all searched nodes is not computed: the journal records the fallback count and the largest fallback, the replay texts each fallback's nodes, and neither the label searches' node counts.
+- Fixed depth: the depth chosen for the fixed-depth configuration (3) is the one most searched plies completed at 5,000 nodes in a 20-game slice, written down before the 1,000-game runs.
+
+Candidate draw adjudication rule, audited offline only: from full move M on, the last N searched plies all scored within D centipawns of 0 from White, the rule match runners use. The engine has no draw rule; adopting one is a code change in `src/datagen/game.cpp` with its own tests.
+
+Open, for later entries: the node budget of the long run, whether to enforce win adjudication and with which score and length, whether to add the draw rule, the balance bound (left open at 32,000 in the pilot so every opening score was seen), the dataset size, and the other parameters the pilot ran with: 8 random plies, records from ply 8 on, a journal every 100 games or 60 s, a disk floor of 10,240 MB, and the check sizes of a long run (the pilot replayed every game and sampled 1,000 records per run). The pilot's audit lines give each rule's fires and errors for these choices.
+
+Rejected: keeping 16 MiB (the same records; in one run of each configuration the 16 MiB run took longer, which is a single observation, not a B4 measurement).
+
+Revisit when: a run at another budget or depth shows records that differ with the table size, or the search gains state that outlives one search.
