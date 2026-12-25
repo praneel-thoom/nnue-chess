@@ -4,7 +4,8 @@
 # machine: Mac17,9, Apple M5 Pro
 # os: ProductName: macOS ProductVersion: 27.0 BuildVersion: 26A428
 # compiler: Apple clang version 21.0.0 (clang-2100.5.3.3) (/usr/bin/c++)
-# configure: cmake -S /Users/praneelt/code/nnue-chess -B /Users/praneelt/code/nnue-chess/build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# configure: cmake -S . -B build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# paths: the configure line's absolute paths were made repository-relative on 2026-12-25; nothing else changed.
 # options: Hash 16 MiB; Evaluator alternated HCE, Material, ... ; positions and depth from `engine bench` (16 positions, depth 7)
 # command (from train/): uv run --frozen --no-sync --offline python -m enginetools.b2 --runs 20 --record
 # statistic: per run, total nodes * 1000 / total engine-reported time in ms over the 16 positions; median and IQR (quartiles, inclusive method) per evaluator
