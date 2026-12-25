@@ -48,6 +48,8 @@ DRAW_SCORES = (10, 20)
 OPENING_BOUNDS = (50, 100, 150, 200, 300, 400, 600)
 OPENING_BUCKET = 50
 OPENING_LIMIT = 500
+# Mate scores: within MAX_PLY plies of MATE (src/search/score.hpp, is_mate_score).
+MATE, MAX_PLY = 32000, 128
 
 WHITE_WINS, DRAW, BLACK_WINS = 2, 1, 0  # result byte (format.py)
 
@@ -192,8 +194,28 @@ def fraction(part: int, whole: int) -> str:
     return f"{part / whole:.4f}" if whole else "-"
 
 
+def bound_counts(opening: list[int], bounds: tuple[int, ...]) -> list[str]:
+    """For each balance bound, the openings it would reject among `opening` (White scores).
+
+    The engine keeps an opening when |score| <= bound (src/datagen/game.cpp), so these count
+    |score| > bound. They are counts over the openings the run kept: in a run a rejected opening is
+    drawn again from the same game's stream, so a bound changes which games are played, not only
+    how many. A bound at or above the run's own bound counts 0 by construction.
+    """
+    out = [f"bound_openings {len(opening)}"]
+    out.append(f"bound_mate_scores {sum(1 for s in opening if abs(s) >= MATE - MAX_PLY)}")
+    for b in bounds:
+        n = sum(1 for s in opening if abs(s) > b)
+        out.append(f"bound_{b}_rejected {n} fraction {fraction(n, len(opening))}")
+    return out
+
+
 def statistics(
-    options: dict, journal: dict[str, int], replays: list[Replay], datacheck: dict[str, int]
+    options: dict,
+    journal: dict[str, int],
+    replays: list[Replay],
+    datacheck: dict[str, int],
+    bounds: tuple[int, ...] = (),
 ) -> tuple[list[str], list[str]]:
     """(statistic lines, problems)."""
     out: list[str] = []
@@ -245,6 +267,9 @@ def statistics(
     for b in OPENING_BOUNDS:
         n = sum(1 for s in opening if abs(s) > b)
         out.append(f"opening_abs_above_{b} {n} fraction {fraction(n, len(opening))}")
+    if bounds:
+        out.append(f"bound_run_bound {options['balance_bound']}")
+        out.extend(bound_counts(opening, bounds))
     buckets = Counter(opening_bucket(s) for s in opening)
     for name, n in sorted(buckets.items(), key=lambda kv: _bucket_key(kv[0])):
         out.append(f"opening_white_{name} {n}")
@@ -380,11 +405,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("run", type=Path)
     parser.add_argument("--replays", type=Path, required=True)
     parser.add_argument("--datacheck", type=Path)
+    parser.add_argument("--bounds", help="comma-separated balance bounds to count")
     args = parser.parse_args(argv)
+    bounds: tuple[int, ...] = ()
+    if args.bounds is not None:
+        parts = args.bounds.split(",")
+        # isascii: str.isdigit also accepts digits that int() refuses or reads differently.
+        values = [int(p) for p in parts if p.isascii() and p.isdigit()]
+        if len(values) != len(parts) or values != sorted(set(values)):
+            parser.error("--bounds takes increasing non-negative integers, comma-separated")
+        bounds = tuple(values)
     options = json.loads((args.run / "run.json").read_text())
     journal = parse_counts((args.run / "journal").read_text())
     datacheck = parse_datacheck(args.datacheck.read_text()) if args.datacheck else {}
-    lines, problems = statistics(options, journal, load_replays(args.replays), datacheck)
+    lines, problems = statistics(
+        options, journal, load_replays(args.replays), datacheck, bounds=bounds
+    )
     for line in lines:
         print(line)
     for p in problems:

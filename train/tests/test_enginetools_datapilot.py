@@ -315,3 +315,37 @@ def test_main_reads_the_run_and_the_saved_replays(tmp_path, capsys):
     assert "fallbacks 1 fraction 0.5000" in out
     assert "fallback_nodes_max 5151" in out
     assert out.endswith("datapilot: pass\n")
+
+
+def test_bound_counts_reject_above_the_bound_and_keep_at_it():
+    # The engine keeps an opening when |score| <= bound (src/datagen/game.cpp), so a score equal
+    # to the bound is kept and one above it rejected. Mate scores are counted on their own line.
+    # 31871 is not a mate score and -31872 is (is_mate_score: |s| >= 32000 - 128).
+    opening = [100, -100, 101, -150, 0, 31871, -31872]
+    lines = dp.bound_counts(opening, (100, 150, 32000))
+    assert lines == [
+        "bound_openings 7",
+        "bound_mate_scores 1",
+        "bound_100_rejected 4 fraction 0.5714",
+        "bound_150_rejected 2 fraction 0.2857",
+        "bound_32000_rejected 0 fraction 0.0000",
+    ]
+
+
+def test_statistics_prints_bound_counts_only_when_asked():
+    games = [game([30, 0], index=0), game([-120, 0], index=1)]
+    counts = {"verdict_in-check": 4}
+    plain, _ = dp.statistics(OPTIONS, journal(0, 2, 4, **counts), games, {})
+    assert not any(line.startswith("bound_") for line in plain)
+    asked, problems = dp.statistics(OPTIONS, journal(0, 2, 4, **counts), games, {}, bounds=(100,))
+    assert problems == []
+    assert f"bound_run_bound {OPTIONS['balance_bound']}" in asked
+    assert "bound_openings 2" in asked
+    assert "bound_100_rejected 1 fraction 0.5000" in asked
+
+
+@pytest.mark.parametrize("text", ["", "100,x", "100,-5", "200,100", "100,100", "\u00b2", "1\u0663"])
+def test_bounds_argument_must_be_increasing_non_negative_integers(text, capsys):
+    with pytest.raises(SystemExit):
+        dp.main(["run", "--replays", "r", "--bounds", text])
+    assert "--bounds takes increasing non-negative integers" in capsys.readouterr().err
