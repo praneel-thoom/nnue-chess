@@ -593,8 +593,12 @@ def engine_sample(
         if refused:
             problems.append(f"{where}: engine refused the position: {refused[0]}")
             continue
-        engine.send(f"go depth {options['depth']} nodes {options['nodes']}")
+        engine.send(go_command(options))
         lines = engine.until("bestmove")
+        refused = errors(lines)
+        if refused:
+            problems.append(f"{where}: engine refused the search: {refused[0]}")
+            continue
         best = lines[-1].split()[1]
         score = last_score(lines)
         if score is None or score[0] != "cp":
@@ -610,6 +614,23 @@ def engine_sample(
         if not is_quiet_move(stored.fen, best):
             problems.append(f"{where}: best move {best} is a capture or a promotion")
     return problems
+
+
+# The largest value UCI go accepts for nodes: it reads a signed 64-bit number.
+UCI_MAX_NODES = 2**63 - 1
+
+
+def go_command(options: dict) -> str:
+    """The UCI go command for the run's label limits.
+
+    datagen takes --nodes up to the largest u64, which is also the default of SearchLimits.nodes
+    and means no node limit. UCI go refuses nodes above the signed 64-bit maximum, so such a run sends
+    the depth alone and keeps the default limit. The search is the same: no search reaches 2^63
+    nodes, so a limit at or above it never stops one.
+    """
+    if options["nodes"] > UCI_MAX_NODES:
+        return f"go depth {options['depth']}"
+    return f"go depth {options['depth']} nodes {options['nodes']}"
 
 
 if __name__ == "__main__":
