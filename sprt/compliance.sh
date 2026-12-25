@@ -106,7 +106,8 @@ if [[ ! -x "$engine" ]]; then
   exit 2
 fi
 
-out="$(mktemp -t compliance)"
+# An explicit template: GNU mktemp (Linux) refuses "-t compliance" with "too few X's".
+out="$(mktemp "${TMPDIR:-/tmp}/compliance.XXXXXX")"
 trap 'rm -f "$out"' EXIT
 "$FASTCHESS" --compliance "$engine" >"$out" 2>&1 &
 pid=$!
