@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from enginetools import b2
@@ -117,6 +119,48 @@ def test_main_records_on_ac_power(tmp_path, monkeypatch):
     world.pmset = [AC, AC]
     assert world.main("--record") == 0
     assert len(written(tmp_path)) == 2
+
+
+def test_record_writes_repository_relative_configure_paths(tmp_path, monkeypatch):
+    # sprt/run.sh writes BUILD_INFO's configure line with the repository's absolute path; the
+    # record must not carry it (it names the home directory).
+    monkeypatch.setenv("ALLOW_PROTECTED", "1")
+    results_dir(tmp_path).mkdir(parents=True)
+    world = FakeWorld(monkeypatch, tmp_path, [AC, AC])
+    configure = f"cmake -S {tmp_path} -B {tmp_path}/build-match -G Ninja -DOUT={tmp_path}-runs/x"
+    monkeypatch.setattr(b2, "verify_build", world.record("verify_build", {
+        "commit": "abc", "binary_sha256": "f" * 64, "compiler": "c++",
+        "compiler_version": "clang", "configure": configure,
+    }))  # fmt: skip
+    assert world.main("--record") == 0
+    (name,) = written(tmp_path)
+    text = (results_dir(tmp_path) / name).read_text()
+    line = next(x for x in text.splitlines() if x.startswith("# configure: "))
+    # A sibling path that only starts with the repository's path is left alone.
+    assert line == f"# configure: cmake -S . -B build-match -G Ninja -DOUT={tmp_path}-runs/x"
+
+
+def test_repository_relative():
+    repo, home = Path("/home/u/code/re.po"), Path("/home/u")
+    text = (
+        "cmake -S /home/u/code/re.po -B /home/u/code/re.po/build /home/u/code/re.po-x "
+        "/home/u/code/reXpo/build /mnt/home/u/code/re.po/b -DX=/home/u/code/re.po/y "
+        "/private/home/u/code/re.po /home/u/code/re.po"
+    )
+    # The repository's sibling and a path that only contains it are not the repository; home
+    # paths left after that become "~"; "." in the name is not a regex wildcard ("reXpo").
+    assert b2.repository_relative(text, repo, home) == (
+        "cmake -S . -B build ~/code/re.po-x ~/code/reXpo/build /mnt/home/u/code/re.po/b -DX=y "
+        "/private/home/u/code/re.po ."
+    )
+
+
+def test_repository_relative_masks_another_spelling_of_the_home_directory():
+    # The repository reached through a symlink: its path does not match REPO, but the home
+    # directory is still replaced.
+    text = "cmake -S /home/u/link/repo -B /home/u/link/repo/build"
+    out = b2.repository_relative(text, Path("/real/repo"), Path("/home/u"))
+    assert out == "cmake -S ~/link/repo -B ~/link/repo/build"
 
 
 def test_main_refuses_battery_before_the_runs(tmp_path, monkeypatch):

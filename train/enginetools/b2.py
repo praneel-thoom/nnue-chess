@@ -48,6 +48,23 @@ class BenchPosition:
     nodes: int
 
 
+def repository_relative(text: str, repo: Path, home: Path | None = None) -> str:
+    """`text` with the repository's absolute path made relative: "." for the repository itself.
+
+    sprt/run.sh writes BUILD_INFO's configure line with absolute paths, which name the home
+    directory; the stored record keeps paths repository-relative. Only whole paths match: one that
+    starts after a space or "=" and ends at a "/", a space or the end, so a sibling such as
+    <repo>-runs is left as it is. Any home path still left (another spelling of the repository, as
+    through a symlink, or a path outside it) becomes "~".
+    """
+    start = r"(?<![^\s=])"
+    root = re.escape(str(repo))
+    text = re.sub(start + root + r"/(?=\S)", "", text)
+    text = re.sub(start + root + r"(?=\s|$)", ".", text)
+    home = Path.home() if home is None else home
+    return re.sub(start + re.escape(str(home)) + r"(?=/|\s|$)", "~", text)
+
+
 def read_build_info(path: Path) -> dict[str, str]:
     info = {}
     for line in path.read_text().splitlines():
@@ -234,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
         ),
         "# os: " + " ".join(shell(["sw_vers"]).split()),
         f"# compiler: {info.get('compiler_version', '?')} ({info.get('compiler', '?')})",
-        f"# configure: {info.get('configure', '?')}",
+        f"# configure: {repository_relative(info.get('configure', '?'), REPO)}",
         (
             f"# options: Hash {HASH_MIB} MiB; Evaluator alternated HCE, Material, ... ; "
             f"positions and depth from `engine bench` ({len(positions)} positions, depth "
