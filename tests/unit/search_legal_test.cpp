@@ -17,9 +17,10 @@
 namespace engine {
 namespace {
 
-SearchLimits node_limit(std::uint64_t nodes) {
+SearchLimits node_limit(std::uint64_t nodes, SearchFeatures features = {}) {
   SearchLimits limits;
   limits.nodes = nodes;
+  limits.features = features;
   return limits;
 }
 
@@ -32,8 +33,7 @@ bool is_legal(const Position& pos, Move move) {
   return false;
 }
 
-// Every limit in turn interrupts the search at every node of a small tree.
-TEST(SearchLegal, EveryNodeLimit) {
+void expect_legal_at_every_node_limit(SearchFeatures features) {
   constexpr std::uint64_t kMaxNodes = 1000;
   for (const char* fen : {
            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
@@ -47,10 +47,10 @@ TEST(SearchLegal, EveryNodeLimit) {
     const chess::Board before = pos->raw();
     TranspositionTable tt(1);
     std::map<int, SearchResult> by_depth;
-    for (std::uint64_t nodes = 1; nodes <= kMaxNodes && !HasFailure(); ++nodes) {
+    for (std::uint64_t nodes = 1; nodes <= kMaxNodes && !::testing::Test::HasFailure(); ++nodes) {
       SCOPED_TRACE("node limit " + std::to_string(nodes));
       tt.clear();
-      const SearchResult result = search(*pos, node_limit(nodes), tt);
+      const SearchResult result = search(*pos, node_limit(nodes, features), tt);
       EXPECT_TRUE(is_legal(*pos, result.best_move));
       EXPECT_LE(result.nodes, nodes);
       EXPECT_TRUE(pos->raw().fullyEquals(before));
@@ -59,6 +59,7 @@ TEST(SearchLegal, EveryNodeLimit) {
       if (!by_depth.contains(result.depth)) {
         SearchLimits limits;
         limits.depth = result.depth;
+        limits.features = features;
         tt.clear();
         by_depth[result.depth] = search(*pos, limits, tt);
       }
@@ -71,14 +72,24 @@ TEST(SearchLegal, EveryNodeLimit) {
 
     // Once more with the entries of all earlier searches, interrupted ones included. The answer
     // then depends on them, so there is nothing to compare it with.
-    for (std::uint64_t nodes = 1; nodes <= kMaxNodes && !HasFailure(); ++nodes) {
+    for (std::uint64_t nodes = 1; nodes <= kMaxNodes && !::testing::Test::HasFailure(); ++nodes) {
       SCOPED_TRACE("filled table, node limit " + std::to_string(nodes));
-      const SearchResult result = search(*pos, node_limit(nodes), tt);
+      const SearchResult result = search(*pos, node_limit(nodes, features), tt);
       EXPECT_TRUE(is_legal(*pos, result.best_move));
       EXPECT_LE(result.nodes, nodes);
       EXPECT_TRUE(pos->raw().fullyEquals(before));
     }
   }
+}
+
+// Every limit in turn interrupts the search at every node of a small tree.
+TEST(SearchLegal, EveryNodeLimit) {
+  expect_legal_at_every_node_limit({.pvs = false});
+}
+
+// The limit then also falls between the two searches of one move, and inside the second one.
+TEST(SearchLegal, EveryNodeLimitWithPvs) {
+  expect_legal_at_every_node_limit({.pvs = true});
 }
 
 TEST(SearchLegal, StopSetBeforeTheCall) {
@@ -121,11 +132,15 @@ TEST(SearchLegal, RandomGames) {
     testing::play_random_game(pos, seed, [&tt](Position& p) {
       MoveList moves;
       p.legal_moves(moves);
-      const SearchResult result = search(p, node_limit(200), tt);
-      if (moves.empty()) {
-        EXPECT_EQ(result.best_move, Move(Move::NO_MOVE)) << p.fen();
-      } else {
-        EXPECT_TRUE(is_legal(p, result.best_move)) << p.fen();
+      for (const SearchFeatures features :
+           {SearchFeatures{.pvs = false}, SearchFeatures{.pvs = true}}) {
+        SCOPED_TRACE(features.pvs ? "PVS" : "no features");
+        const SearchResult result = search(p, node_limit(200, features), tt);
+        if (moves.empty()) {
+          EXPECT_EQ(result.best_move, Move(Move::NO_MOVE)) << p.fen();
+        } else {
+          EXPECT_TRUE(is_legal(p, result.best_move)) << p.fen();
+        }
       }
     });
   });
@@ -156,11 +171,16 @@ TEST(SearchLegal, DrawnRoots) {
       ASSERT_TRUE(move.has_value()) << text;
       pos->make(*move);
     }
-    SearchLimits limits;
-    limits.depth = 3;
-    const SearchResult result = search(*pos, limits, tt);
-    EXPECT_TRUE(is_legal(*pos, result.best_move));
-    EXPECT_EQ(result.depth, 3);
+    for (const SearchFeatures features :
+         {SearchFeatures{.pvs = false}, SearchFeatures{.pvs = true}}) {
+      SCOPED_TRACE(features.pvs ? "PVS" : "no features");
+      SearchLimits limits;
+      limits.depth = 3;
+      limits.features = features;
+      const SearchResult result = search(*pos, limits, tt);
+      EXPECT_TRUE(is_legal(*pos, result.best_move));
+      EXPECT_EQ(result.depth, 3);
+    }
   }
 }
 

@@ -4,8 +4,10 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <utility>
@@ -21,10 +23,11 @@ namespace {
 
 // No default for the evaluator: the search defaults to the HCE, and every row must say which one
 // its expected value was worked out for.
-SearchLimits depth_limit(int depth, Evaluator evaluator) {
+SearchLimits depth_limit(int depth, Evaluator evaluator, SearchFeatures features = {.pvs = false}) {
   SearchLimits limits;
   limits.depth = depth;
   limits.evaluator = evaluator;
+  limits.features = features;
   return limits;
 }
 
@@ -48,6 +51,15 @@ Position parse(const char* fen, const std::vector<const char*>& history = {}) {
   }
   return *pos;
 }
+
+// The feature sets that only skip work and must give the score of a plain full-width search. Off is
+// written out, here and in depth_limit, so that a new default cannot switch it on unnoticed.
+struct FeatureSet {
+  const char* name;
+  SearchFeatures features;
+};
+constexpr FeatureSet kExactFeatureSets[] = {{"no features", {.pvs = false}},
+                                            {"PVS", {.pvs = true}}};
 
 // Table sizes in MiB: switched off, and the smallest.
 constexpr std::size_t kTableSizes[] = {0, 1};
@@ -73,16 +85,19 @@ struct ExactCase {
 void run_exact(const ExactCase& c, Evaluator evaluator) {
   SCOPED_TRACE(std::string(c.why) + ": " + c.fen + ", " + evaluator_name(evaluator));
   Position pos = parse(c.fen, c.history);
-  for (const std::size_t size : kTableSizes) {
-    SCOPED_TRACE(table_name(size));
-    TranspositionTable tt(size);
-    const SearchResult result = search(pos, depth_limit(c.depth, evaluator), tt);
-    EXPECT_EQ(result.score, c.score);
-    ASSERT_NE(result.best_move, Move(Move::NO_MOVE));
-    const std::string best = Position::to_uci(result.best_move);
-    EXPECT_TRUE(pos.parse_uci(best).has_value()) << best << " is not legal";
-    if (c.move != nullptr) {
-      EXPECT_EQ(best, c.move);
+  for (const FeatureSet& set : kExactFeatureSets) {
+    SCOPED_TRACE(set.name);
+    for (const std::size_t size : kTableSizes) {
+      SCOPED_TRACE(table_name(size));
+      TranspositionTable tt(size);
+      const SearchResult result = search(pos, depth_limit(c.depth, evaluator, set.features), tt);
+      EXPECT_EQ(result.score, c.score);
+      ASSERT_NE(result.best_move, Move(Move::NO_MOVE));
+      const std::string best = Position::to_uci(result.best_move);
+      EXPECT_TRUE(pos.parse_uci(best).has_value()) << best << " is not legal";
+      if (c.move != nullptr) {
+        EXPECT_EQ(best, c.move);
+      }
     }
   }
 }
@@ -116,17 +131,20 @@ TEST(SearchExact, StopsOnceNoShorterMateIsPossible) {
   ASSERT_TRUE(pos.has_value());
   for (const Evaluator evaluator : kBothEvaluators) {
     SCOPED_TRACE(evaluator_name(evaluator));
-    for (const std::size_t size : kTableSizes) {
-      SCOPED_TRACE(table_name(size));
-      TranspositionTable tt(size);
-      const SearchResult first = search(*pos, depth_limit(1, evaluator), tt);
-      EXPECT_EQ(first.score, kMate - 3);
-      EXPECT_EQ(first.depth, 1);
-      tt.clear();
-      const SearchResult last = search(*pos, depth_limit(5, evaluator), tt);
-      EXPECT_EQ(last.score, kMate - 3);
-      EXPECT_EQ(Position::to_uci(last.best_move), "e1e8");
-      EXPECT_EQ(last.depth, 3);
+    for (const FeatureSet& set : kExactFeatureSets) {
+      SCOPED_TRACE(set.name);
+      for (const std::size_t size : kTableSizes) {
+        SCOPED_TRACE(table_name(size));
+        TranspositionTable tt(size);
+        const SearchResult first = search(*pos, depth_limit(1, evaluator, set.features), tt);
+        EXPECT_EQ(first.score, kMate - 3);
+        EXPECT_EQ(first.depth, 1);
+        tt.clear();
+        const SearchResult last = search(*pos, depth_limit(5, evaluator, set.features), tt);
+        EXPECT_EQ(last.score, kMate - 3);
+        EXPECT_EQ(Position::to_uci(last.best_move), "e1e8");
+        EXPECT_EQ(last.depth, 3);
+      }
     }
   }
 }
@@ -137,12 +155,15 @@ TEST(SearchExact, StopsOnceTheLossIsCertain) {
   ASSERT_TRUE(pos.has_value());
   for (const Evaluator evaluator : kBothEvaluators) {
     SCOPED_TRACE(evaluator_name(evaluator));
-    for (const std::size_t size : kTableSizes) {
-      SCOPED_TRACE(table_name(size));
-      TranspositionTable tt(size);
-      const SearchResult result = search(*pos, depth_limit(5, evaluator), tt);
-      EXPECT_EQ(result.score, -(kMate - 2));
-      EXPECT_EQ(result.depth, 2);
+    for (const FeatureSet& set : kExactFeatureSets) {
+      SCOPED_TRACE(set.name);
+      for (const std::size_t size : kTableSizes) {
+        SCOPED_TRACE(table_name(size));
+        TranspositionTable tt(size);
+        const SearchResult result = search(*pos, depth_limit(5, evaluator, set.features), tt);
+        EXPECT_EQ(result.score, -(kMate - 2));
+        EXPECT_EQ(result.depth, 2);
+      }
     }
   }
 }
@@ -408,7 +429,7 @@ std::vector<ComparedCase> compared_cases() {
 
 void expect_equals_plain_negamax(Evaluator evaluator) {
   std::uint64_t plain_nodes = 0;
-  std::uint64_t nodes = 0;
+  std::array<std::uint64_t, std::size(kExactFeatureSets)> nodes{};
   TranspositionTable off(0);
   TranspositionTable tt(1);
   for (const ComparedCase& c : compared_cases()) {
@@ -425,24 +446,31 @@ void expect_equals_plain_negamax(Evaluator evaluator) {
     for (int depth = 1; depth <= c.max_depth; ++depth) {
       SCOPED_TRACE("depth " + std::to_string(depth));
       const PlainSearch::Result expected = PlainSearch(*pos, keys, evaluator).run(depth);
-      const SearchResult result = search(*pos, depth_limit(depth, evaluator), off);
-      expect_agrees(result, expected);
       plain_nodes += expected.nodes;
-      nodes += result.nodes;
+      for (std::size_t i = 0; i < nodes.size(); ++i) {
+        SCOPED_TRACE(kExactFeatureSets[i].name);
+        const SearchLimits limits = depth_limit(depth, evaluator, kExactFeatureSets[i].features);
+        const SearchResult result = search(*pos, limits, off);
+        expect_agrees(result, expected);
+        nodes[i] += result.nodes;
 
-      if (depth > kExactTableDepth) continue;
-      SCOPED_TRACE("with a cleared table");
-      tt.clear();
-      expect_agrees(search(*pos, depth_limit(depth, evaluator), tt), expected);
+        if (depth > kExactTableDepth) continue;
+        SCOPED_TRACE("with a cleared table");
+        tt.clear();
+        expect_agrees(search(*pos, limits, tt), expected);
+      }
     }
   }
   // A search that never cuts off gives the right answers too. The engine also counts the nodes of
   // all shallower iterations, so without cutoffs its total would be the larger one.
-  EXPECT_LT(nodes, plain_nodes);
+  for (std::size_t i = 0; i < nodes.size(); ++i) {
+    EXPECT_LT(nodes[i], plain_nodes) << kExactFeatureSets[i].name;
+  }
 }
 
 // Checks the score and the best move at every depth against the plain search, under each
-// evaluator. Both use the same evaluation function, so this tests the search, not the evaluation.
+// evaluator and with each feature that only skips work. Both use the same evaluation function, so
+// this tests the search, not the evaluation.
 TEST(SearchProperty, EqualsPlainNegamax) {
   for (const Evaluator evaluator : kBothEvaluators) {
     SCOPED_TRACE(evaluator_name(evaluator));
@@ -464,6 +492,7 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
     const char* fen;
     int depth;
     std::uint64_t max_nodes;
+    SearchFeatures features = {.pvs = false};
   };
   const std::vector<Case> cases = {
       {"main search", Evaluator::kMaterial,
@@ -482,12 +511,19 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
       // A child searched with an open upper end, instead of one narrowed by beta.
       {"window narrowed by beta, Kiwipete", Evaluator::kHce,
        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 2, 32500},
+      // Zero windows only at the root, or none at all, which is the smaller count here.
+      {"PVS below the root, Kiwipete",
+       Evaluator::kHce,
+       "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+       5,
+       457000,
+       {.pvs = true}},
   };
   for (const Case& c : cases) {
     SCOPED_TRACE(std::string(c.why) + ", " + evaluator_name(c.evaluator));
     auto pos = Position::from_fen(c.fen);
     ASSERT_TRUE(pos.has_value());
-    SearchLimits limits = depth_limit(c.depth, c.evaluator);
+    SearchLimits limits = depth_limit(c.depth, c.evaluator, c.features);
     limits.nodes = c.max_nodes;
     // Without the table, so that only cutoffs and move order count.
     TranspositionTable off(0);
@@ -495,7 +531,7 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
   }
 }
 
-void expect_deterministic(Evaluator evaluator) {
+void expect_deterministic(Evaluator evaluator, SearchFeatures features) {
   for (const char* fen : {"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
                           "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1"}) {
     SCOPED_TRACE(fen);
@@ -508,7 +544,7 @@ void expect_deterministic(Evaluator evaluator) {
       EXPECT_EQ(a.depth, b.depth);
       EXPECT_EQ(a.nodes, b.nodes);
     };
-    const SearchLimits limits = depth_limit(4, evaluator);
+    const SearchLimits limits = depth_limit(4, evaluator, features);
     TranspositionTable tt(1);
     const SearchResult first = search(*pos, limits, tt);
     EXPECT_TRUE(pos->raw().fullyEquals(before));
@@ -538,7 +574,10 @@ void expect_deterministic(Evaluator evaluator) {
 TEST(SearchProperty, IsDeterministicAndRestoresThePosition) {
   for (const Evaluator evaluator : kBothEvaluators) {
     SCOPED_TRACE(evaluator_name(evaluator));
-    expect_deterministic(evaluator);
+    for (const FeatureSet& set : kExactFeatureSets) {
+      SCOPED_TRACE(set.name);
+      expect_deterministic(evaluator, set.features);
+    }
   }
 }
 
@@ -561,6 +600,24 @@ TEST(SearchProperty, BareKingsReachTheMaximumDepth) {
 // and UCI, get the handcrafted evaluation.
 TEST(SearchProperty, TheDefaultEvaluatorIsTheHce) {
   EXPECT_EQ(SearchLimits{}.evaluator, Evaluator::kHce);
+}
+
+// A feature becomes a default only after its match (docs/decisions.md D-038).
+TEST(SearchProperty, FeaturesAreOffByDefault) {
+  EXPECT_FALSE(SearchLimits{}.features.pvs);
+}
+
+// PVS changes no score, so only the node count shows that the switch reaches the search.
+TEST(SearchProperty, PvsChangesTheNodeCount) {
+  Position pos = Position::startpos();
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    TranspositionTable off(0);
+    const SearchResult without = search(pos, depth_limit(5, evaluator), off);
+    const SearchResult with = search(pos, depth_limit(5, evaluator, {.pvs = true}), off);
+    EXPECT_EQ(with.score, without.score);
+    EXPECT_NE(with.nodes, without.nodes);
+  }
 }
 
 // Searches that share a table. The expected values follow from the rules, as in the exact rows.
@@ -631,6 +688,24 @@ TEST(SearchTable, AnEntryWithAMateBeyondTheFiftyMoveRuleIsNotUsed) {
     EXPECT_EQ(score_at_clock(kRookEnding, evaluator), kMate - 61) << evaluator_name(evaluator);
   }
   EXPECT_EQ(score_at_clock("4k3/8/8/8/8/8/8/K2R4 w - - 50 80", Evaluator::kMaterial), 500);
+}
+
+// With PVS a table entry can make the zero-window search of a move fail high although the search
+// with the full window then does not confirm it. Rd8+ loses the rook to Kxd8, a draw. Its entry,
+// an upper bound of -600 for Black, is wrong on purpose: it answers the scout, whose window lies
+// above it, but not the second search, whose window is open below. Neither the score nor the root
+// move may come from the scout.
+TEST(SearchTable, AScoutThatIsNotConfirmedChoosesNoMove) {
+  Position pos = parse(kRookEnding);
+  const std::optional<Move> blunder = pos.parse_uci("d1d8");
+  ASSERT_TRUE(blunder.has_value());
+  TranspositionTable tt(1);
+  pos.make(*blunder);
+  tt.store(pos.key(), 1, 1, -600, Bound::kUpper, Move(Move::NO_MOVE));
+  pos.unmake();
+  const SearchResult result = search(pos, depth_limit(2, Evaluator::kMaterial, {.pvs = true}), tt);
+  EXPECT_EQ(result.score, 500);
+  EXPECT_NE(result.best_move, *blunder);
 }
 
 // Ke8 reaches the position of the first search for the third time.
@@ -705,16 +780,21 @@ TEST(SearchTable, TableDoesNotChangeTheScore) {
   TranspositionTable tt(1);
   for (const Evaluator evaluator : kBothEvaluators) {
     SCOPED_TRACE(evaluator_name(evaluator));
-    const SearchLimits limits = depth_limit(kExactTableDepth, evaluator);
     for (const ComparedCase& c : cases) {
       SCOPED_TRACE(std::string(c.why) + ": " + c.fen);
       Position pos = parse(c.fen, c.history);
-      const int expected = search(pos, limits, off).score;
-      tt.clear();
-      EXPECT_EQ(search(pos, limits, tt).score, expected) << "cleared table";
-      const SearchResult again = search(pos, limits, tt);
-      EXPECT_EQ(again.score, expected) << "filled table";
-      EXPECT_TRUE(pos.parse_uci(Position::to_uci(again.best_move)).has_value());
+      // One expected score for all feature sets: that of the search without features or table.
+      const int expected = search(pos, depth_limit(kExactTableDepth, evaluator), off).score;
+      for (const FeatureSet& set : kExactFeatureSets) {
+        SCOPED_TRACE(set.name);
+        const SearchLimits limits = depth_limit(kExactTableDepth, evaluator, set.features);
+        EXPECT_EQ(search(pos, limits, off).score, expected) << "table off";
+        tt.clear();
+        EXPECT_EQ(search(pos, limits, tt).score, expected) << "cleared table";
+        const SearchResult again = search(pos, limits, tt);
+        EXPECT_EQ(again.score, expected) << "filled table";
+        EXPECT_TRUE(pos.parse_uci(Position::to_uci(again.best_move)).has_value());
+      }
     }
   }
 }
@@ -790,21 +870,25 @@ TEST(SearchTable, AFailLowStoresNoMove) {
 TEST(SearchTable, InterruptedSearchLeavesNoWrongEntries) {
   for (const Evaluator evaluator : kBothEvaluators) {
     SCOPED_TRACE(evaluator_name(evaluator));
-    const SearchLimits full = depth_limit(kExactTableDepth, evaluator);
-    for (const char* fen : {"8/8/3k4/3p4/8/3P4/3K1P2/8 w - - 0 1",
-                            "4k3/8/8/8/3p4/8/4P3/4K3 w - - 0 1", "8/P6k/8/8/8/8/p6K/8 w - - 0 1"}) {
-      SCOPED_TRACE(fen);
-      Position pos = parse(fen);
-      TranspositionTable tt(1);
-      const SearchResult cold = search(pos, full, tt);
-      ASSERT_GT(cold.nodes, 100U);
-      for (std::uint64_t nodes = 1; nodes <= cold.nodes && !HasFailure(); ++nodes) {
-        SCOPED_TRACE("node limit " + std::to_string(nodes));
-        tt.clear();
-        SearchLimits limits = full;
-        limits.nodes = nodes;
-        search(pos, limits, tt);
-        EXPECT_EQ(search(pos, full, tt).score, cold.score);
+    for (const FeatureSet& set : kExactFeatureSets) {
+      SCOPED_TRACE(set.name);
+      const SearchLimits full = depth_limit(kExactTableDepth, evaluator, set.features);
+      for (const char* fen :
+           {"8/8/3k4/3p4/8/3P4/3K1P2/8 w - - 0 1", "4k3/8/8/8/3p4/8/4P3/4K3 w - - 0 1",
+            "8/P6k/8/8/8/8/p6K/8 w - - 0 1"}) {
+        SCOPED_TRACE(fen);
+        Position pos = parse(fen);
+        TranspositionTable tt(1);
+        const SearchResult cold = search(pos, full, tt);
+        ASSERT_GT(cold.nodes, 100U);
+        for (std::uint64_t nodes = 1; nodes <= cold.nodes && !HasFailure(); ++nodes) {
+          SCOPED_TRACE("node limit " + std::to_string(nodes));
+          tt.clear();
+          SearchLimits limits = full;
+          limits.nodes = nodes;
+          search(pos, limits, tt);
+          EXPECT_EQ(search(pos, full, tt).score, cold.score);
+        }
       }
     }
   }

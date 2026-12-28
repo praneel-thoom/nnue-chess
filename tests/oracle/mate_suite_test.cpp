@@ -5,7 +5,7 @@
 // which uses only the board wrapper and reruns on every case under the local label mate_proof.
 // No expected value was taken from the search.
 //
-// Suite/*: every case under both evaluators, each run four ways:
+// Suite/*: every case under both evaluators, with PVS off and on (D-038), each run four ways:
 //   1. table off, at the depth that a mate in N needs (2N - 1; 2N when mated in N);
 //   2. a new 16 MiB table, the same search;
 //   3. the same table again, so that stored mate scores are cut off below the root and pass
@@ -223,27 +223,28 @@ void check(const MateCase& c, const SearchResult& r, int depth, const std::strin
   EXPECT_GE(r.depth, 1);
 }
 
-SearchResult run_search(Position& pos, int depth, Evaluator e, TranspositionTable& tt) {
+SearchResult run_search(Position& pos, int depth, Evaluator e, SearchFeatures features,
+                        TranspositionTable& tt) {
   SearchLimits limits;
   limits.depth = depth;
   limits.evaluator = e;
+  limits.features = features;
   return search(pos, limits, tt);
 }
 
 class Suite : public ::testing::TestWithParam<MateCase> {};
 
-TEST_P(Suite, FoundWithTheTableOffOnAndRepeated) {
-  const MateCase& c = GetParam();
+void check_suite_case(const MateCase& c, SearchFeatures features) {
   for (const Evaluator e : {Evaluator::kMaterial, Evaluator::kHce}) {
     SCOPED_TRACE(evaluator_name(e));
     for (const int depth : depths(c)) {
       SCOPED_TRACE("depth " + std::to_string(depth));
       Position pos = parse(c.fen);
       TranspositionTable off(0);
-      check(c, run_search(pos, depth, e, off), depth, "1: table off");
+      check(c, run_search(pos, depth, e, features, off), depth, "1: table off");
       TranspositionTable tt(16);
-      check(c, run_search(pos, depth, e, tt), depth, "2: new table");
-      check(c, run_search(pos, depth, e, tt), depth, "3: same table again");
+      check(c, run_search(pos, depth, e, features, tt), depth, "2: new table");
+      check(c, run_search(pos, depth, e, features, tt), depth, "3: same table again");
       if (c.child_line.empty()) continue;
       // 4: the child, on the table that still holds the entries of runs 2 and 3.
       for (const char* text : c.child_line) {
@@ -252,11 +253,19 @@ TEST_P(Suite, FoundWithTheTableOffOnAndRepeated) {
         pos.make(*move);
       }
       const int child_depth = 2 * c.n - 3;
-      const SearchResult child = run_search(pos, child_depth, e, tt);
+      const SearchResult child = run_search(pos, child_depth, e, features, tt);
       SCOPED_TRACE("4: child " + pos.fen());
       EXPECT_EQ(child.score, kMate - child_depth);
       EXPECT_LE(child.depth, child_depth);
     }
+  }
+}
+
+TEST_P(Suite, FoundWithTheTableOffOnAndRepeated) {
+  for (const SearchFeatures features :
+       {SearchFeatures{.pvs = false}, SearchFeatures{.pvs = true}}) {
+    SCOPED_TRACE(features.pvs ? "PVS on" : "PVS off");
+    check_suite_case(GetParam(), features);
   }
 }
 
