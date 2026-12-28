@@ -1,0 +1,731 @@
+# The three 10M-record comparison shards (D-034, D-035): shard-n5, shard-n10, shard-d3. Generation, checks, manifests.
+# Generated 2026-12-28. Commit: fc216c578754016ed067296fb841ae335eb83e2f (engine binary build-datagen/engine, BUILD_INFO below)
+# Machine: Mac17,9, Apple M5 Pro, 5 performance + 10 efficiency cores, 24 GiB; macOS 27.0 (26A428), Darwin 27.0.0
+# Compiler: Apple clang version 21.0.0 (clang-2100.5.3.3)
+# Flags: cmake -S . -B build-datagen -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# Paths are repository-relative. uv commands run from train/ (uv project).
+# The run log is excerpted: the start, shard-finished and complete lines are kept, the checkpoint lines and the
+# messages of the driver and the script are left out.
+# The datacheck outputs are complete. Times are UTC, one run per shard: not a B4 figure.
+# shard-0001.bin of each run holds the overshoot (the games after shard 0 reached 10M records).
+# Training reads shard 0 (shard-0000.bin) only.
+
+## BUILD_INFO
+commit: fc216c578754016ed067296fb841ae335eb83e2f
+configure: cmake -S . -B build-datagen -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+compiler: /usr/bin/c++
+compiler_version: Apple clang version 21.0.0 (clang-2100.5.3.3)
+binary_sha256: 23d3f82d67d1d73d359184dd34f84c25fb980642eb79e0f203df40be19911433
+
+## Game counts: 10,000,000 / (records per game of a 1,000-game calibration run) * 1.05, rounded up to the next 1,000.
+## Calibration runs: the generation commands below with --games 1000 --threads 4. Last line of each run's log.txt:
+cal-n5: 2026-12-28T18:37:12Z complete shard 0 bytes 2279200 next_game 1000 records 71225 positions 107903
+  -> 147420 games, rounded up to 148000
+cal-n10: 2026-12-28T18:37:31Z complete shard 0 bytes 2409952 next_game 1000 records 75311 positions 112957
+  -> 139422 games, rounded up to 140000
+cal-d3: 2026-12-28T18:37:39Z complete shard 0 bytes 2347520 next_game 1000 records 73360 positions 108202
+  -> 143130 games, rounded up to 144000
+
+## Thread count: each 4-thread calibration run against the first bytes of the 10-thread shard with the same settings
+## (cmp prints nothing when the bytes are equal). Commands from the repository root:
+$ head -c 2279200 data/runs/shard-n5/shard-0000.bin | cmp - data/runs/cal-n5/shard-0000.bin
+exit 0
+$ head -c 2409952 data/runs/shard-n10/shard-0000.bin | cmp - data/runs/cal-n10/shard-0000.bin
+exit 0
+$ head -c 2347520 data/runs/shard-d3/shard-0000.bin | cmp - data/runs/cal-d3/shard-0000.bin
+exit 0
+
+## Summary (computed from the log lines and manifests below)
+## records per game = records / games, over all games of the run
+shard      games   records   records/game  shard 0 records  shard 0 games*  shard 1 records  start                 complete
+shard-n5   148000  10523285  71.10         10000043         140584          523242           2026-12-28T18:48:46Z  2026-12-28T18:59:20Z
+shard-n10  140000  10492108  74.94         10000119         133492          491989           2026-12-28T19:01:44Z  2026-12-28T19:22:48Z
+shard-d3   144000  10846661  75.32         10000043         132806          846618           2026-12-28T19:25:49Z  2026-12-28T19:35:32Z
+* games whose index falls in shard 0, including games with no kept record
+
+## shard-n5: generation
+$ uv run python -m enginetools.datagen --name shard-n5 -- --seed 20261226 --random-plies 8 --min-ply 8 --balance-bound 200 --opening-attempts 10 --max-fullmove 254 --win-score 1500 --win-plies 8 --win-enforce 1 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 148000 --threads 10 --nodes 5000 --depth 127
+2026-12-28T18:48:46Z start seed 20261226 games 148000 threads 10 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-28T18:58:48Z shard 0 finished; shard 1 bytes 0 next_game 140584 records 10000043 positions 15147325
+2026-12-28T18:59:20Z complete shard 1 bytes 16743744 next_game 148000 records 10523285 positions 15939570
+
+## shard-n5: check, 500 replays and 500 samples
+$ uv run python -m enginetools.datacheck ../data/runs/shard-n5 --engine ../build-datagen/engine --replays 500 --samples 500
+shards 2
+records 10523285
+games_with_records 147980
+games_black_wins 62044
+games_draws 19817
+games_white_wins 66119
+records_per_game_min 1
+records_per_game_max 365
+duplicate_keys_within_shards 431207
+score_from_white_below_-1000 350874
+score_from_white_-1000_to_-901 128718
+score_from_white_-900_to_-801 107158
+score_from_white_-800_to_-701 118012
+score_from_white_-700_to_-601 158636
+score_from_white_-600_to_-501 245682
+score_from_white_-500_to_-401 254208
+score_from_white_-400_to_-301 354586
+score_from_white_-300_to_-201 468880
+score_from_white_-200_to_-101 774271
+score_from_white_-100_to_-1 1644601
+score_from_white_0_to_99 2262071
+score_from_white_100_to_199 1120408
+score_from_white_200_to_299 568860
+score_from_white_300_to_399 423380
+score_from_white_400_to_499 289447
+score_from_white_500_to_599 275635
+score_from_white_600_to_699 184959
+score_from_white_700_to_799 137202
+score_from_white_800_to_899 120826
+score_from_white_900_to_999 143245
+score_from_white_from_1000 391626
+pieces_3 227500
+pieces_4 362725
+pieces_5 338567
+pieces_6 320851
+pieces_7 323496
+pieces_8 318857
+pieces_9 311512
+pieces_10 301840
+pieces_11 301850
+pieces_12 300627
+pieces_13 300715
+pieces_14 304431
+pieces_15 305968
+pieces_16 312856
+pieces_17 317893
+pieces_18 324572
+pieces_19 321311
+pieces_20 331747
+pieces_21 323292
+pieces_22 341202
+pieces_23 309265
+pieces_24 360750
+pieces_25 289709
+pieces_26 397940
+pieces_27 273448
+pieces_28 475203
+pieces_29 267241
+pieces_30 613759
+pieces_31 311240
+pieces_32 932918
+journal_games_finished 147985
+journal_games_move-cap 15
+journal_games_opening-rejected 0
+journal_termination_checkmate 86011
+journal_termination_stalemate 700
+journal_termination_fifty-moves 5427
+journal_termination_repetition 9386
+journal_termination_insufficient-material 4304
+journal_termination_win-adjudication 42157
+journal_termination_move-cap 0
+journal_positions 15939570
+journal_fallbacks 30492
+journal_fallback_max_nodes 1227393
+journal_verdict_kept 10523285
+journal_verdict_in-check 1561463
+journal_verdict_noisy-best-move 3001023
+journal_verdict_mate-score 233118
+journal_verdict_early-ply 0
+journal_verdict_no-depth 29413
+journal_verdict_occurred-before 583768
+journal_next_game 148000
+engine datacheck: pass
+cross-language: pass (10523285 records)
+manifest: not checked (no manifest.txt)
+replayed_games 504
+replayed_plies_min 16
+replayed_plies_median 108
+replayed_plies_max 391
+replayed_searched_depth_0 118
+replayed_searched_depth_1 1717
+replayed_searched_depth_2 8057
+replayed_searched_depth_3 24431
+replayed_searched_depth_4 15354
+replayed_searched_depth_5 6300
+replayed_searched_depth_6 792
+replayed_searched_depth_7 164
+replayed_searched_depth_8 133
+replayed_searched_depth_9 63
+replayed_searched_depth_10 12
+replayed_searched_depth_11 14
+replayed_searched_depth_12 3
+replayed_searched_depth_13 7
+replayed_searched_depth_14 4
+replayed_searched_depth_15 1
+replayed_searched_depth_16 2
+replayed_searched_depth_17 1
+replayed_searched_depth_18 1
+replayed_searched_depth_19 1
+replayed_searched_depth_23 1
+replayed_searched_depth_26 1
+replayed_searched_depth_27 1
+replayed_searched_depth_48 1
+replayed_searched_depth_98 1
+replayed_searched_depth_127 34
+replay: pass (504 games)
+engine sample: pass (500 records)
+datacheck.py: pass
+
+## shard-n5: manifest (written to the run directory, copied to data-manifests/shard-n5.txt; run file: data-manifests/shard-n5.run.json)
+$ uv run python -m enginetools.datacheck ../data/runs/shard-n5 --engine ../build-datagen/engine --replays 0 --samples 0 --write-manifest
+shards 2
+records 10523285
+games_with_records 147980
+games_black_wins 62044
+games_draws 19817
+games_white_wins 66119
+records_per_game_min 1
+records_per_game_max 365
+duplicate_keys_within_shards 431207
+score_from_white_below_-1000 350874
+score_from_white_-1000_to_-901 128718
+score_from_white_-900_to_-801 107158
+score_from_white_-800_to_-701 118012
+score_from_white_-700_to_-601 158636
+score_from_white_-600_to_-501 245682
+score_from_white_-500_to_-401 254208
+score_from_white_-400_to_-301 354586
+score_from_white_-300_to_-201 468880
+score_from_white_-200_to_-101 774271
+score_from_white_-100_to_-1 1644601
+score_from_white_0_to_99 2262071
+score_from_white_100_to_199 1120408
+score_from_white_200_to_299 568860
+score_from_white_300_to_399 423380
+score_from_white_400_to_499 289447
+score_from_white_500_to_599 275635
+score_from_white_600_to_699 184959
+score_from_white_700_to_799 137202
+score_from_white_800_to_899 120826
+score_from_white_900_to_999 143245
+score_from_white_from_1000 391626
+pieces_3 227500
+pieces_4 362725
+pieces_5 338567
+pieces_6 320851
+pieces_7 323496
+pieces_8 318857
+pieces_9 311512
+pieces_10 301840
+pieces_11 301850
+pieces_12 300627
+pieces_13 300715
+pieces_14 304431
+pieces_15 305968
+pieces_16 312856
+pieces_17 317893
+pieces_18 324572
+pieces_19 321311
+pieces_20 331747
+pieces_21 323292
+pieces_22 341202
+pieces_23 309265
+pieces_24 360750
+pieces_25 289709
+pieces_26 397940
+pieces_27 273448
+pieces_28 475203
+pieces_29 267241
+pieces_30 613759
+pieces_31 311240
+pieces_32 932918
+journal_games_finished 147985
+journal_games_move-cap 15
+journal_games_opening-rejected 0
+journal_termination_checkmate 86011
+journal_termination_stalemate 700
+journal_termination_fifty-moves 5427
+journal_termination_repetition 9386
+journal_termination_insufficient-material 4304
+journal_termination_win-adjudication 42157
+journal_termination_move-cap 0
+journal_positions 15939570
+journal_fallbacks 30492
+journal_fallback_max_nodes 1227393
+journal_verdict_kept 10523285
+journal_verdict_in-check 1561463
+journal_verdict_noisy-best-move 3001023
+journal_verdict_mate-score 233118
+journal_verdict_early-ply 0
+journal_verdict_no-depth 29413
+journal_verdict_occurred-before 583768
+journal_next_game 148000
+engine datacheck: pass
+cross-language: pass (10523285 records)
+manifest: written at the end if every check passes
+replayed_games 4
+replayed_plies_min 43
+replayed_plies_median 109
+replayed_plies_max 189
+replayed_searched_depth_1 5
+replayed_searched_depth_2 67
+replayed_searched_depth_3 209
+replayed_searched_depth_4 90
+replayed_searched_depth_5 27
+replay: pass (4 games)
+engine sample: pass (0 records)
+wrote ../data/runs/shard-n5/manifest.txt
+datacheck.py: pass
+
+$ cat data-manifests/shard-n5.txt
+shard-0000.bin sha256 ce79ae117d965c0b4be696ca1cdffebea0b71fd35e296bbf598cd5b7f035f0d4 records 10000043 games 140564 first 0 last 140583
+shard-0001.bin sha256 65832c44b78f8acbcbdf1e7b9ddb376e424e88a38b9260eca0312f4f5cb3726b records 523242 games 7416 first 140584 last 147999
+
+## shard-n10: generation
+$ uv run python -m enginetools.datagen --name shard-n10 -- --seed 20261226 --random-plies 8 --min-ply 8 --balance-bound 200 --opening-attempts 10 --max-fullmove 254 --win-score 1500 --win-plies 8 --win-enforce 1 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 140000 --threads 10 --nodes 10000 --depth 127
+2026-12-28T19:01:44Z start seed 20261226 games 140000 threads 10 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-28T19:21:49Z shard 0 finished; shard 1 bytes 0 next_game 133492 records 10000119 positions 14981416
+2026-12-28T19:22:48Z complete shard 1 bytes 15743648 next_game 140000 records 10492108 positions 15717602
+
+## shard-n10: check, 500 replays and 500 samples
+$ uv run python -m enginetools.datacheck ../data/runs/shard-n10 --engine ../build-datagen/engine --replays 500 --samples 500
+shards 2
+records 10492108
+games_with_records 139978
+games_black_wins 57729
+games_draws 19772
+games_white_wins 62477
+records_per_game_min 1
+records_per_game_max 393
+duplicate_keys_within_shards 379501
+score_from_white_below_-1000 334430
+score_from_white_-1000_to_-901 126248
+score_from_white_-900_to_-801 94914
+score_from_white_-800_to_-701 108513
+score_from_white_-700_to_-601 143207
+score_from_white_-600_to_-501 209157
+score_from_white_-500_to_-401 230634
+score_from_white_-400_to_-301 328175
+score_from_white_-300_to_-201 428195
+score_from_white_-200_to_-101 756877
+score_from_white_-100_to_-1 1751762
+score_from_white_0_to_99 2447778
+score_from_white_100_to_199 1169170
+score_from_white_200_to_299 553580
+score_from_white_300_to_399 389213
+score_from_white_400_to_499 268033
+score_from_white_500_to_599 241035
+score_from_white_600_to_699 166381
+score_from_white_700_to_799 124144
+score_from_white_800_to_899 108428
+score_from_white_900_to_999 139093
+score_from_white_from_1000 373141
+pieces_3 196688
+pieces_4 368724
+pieces_5 355264
+pieces_6 346000
+pieces_7 347384
+pieces_8 334464
+pieces_9 326989
+pieces_10 315110
+pieces_11 302742
+pieces_12 292011
+pieces_13 285263
+pieces_14 281351
+pieces_15 281385
+pieces_16 286968
+pieces_17 289240
+pieces_18 300442
+pieces_19 297148
+pieces_20 315708
+pieces_21 302719
+pieces_22 343048
+pieces_23 301783
+pieces_24 379581
+pieces_25 288682
+pieces_26 440921
+pieces_27 272924
+pieces_28 527958
+pieces_29 267401
+pieces_30 655452
+pieces_31 301324
+pieces_32 887434
+journal_games_finished 139980
+journal_games_move-cap 20
+journal_games_opening-rejected 0
+journal_termination_checkmate 78482
+journal_termination_stalemate 775
+journal_termination_fifty-moves 4842
+journal_termination_repetition 9848
+journal_termination_insufficient-material 4307
+journal_termination_win-adjudication 41726
+journal_termination_move-cap 0
+journal_positions 15717602
+journal_fallbacks 9746
+journal_fallback_max_nodes 1294634
+journal_verdict_kept 10492108
+journal_verdict_in-check 1547119
+journal_verdict_noisy-best-move 2873429
+journal_verdict_mate-score 237468
+journal_verdict_early-ply 0
+journal_verdict_no-depth 9500
+journal_verdict_occurred-before 547978
+journal_next_game 140000
+engine datacheck: pass
+cross-language: pass (10492108 records)
+manifest: not checked (no manifest.txt)
+replayed_games 504
+replayed_plies_min 18
+replayed_plies_median 110
+replayed_plies_max 388
+replayed_searched_depth_0 31
+replayed_searched_depth_1 771
+replayed_searched_depth_2 3450
+replayed_searched_depth_3 20525
+replayed_searched_depth_4 17328
+replayed_searched_depth_5 9191
+replayed_searched_depth_6 2581
+replayed_searched_depth_7 604
+replayed_searched_depth_8 216
+replayed_searched_depth_9 74
+replayed_searched_depth_10 23
+replayed_searched_depth_11 20
+replayed_searched_depth_12 22
+replayed_searched_depth_13 23
+replayed_searched_depth_14 17
+replayed_searched_depth_15 22
+replayed_searched_depth_16 17
+replayed_searched_depth_17 11
+replayed_searched_depth_18 12
+replayed_searched_depth_19 4
+replayed_searched_depth_20 4
+replayed_searched_depth_21 2
+replayed_searched_depth_22 2
+replayed_searched_depth_23 4
+replayed_searched_depth_24 1
+replayed_searched_depth_25 2
+replayed_searched_depth_27 2
+replayed_searched_depth_28 1
+replayed_searched_depth_30 1
+replayed_searched_depth_41 1
+replayed_searched_depth_44 1
+replayed_searched_depth_49 1
+replayed_searched_depth_68 1
+replayed_searched_depth_79 1
+replayed_searched_depth_111 1
+replayed_searched_depth_127 25
+replay: pass (504 games)
+engine sample: pass (500 records)
+datacheck.py: pass
+
+## shard-n10: manifest (written to the run directory, copied to data-manifests/shard-n10.txt; run file: data-manifests/shard-n10.run.json)
+$ uv run python -m enginetools.datacheck ../data/runs/shard-n10 --engine ../build-datagen/engine --replays 0 --samples 0 --write-manifest
+shards 2
+records 10492108
+games_with_records 139978
+games_black_wins 57729
+games_draws 19772
+games_white_wins 62477
+records_per_game_min 1
+records_per_game_max 393
+duplicate_keys_within_shards 379501
+score_from_white_below_-1000 334430
+score_from_white_-1000_to_-901 126248
+score_from_white_-900_to_-801 94914
+score_from_white_-800_to_-701 108513
+score_from_white_-700_to_-601 143207
+score_from_white_-600_to_-501 209157
+score_from_white_-500_to_-401 230634
+score_from_white_-400_to_-301 328175
+score_from_white_-300_to_-201 428195
+score_from_white_-200_to_-101 756877
+score_from_white_-100_to_-1 1751762
+score_from_white_0_to_99 2447778
+score_from_white_100_to_199 1169170
+score_from_white_200_to_299 553580
+score_from_white_300_to_399 389213
+score_from_white_400_to_499 268033
+score_from_white_500_to_599 241035
+score_from_white_600_to_699 166381
+score_from_white_700_to_799 124144
+score_from_white_800_to_899 108428
+score_from_white_900_to_999 139093
+score_from_white_from_1000 373141
+pieces_3 196688
+pieces_4 368724
+pieces_5 355264
+pieces_6 346000
+pieces_7 347384
+pieces_8 334464
+pieces_9 326989
+pieces_10 315110
+pieces_11 302742
+pieces_12 292011
+pieces_13 285263
+pieces_14 281351
+pieces_15 281385
+pieces_16 286968
+pieces_17 289240
+pieces_18 300442
+pieces_19 297148
+pieces_20 315708
+pieces_21 302719
+pieces_22 343048
+pieces_23 301783
+pieces_24 379581
+pieces_25 288682
+pieces_26 440921
+pieces_27 272924
+pieces_28 527958
+pieces_29 267401
+pieces_30 655452
+pieces_31 301324
+pieces_32 887434
+journal_games_finished 139980
+journal_games_move-cap 20
+journal_games_opening-rejected 0
+journal_termination_checkmate 78482
+journal_termination_stalemate 775
+journal_termination_fifty-moves 4842
+journal_termination_repetition 9848
+journal_termination_insufficient-material 4307
+journal_termination_win-adjudication 41726
+journal_termination_move-cap 0
+journal_positions 15717602
+journal_fallbacks 9746
+journal_fallback_max_nodes 1294634
+journal_verdict_kept 10492108
+journal_verdict_in-check 1547119
+journal_verdict_noisy-best-move 2873429
+journal_verdict_mate-score 237468
+journal_verdict_early-ply 0
+journal_verdict_no-depth 9500
+journal_verdict_occurred-before 547978
+journal_next_game 140000
+engine datacheck: pass
+cross-language: pass (10492108 records)
+manifest: written at the end if every check passes
+replayed_games 4
+replayed_plies_min 66
+replayed_plies_median 226
+replayed_plies_max 231
+replayed_searched_depth_1 6
+replayed_searched_depth_2 37
+replayed_searched_depth_3 153
+replayed_searched_depth_4 181
+replayed_searched_depth_5 146
+replayed_searched_depth_6 37
+replayed_searched_depth_7 2
+replayed_searched_depth_8 1
+replayed_searched_depth_9 1
+replayed_searched_depth_20 1
+replayed_searched_depth_127 3
+replay: pass (4 games)
+engine sample: pass (0 records)
+wrote ../data/runs/shard-n10/manifest.txt
+datacheck.py: pass
+
+$ cat data-manifests/shard-n10.txt
+shard-0000.bin sha256 75c6a1a7019853c5fafb130e657b9c1a97d8bc32a1c1510b6315f9d32ecc08e8 records 10000119 games 133470 first 0 last 133491
+shard-0001.bin sha256 cdf0002ebb52054973c38ea76f6d08a6e51193f1e5f03ddb0a67340e311a188f records 491989 games 6508 first 133492 last 139999
+
+## shard-d3: generation
+$ uv run python -m enginetools.datagen --name shard-d3 -- --seed 20261226 --random-plies 8 --min-ply 8 --balance-bound 200 --opening-attempts 10 --max-fullmove 254 --win-score 1500 --win-plies 8 --win-enforce 1 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 144000 --threads 10 --nodes 18446744073709551615 --depth 3
+2026-12-28T19:25:49Z start seed 20261226 games 144000 threads 10 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-28T19:34:44Z shard 0 finished; shard 1 bytes 0 next_game 132806 records 10000043 positions 14800494
+2026-12-28T19:35:32Z complete shard 1 bytes 27091776 next_game 144000 records 10846661 positions 16053536
+
+## shard-d3: check, 500 replays and 500 samples
+$ uv run python -m enginetools.datacheck ../data/runs/shard-d3 --engine ../build-datagen/engine --replays 500 --samples 500
+shards 2
+records 10846661
+games_with_records 143953
+games_black_wins 60149
+games_draws 19491
+games_white_wins 64313
+records_per_game_min 1
+records_per_game_max 360
+duplicate_keys_within_shards 246197
+score_from_white_below_-1000 246453
+score_from_white_-1000_to_-901 78537
+score_from_white_-900_to_-801 72625
+score_from_white_-800_to_-701 84810
+score_from_white_-700_to_-601 111013
+score_from_white_-600_to_-501 171901
+score_from_white_-500_to_-401 189634
+score_from_white_-400_to_-301 275235
+score_from_white_-300_to_-201 393287
+score_from_white_-200_to_-101 770020
+score_from_white_-100_to_-1 2188505
+score_from_white_0_to_99 3004025
+score_from_white_100_to_199 1317677
+score_from_white_200_to_299 514304
+score_from_white_300_to_399 336740
+score_from_white_400_to_499 216555
+score_from_white_500_to_599 195642
+score_from_white_600_to_699 129880
+score_from_white_700_to_799 98574
+score_from_white_800_to_899 84187
+score_from_white_900_to_999 90169
+score_from_white_from_1000 276888
+pieces_3 127800
+pieces_4 243248
+pieces_5 254043
+pieces_6 254344
+pieces_7 259815
+pieces_8 259507
+pieces_9 265585
+pieces_10 266859
+pieces_11 266800
+pieces_12 268595
+pieces_13 267054
+pieces_14 272984
+pieces_15 278474
+pieces_16 292121
+pieces_17 294141
+pieces_18 314018
+pieces_19 311281
+pieces_20 355096
+pieces_21 328467
+pieces_22 419944
+pieces_23 336220
+pieces_24 504861
+pieces_25 334028
+pieces_26 606061
+pieces_27 316674
+pieces_28 703352
+pieces_29 307167
+pieces_30 794874
+pieces_31 333252
+pieces_32 1009996
+journal_games_finished 143957
+journal_games_move-cap 43
+journal_games_opening-rejected 0
+journal_termination_checkmate 100738
+journal_termination_stalemate 458
+journal_termination_fifty-moves 5616
+journal_termination_repetition 11202
+journal_termination_insufficient-material 2215
+journal_termination_win-adjudication 23728
+journal_termination_move-cap 0
+journal_positions 16053536
+journal_fallbacks 0
+journal_fallback_max_nodes 0
+journal_verdict_kept 10846661
+journal_verdict_in-check 1455278
+journal_verdict_noisy-best-move 2744104
+journal_verdict_mate-score 218143
+journal_verdict_early-ply 0
+journal_verdict_no-depth 0
+journal_verdict_occurred-before 767850
+journal_next_game 144000
+engine datacheck: pass
+cross-language: pass (10846661 records)
+manifest: not checked (no manifest.txt)
+replayed_games 504
+replayed_plies_min 13
+replayed_plies_median 110
+replayed_plies_max 480
+replayed_searched_depth_1 346
+replayed_searched_depth_2 360
+replayed_searched_depth_3 55441
+replay: pass (504 games)
+engine sample: pass (500 records)
+datacheck.py: pass
+
+## shard-d3: manifest (written to the run directory, copied to data-manifests/shard-d3.txt; run file: data-manifests/shard-d3.run.json)
+$ uv run python -m enginetools.datacheck ../data/runs/shard-d3 --engine ../build-datagen/engine --replays 0 --samples 0 --write-manifest
+shards 2
+records 10846661
+games_with_records 143953
+games_black_wins 60149
+games_draws 19491
+games_white_wins 64313
+records_per_game_min 1
+records_per_game_max 360
+duplicate_keys_within_shards 246197
+score_from_white_below_-1000 246453
+score_from_white_-1000_to_-901 78537
+score_from_white_-900_to_-801 72625
+score_from_white_-800_to_-701 84810
+score_from_white_-700_to_-601 111013
+score_from_white_-600_to_-501 171901
+score_from_white_-500_to_-401 189634
+score_from_white_-400_to_-301 275235
+score_from_white_-300_to_-201 393287
+score_from_white_-200_to_-101 770020
+score_from_white_-100_to_-1 2188505
+score_from_white_0_to_99 3004025
+score_from_white_100_to_199 1317677
+score_from_white_200_to_299 514304
+score_from_white_300_to_399 336740
+score_from_white_400_to_499 216555
+score_from_white_500_to_599 195642
+score_from_white_600_to_699 129880
+score_from_white_700_to_799 98574
+score_from_white_800_to_899 84187
+score_from_white_900_to_999 90169
+score_from_white_from_1000 276888
+pieces_3 127800
+pieces_4 243248
+pieces_5 254043
+pieces_6 254344
+pieces_7 259815
+pieces_8 259507
+pieces_9 265585
+pieces_10 266859
+pieces_11 266800
+pieces_12 268595
+pieces_13 267054
+pieces_14 272984
+pieces_15 278474
+pieces_16 292121
+pieces_17 294141
+pieces_18 314018
+pieces_19 311281
+pieces_20 355096
+pieces_21 328467
+pieces_22 419944
+pieces_23 336220
+pieces_24 504861
+pieces_25 334028
+pieces_26 606061
+pieces_27 316674
+pieces_28 703352
+pieces_29 307167
+pieces_30 794874
+pieces_31 333252
+pieces_32 1009996
+journal_games_finished 143957
+journal_games_move-cap 43
+journal_games_opening-rejected 0
+journal_termination_checkmate 100738
+journal_termination_stalemate 458
+journal_termination_fifty-moves 5616
+journal_termination_repetition 11202
+journal_termination_insufficient-material 2215
+journal_termination_win-adjudication 23728
+journal_termination_move-cap 0
+journal_positions 16053536
+journal_fallbacks 0
+journal_fallback_max_nodes 0
+journal_verdict_kept 10846661
+journal_verdict_in-check 1455278
+journal_verdict_noisy-best-move 2744104
+journal_verdict_mate-score 218143
+journal_verdict_early-ply 0
+journal_verdict_no-depth 0
+journal_verdict_occurred-before 767850
+journal_next_game 144000
+engine datacheck: pass
+cross-language: pass (10846661 records)
+manifest: written at the end if every check passes
+replayed_games 4
+replayed_plies_min 74
+replayed_plies_median 131
+replayed_plies_max 139
+replayed_searched_depth_1 3
+replayed_searched_depth_2 3
+replayed_searched_depth_3 434
+replay: pass (4 games)
+engine sample: pass (0 records)
+wrote ../data/runs/shard-d3/manifest.txt
+datacheck.py: pass
+
+$ cat data-manifests/shard-d3.txt
+shard-0000.bin sha256 1ead84843238371fd16f6e31f96dbb4564e5c180cef8d94993873df8f27008e7 records 10000043 games 132760 first 0 last 132805
+shard-0001.bin sha256 ab725403d76267823d832e619a08265eec81ff80237ab7c32e9b1a45c19ce357 records 846618 games 11193 first 132806 last 143999
