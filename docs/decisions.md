@@ -514,6 +514,8 @@ All three shards pass the check fixed in D-034 (500 replays, 500 samples). This 
 
 ## D-036 Training data: dedup, split by game, equal size, common held-out subset (2026-12-28)
 
+Measured counts, commands and the rebuild check: `bench/results/2026-12-28-data-loader.txt`.
+
 `python -m data.build` (`train/data/`) turns shard 0 of shard-n5, shard-n10 and shard-d3 and the held-out set into the datasets that training reads. Every input is checked against its manifest first (SHA-256, record count, game count, first and last game). `shard-0001.bin` never enters a dataset.
 
 Decision, position key: the pieces on their squares, side to move, castling rights and en passant file, taken from the record's bytes. This is the information in the engine's Zobrist key (INV-D5) without hash collisions, since datagen stores an en passant file only when a legal capture exists (D-013). `--check-duplicates` counts the duplicates of whole runs with this key, the overshoot shard included, and compares them with the engine checker's count.
