@@ -1,0 +1,2364 @@
+# Long-run datagen parameters (D-034): bound counts, checker timing, held-out estimate run, estimates.
+# Measured 2026-12-25 on the runs of the datagen pilot (bench/results/2026-12-24-datagen-pilot.txt), raw output below each command.
+# Commit: 0fa072582d710b750eddd0bf2b47a50265d696be (engine binary build-datagen/engine, BUILD_INFO below). The pilot runs
+# were made at 0d37b39464c58f4cf56a58804a4e43f97bba2599 with a binary of the same SHA-256.
+# Machine: Mac17,9, Apple M5 Pro, 5 performance + 10 efficiency cores, 24 GiB; macOS 27.0 (26A428), Darwin 27.0.0
+# Compiler: Apple clang version 21.0.0 (clang-2100.5.3.3)
+# Flags: cmake -S . -B build-datagen -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# Paths are repository-relative: absolute paths in two build output lines are shortened, nothing else in the raw
+# output is changed. uv commands run from train/ (uv project); the others from the repository root. In the state
+# before each run, the interactive terminal session's own process is shown as "(interactive session)".
+# Sample size: every pilot figure comes from 1,000 games per configuration and one seed (20261224), the held-out
+# estimate from one run of 1,000 games. Variation between seeds is not measured. No measurement here is a
+# B4 figure; step 4 uses the projection of 0.38 h from the B4 medians (pilot file).
+
+## BUILD_INFO
+commit: 0fa072582d710b750eddd0bf2b47a50265d696be
+configure: cmake -S . -B build-datagen -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+compiler: /usr/bin/c++
+compiler_version: Apple clang version 21.0.0 (clang-2100.5.3.3)
+binary_sha256: 23d3f82d67d1d73d359184dd34f84c25fb980642eb79e0f203df40be19911433
+
+## Step 1: openings each balance bound would reject (offline, no run)
+## Counts are over the 1,000 openings each run kept at bound 32000, not over first attempts: the runs do not record
+## attempts. In a run a rejected opening is drawn again, so a bound also changes which games are played.
+
+$ uv run python -m enginetools.datapilot ../data/runs/pilot-n5-h1 --replays ../data/runs/pilot-n5-h1.replays --datacheck ../data/runs/pilot-n5-h1.datacheck.txt --bounds 100,150,200,300,400,600,800,1000,1500,2000,32000
+run_nodes 5000
+run_depth 127
+run_hash_mb 1
+run_random_plies 8
+run_min_ply 8
+run_balance_bound 32000
+games 1000
+games_finished 1000 fraction 1.0000
+games_move-cap 0 fraction 0.0000
+games_opening-rejected 0 fraction 0.0000
+termination_checkmate 874
+termination_fifty-moves 27
+termination_insufficient-material 26
+termination_repetition 63
+termination_stalemate 10
+finished_white_wins 499 fraction 0.4990
+finished_draws 126 fraction 0.1260
+finished_black_wins 375 fraction 0.3750
+game_plies_all_min 9
+game_plies_all_p25 81
+game_plies_all_median 108
+game_plies_all_p75 141
+game_plies_all_max 361
+game_plies_finished_min 9
+game_plies_finished_p25 81
+game_plies_finished_median 108
+game_plies_finished_p75 141
+game_plies_finished_max 361
+opening_scores 1000
+opening_abs_above_50 441 fraction 0.4410
+opening_abs_above_100 306 fraction 0.3060
+opening_abs_above_150 176 fraction 0.1760
+opening_abs_above_200 151 fraction 0.1510
+opening_abs_above_300 103 fraction 0.1030
+opening_abs_above_400 52 fraction 0.0520
+opening_abs_above_600 37 fraction 0.0370
+bound_run_bound 32000
+bound_openings 1000
+bound_mate_scores 4
+bound_100_rejected 306 fraction 0.3060
+bound_150_rejected 176 fraction 0.1760
+bound_200_rejected 151 fraction 0.1510
+bound_300_rejected 103 fraction 0.1030
+bound_400_rejected 52 fraction 0.0520
+bound_600_rejected 37 fraction 0.0370
+bound_800_rejected 25 fraction 0.0250
+bound_1000_rejected 6 fraction 0.0060
+bound_1500_rejected 4 fraction 0.0040
+bound_2000_rejected 4 fraction 0.0040
+bound_32000_rejected 0 fraction 0.0000
+opening_white_below_-500 4
+opening_white_-450_to_-401 1
+opening_white_-350_to_-301 1
+opening_white_-300_to_-251 2
+opening_white_-250_to_-201 2
+opening_white_-150_to_-101 7
+opening_white_-100_to_-51 15
+opening_white_-50_to_-1 140
+opening_white_0_to_49 416
+opening_white_50_to_99 122
+opening_white_100_to_149 124
+opening_white_150_to_199 25
+opening_white_200_to_249 30
+opening_white_250_to_299 12
+opening_white_300_to_349 43
+opening_white_350_to_399 9
+opening_white_400_to_449 1
+opening_white_450_to_499 5
+opening_white_from_500 41
+searched_plies 107935
+searched_depth_0 187 fraction 0.0017
+searched_depth_1 3345 fraction 0.0310
+searched_depth_2 16502 fraction 0.1529
+searched_depth_3 47732 fraction 0.4422
+searched_depth_4 27762 fraction 0.2572
+searched_depth_5 10220 fraction 0.0947
+searched_depth_6 1262 fraction 0.0117
+searched_depth_7 396 fraction 0.0037
+searched_depth_8 182 fraction 0.0017
+searched_depth_9 93 fraction 0.0009
+searched_depth_10 77 fraction 0.0007
+searched_depth_11 39 fraction 0.0004
+searched_depth_12 25 fraction 0.0002
+searched_depth_13 25 fraction 0.0002
+searched_depth_14 10 fraction 0.0001
+searched_depth_15 8 fraction 0.0001
+searched_depth_16 5 fraction 0.0000
+searched_depth_17 4 fraction 0.0000
+searched_depth_18 4 fraction 0.0000
+searched_depth_19 4 fraction 0.0000
+searched_depth_20 6 fraction 0.0001
+searched_depth_22 1 fraction 0.0000
+searched_depth_23 1 fraction 0.0000
+searched_depth_25 1 fraction 0.0000
+searched_depth_27 2 fraction 0.0000
+searched_depth_28 1 fraction 0.0000
+searched_depth_30 1 fraction 0.0000
+searched_depth_125 1 fraction 0.0000
+searched_depth_127 39 fraction 0.0004
+kept_depth_1 1838
+kept_depth_2 12378
+kept_depth_3 32737
+kept_depth_4 16580
+kept_depth_5 5345
+kept_depth_6 745
+kept_depth_7 291
+kept_depth_8 134
+kept_depth_9 60
+kept_depth_10 55
+kept_depth_11 28
+kept_depth_12 18
+kept_depth_13 17
+kept_depth_14 6
+kept_depth_15 2
+kept_depth_16 1
+kept_depth_20 1
+kept_depth_22 1
+kept_depth_25 1
+kept_depth_127 20
+kept_plies_finished 70258
+kept_plies_capped_not_written 0
+journal_verdict_early-ply 0 fraction 0.0000
+journal_verdict_in-check 10910 fraction 0.1011
+journal_verdict_kept 70258 fraction 0.6509
+journal_verdict_mate-score 2191 fraction 0.0203
+journal_verdict_no-depth 183 fraction 0.0017
+journal_verdict_noisy-best-move 20516 fraction 0.1901
+journal_verdict_occurred-before 3877 fraction 0.0359
+journal_positions 107935
+journal_records 70258
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+fallbacks 187 fraction 0.0017
+fallback_games 67 fraction 0.0670
+fallback_nodes_min 5016
+fallback_nodes_p25 6266
+fallback_nodes_median 8258
+fallback_nodes_p75 11678
+fallback_nodes_max 143971
+duplicate_keys_within_shards 669 fraction 0.0095
+win_A400_N4 fires_finished 831 wrong_finished 46 fires_capped 0 plies_saved 38896 kept_removed 23330 kept_added 0
+win_A400_N8 fires_finished 776 wrong_finished 35 fires_capped 0 plies_saved 33946 kept_removed 20506 kept_added 0
+win_A400_N12 fires_finished 725 wrong_finished 23 fires_capped 0 plies_saved 29917 kept_removed 18094 kept_added 0
+win_A400_N16 fires_finished 689 wrong_finished 18 fires_capped 0 plies_saved 26204 kept_removed 15796 kept_added 0
+win_A600_N4 fires_finished 781 wrong_finished 8 fires_capped 0 plies_saved 24860 kept_removed 14477 kept_added 0
+win_A600_N8 fires_finished 706 wrong_finished 7 fires_capped 0 plies_saved 21381 kept_removed 12595 kept_added 0
+win_A600_N12 fires_finished 638 wrong_finished 6 fires_capped 0 plies_saved 18268 kept_removed 10754 kept_added 0
+win_A600_N16 fires_finished 579 wrong_finished 6 fires_capped 0 plies_saved 15426 kept_removed 9021 kept_added 0
+win_A800_N4 fires_finished 750 wrong_finished 3 fires_capped 0 plies_saved 16932 kept_removed 9345 kept_added 0
+win_A800_N8 fires_finished 652 wrong_finished 3 fires_capped 0 plies_saved 13974 kept_removed 7884 kept_added 0
+win_A800_N12 fires_finished 572 wrong_finished 3 fires_capped 0 plies_saved 11263 kept_removed 6305 kept_added 0
+win_A800_N16 fires_finished 479 wrong_finished 3 fires_capped 0 plies_saved 8879 kept_removed 4870 kept_added 0
+win_A1000_N4 fires_finished 680 wrong_finished 2 fires_capped 0 plies_saved 9829 kept_removed 4918 kept_added 0
+win_A1000_N8 fires_finished 524 wrong_finished 0 fires_capped 0 plies_saved 7274 kept_removed 3756 kept_added 0
+win_A1000_N12 fires_finished 416 wrong_finished 0 fires_capped 0 plies_saved 5233 kept_removed 2657 kept_added 0
+win_A1000_N16 fires_finished 314 wrong_finished 0 fires_capped 0 plies_saved 3726 kept_removed 1879 kept_added 0
+win_A1500_N4 fires_finished 520 wrong_finished 0 fires_capped 0 plies_saved 3831 kept_removed 1481 kept_added 0
+win_A1500_N8 fires_finished 299 wrong_finished 0 fires_capped 0 plies_saved 2154 kept_removed 839 kept_added 0
+win_A1500_N12 fires_finished 166 wrong_finished 0 fires_capped 0 plies_saved 1132 kept_removed 450 kept_added 0
+win_A1500_N16 fires_finished 88 wrong_finished 0 fires_capped 0 plies_saved 603 kept_removed 241 kept_added 0
+draw_M30_N8_D10 fires_finished 72 wrong_finished 24 fires_capped 0 plies_saved 3289 kept_removed 2034 kept_added 0
+draw_M30_N8_D20 fires_finished 114 wrong_finished 50 fires_capped 0 plies_saved 6775 kept_removed 4227 kept_added 0
+draw_M30_N12_D10 fires_finished 45 wrong_finished 14 fires_capped 0 plies_saved 2146 kept_removed 1325 kept_added 0
+draw_M30_N12_D20 fires_finished 86 wrong_finished 35 fires_capped 0 plies_saved 5041 kept_removed 3119 kept_added 0
+draw_M30_N16_D10 fires_finished 30 wrong_finished 5 fires_capped 0 plies_saved 1516 kept_removed 944 kept_added 0
+draw_M30_N16_D20 fires_finished 70 wrong_finished 26 fires_capped 0 plies_saved 4062 kept_removed 2491 kept_added 0
+draw_M40_N8_D10 fires_finished 58 wrong_finished 14 fires_capped 0 plies_saved 2472 kept_removed 1508 kept_added 0
+draw_M40_N8_D20 fires_finished 87 wrong_finished 29 fires_capped 0 plies_saved 4535 kept_removed 2799 kept_added 0
+draw_M40_N12_D10 fires_finished 36 wrong_finished 7 fires_capped 0 plies_saved 1657 kept_removed 1018 kept_added 0
+draw_M40_N12_D20 fires_finished 63 wrong_finished 17 fires_capped 0 plies_saved 3296 kept_removed 2002 kept_added 0
+draw_M40_N16_D10 fires_finished 27 wrong_finished 3 fires_capped 0 plies_saved 1316 kept_removed 810 kept_added 0
+draw_M40_N16_D20 fires_finished 52 wrong_finished 13 fires_capped 0 plies_saved 2819 kept_removed 1711 kept_added 0
+datapilot: pass
+
+$ uv run python -m enginetools.datapilot ../data/runs/pilot-n10-h1 --replays ../data/runs/pilot-n10-h1.replays --datacheck ../data/runs/pilot-n10-h1.datacheck.txt --bounds 100,150,200,300,400,600,800,1000,1500,2000,32000
+run_nodes 10000
+run_depth 127
+run_hash_mb 1
+run_random_plies 8
+run_min_ply 8
+run_balance_bound 32000
+games 1000
+games_finished 1000 fraction 1.0000
+games_move-cap 0 fraction 0.0000
+games_opening-rejected 0 fraction 0.0000
+termination_checkmate 872
+termination_fifty-moves 37
+termination_insufficient-material 24
+termination_repetition 64
+termination_stalemate 3
+finished_white_wins 472 fraction 0.4720
+finished_draws 128 fraction 0.1280
+finished_black_wins 400 fraction 0.4000
+game_plies_all_min 9
+game_plies_all_p25 80
+game_plies_all_median 110
+game_plies_all_p75 145
+game_plies_all_max 413
+game_plies_finished_min 9
+game_plies_finished_p25 80
+game_plies_finished_median 110
+game_plies_finished_p75 145
+game_plies_finished_max 413
+opening_scores 1000
+opening_abs_above_50 417 fraction 0.4170
+opening_abs_above_100 282 fraction 0.2820
+opening_abs_above_150 176 fraction 0.1760
+opening_abs_above_200 147 fraction 0.1470
+opening_abs_above_300 98 fraction 0.0980
+opening_abs_above_400 52 fraction 0.0520
+opening_abs_above_600 37 fraction 0.0370
+bound_run_bound 32000
+bound_openings 1000
+bound_mate_scores 4
+bound_100_rejected 282 fraction 0.2820
+bound_150_rejected 176 fraction 0.1760
+bound_200_rejected 147 fraction 0.1470
+bound_300_rejected 98 fraction 0.0980
+bound_400_rejected 52 fraction 0.0520
+bound_600_rejected 37 fraction 0.0370
+bound_800_rejected 27 fraction 0.0270
+bound_1000_rejected 6 fraction 0.0060
+bound_1500_rejected 4 fraction 0.0040
+bound_2000_rejected 4 fraction 0.0040
+bound_32000_rejected 0 fraction 0.0000
+opening_white_below_-500 4
+opening_white_-450_to_-401 1
+opening_white_-350_to_-301 1
+opening_white_-300_to_-251 2
+opening_white_-250_to_-201 2
+opening_white_-200_to_-151 1
+opening_white_-150_to_-101 7
+opening_white_-100_to_-51 18
+opening_white_-50_to_-1 207
+opening_white_0_to_49 370
+opening_white_50_to_99 122
+opening_white_100_to_149 100
+opening_white_150_to_199 27
+opening_white_200_to_249 27
+opening_white_250_to_299 17
+opening_white_300_to_349 42
+opening_white_350_to_399 5
+opening_white_400_to_449 1
+opening_white_450_to_499 5
+opening_white_from_500 41
+searched_plies 110986
+searched_depth_0 84 fraction 0.0008
+searched_depth_1 1794 fraction 0.0162
+searched_depth_2 6539 fraction 0.0589
+searched_depth_3 40952 fraction 0.3690
+searched_depth_4 34271 fraction 0.3088
+searched_depth_5 19814 fraction 0.1785
+searched_depth_6 5511 fraction 0.0497
+searched_depth_7 1157 fraction 0.0104
+searched_depth_8 359 fraction 0.0032
+searched_depth_9 205 fraction 0.0018
+searched_depth_10 78 fraction 0.0007
+searched_depth_11 23 fraction 0.0002
+searched_depth_12 14 fraction 0.0001
+searched_depth_13 7 fraction 0.0001
+searched_depth_14 16 fraction 0.0001
+searched_depth_15 20 fraction 0.0002
+searched_depth_16 26 fraction 0.0002
+searched_depth_17 20 fraction 0.0002
+searched_depth_18 17 fraction 0.0002
+searched_depth_19 8 fraction 0.0001
+searched_depth_20 14 fraction 0.0001
+searched_depth_21 3 fraction 0.0000
+searched_depth_22 2 fraction 0.0000
+searched_depth_28 2 fraction 0.0000
+searched_depth_29 1 fraction 0.0000
+searched_depth_30 2 fraction 0.0000
+searched_depth_31 1 fraction 0.0000
+searched_depth_32 2 fraction 0.0000
+searched_depth_33 1 fraction 0.0000
+searched_depth_65 1 fraction 0.0000
+searched_depth_127 42 fraction 0.0004
+kept_depth_1 692
+kept_depth_2 4637
+kept_depth_3 30262
+kept_depth_4 21758
+kept_depth_5 11475
+kept_depth_6 3201
+kept_depth_7 786
+kept_depth_8 244
+kept_depth_9 145
+kept_depth_10 53
+kept_depth_11 18
+kept_depth_12 8
+kept_depth_13 6
+kept_depth_14 10
+kept_depth_15 13
+kept_depth_16 21
+kept_depth_17 15
+kept_depth_18 7
+kept_depth_19 5
+kept_depth_20 10
+kept_depth_21 1
+kept_depth_22 1
+kept_depth_31 1
+kept_depth_65 1
+kept_depth_127 26
+kept_plies_finished 73396
+kept_plies_capped_not_written 0
+journal_verdict_early-ply 0 fraction 0.0000
+journal_verdict_in-check 10754 fraction 0.0969
+journal_verdict_kept 73396 fraction 0.6613
+journal_verdict_mate-score 2457 fraction 0.0221
+journal_verdict_no-depth 80 fraction 0.0007
+journal_verdict_noisy-best-move 20439 fraction 0.1842
+journal_verdict_occurred-before 3860 fraction 0.0348
+journal_positions 110986
+journal_records 73396
+journal_fallbacks 84
+journal_fallback_max_nodes 155659
+fallbacks 84 fraction 0.0008
+fallback_games 26 fraction 0.0260
+fallback_nodes_min 10026
+fallback_nodes_p25 11453
+fallback_nodes_median 14896
+fallback_nodes_p75 22806
+fallback_nodes_max 155659
+duplicate_keys_within_shards 529 fraction 0.0072
+win_A400_N4 fires_finished 834 wrong_finished 43 fires_capped 0 plies_saved 37687 kept_removed 22591 kept_added 0
+win_A400_N8 fires_finished 777 wrong_finished 39 fires_capped 0 plies_saved 33405 kept_removed 20229 kept_added 0
+win_A400_N12 fires_finished 741 wrong_finished 31 fires_capped 0 plies_saved 29447 kept_removed 17805 kept_added 0
+win_A400_N16 fires_finished 698 wrong_finished 27 fires_capped 0 plies_saved 26037 kept_removed 15590 kept_added 0
+win_A600_N4 fires_finished 797 wrong_finished 20 fires_capped 0 plies_saved 26000 kept_removed 15145 kept_added 0
+win_A600_N8 fires_finished 716 wrong_finished 19 fires_capped 0 plies_saved 22636 kept_removed 13303 kept_added 0
+win_A600_N12 fires_finished 660 wrong_finished 18 fires_capped 0 plies_saved 19555 kept_removed 11465 kept_added 0
+win_A600_N16 fires_finished 603 wrong_finished 15 fires_capped 0 plies_saved 16709 kept_removed 9711 kept_added 0
+win_A800_N4 fires_finished 767 wrong_finished 7 fires_capped 0 plies_saved 17719 kept_removed 9848 kept_added 0
+win_A800_N8 fires_finished 658 wrong_finished 6 fires_capped 0 plies_saved 14663 kept_removed 8279 kept_added 0
+win_A800_N12 fires_finished 571 wrong_finished 6 fires_capped 0 plies_saved 11664 kept_removed 6462 kept_added 0
+win_A800_N16 fires_finished 481 wrong_finished 6 fires_capped 0 plies_saved 9513 kept_removed 5159 kept_added 0
+win_A1000_N4 fires_finished 707 wrong_finished 2 fires_capped 0 plies_saved 10463 kept_removed 5251 kept_added 0
+win_A1000_N8 fires_finished 544 wrong_finished 1 fires_capped 0 plies_saved 7790 kept_removed 3953 kept_added 0
+win_A1000_N12 fires_finished 434 wrong_finished 1 fires_capped 0 plies_saved 5737 kept_removed 2888 kept_added 0
+win_A1000_N16 fires_finished 327 wrong_finished 1 fires_capped 0 plies_saved 4150 kept_removed 2036 kept_added 0
+win_A1500_N4 fires_finished 571 wrong_finished 0 fires_capped 0 plies_saved 4186 kept_removed 1568 kept_added 0
+win_A1500_N8 fires_finished 302 wrong_finished 0 fires_capped 0 plies_saved 2310 kept_removed 918 kept_added 0
+win_A1500_N12 fires_finished 167 wrong_finished 0 fires_capped 0 plies_saved 1286 kept_removed 509 kept_added 0
+win_A1500_N16 fires_finished 102 wrong_finished 0 fires_capped 0 plies_saved 709 kept_removed 259 kept_added 0
+draw_M30_N8_D10 fires_finished 69 wrong_finished 20 fires_capped 0 plies_saved 2760 kept_removed 1652 kept_added 0
+draw_M30_N8_D20 fires_finished 103 wrong_finished 47 fires_capped 0 plies_saved 6598 kept_removed 4149 kept_added 0
+draw_M30_N12_D10 fires_finished 41 wrong_finished 10 fires_capped 0 plies_saved 1750 kept_removed 1034 kept_added 0
+draw_M30_N12_D20 fires_finished 74 wrong_finished 36 fires_capped 0 plies_saved 4823 kept_removed 3012 kept_added 0
+draw_M30_N16_D10 fires_finished 33 wrong_finished 6 fires_capped 0 plies_saved 1174 kept_removed 702 kept_added 0
+draw_M30_N16_D20 fires_finished 61 wrong_finished 28 fires_capped 0 plies_saved 3600 kept_removed 2190 kept_added 0
+draw_M40_N8_D10 fires_finished 56 wrong_finished 10 fires_capped 0 plies_saved 1808 kept_removed 1096 kept_added 0
+draw_M40_N8_D20 fires_finished 70 wrong_finished 18 fires_capped 0 plies_saved 3452 kept_removed 2185 kept_added 0
+draw_M40_N12_D10 fires_finished 34 wrong_finished 5 fires_capped 0 plies_saved 1253 kept_removed 735 kept_added 0
+draw_M40_N12_D20 fires_finished 49 wrong_finished 14 fires_capped 0 plies_saved 2675 kept_removed 1669 kept_added 0
+draw_M40_N16_D10 fires_finished 28 wrong_finished 2 fires_capped 0 plies_saved 857 kept_removed 495 kept_added 0
+draw_M40_N16_D20 fires_finished 40 wrong_finished 10 fires_capped 0 plies_saved 1831 kept_removed 1095 kept_added 0
+datapilot: pass
+
+$ uv run python -m enginetools.datapilot ../data/runs/pilot-d3-h1 --replays ../data/runs/pilot-d3-h1.replays --datacheck ../data/runs/pilot-d3-h1.datacheck.txt --bounds 100,150,200,300,400,600,800,1000,1500,2000,32000
+run_nodes 18446744073709551615
+run_depth 3
+run_hash_mb 1
+run_random_plies 8
+run_min_ply 8
+run_balance_bound 32000
+games 1000
+games_finished 1000 fraction 1.0000
+games_move-cap 0 fraction 0.0000
+games_opening-rejected 0 fraction 0.0000
+termination_checkmate 864
+termination_fifty-moves 52
+termination_insufficient-material 15
+termination_repetition 67
+termination_stalemate 2
+finished_white_wins 471 fraction 0.4710
+finished_draws 136 fraction 0.1360
+finished_black_wins 393 fraction 0.3930
+game_plies_all_min 9
+game_plies_all_p25 79
+game_plies_all_median 112
+game_plies_all_p75 148
+game_plies_all_max 498
+game_plies_finished_min 9
+game_plies_finished_p25 79
+game_plies_finished_median 112
+game_plies_finished_p75 148
+game_plies_finished_max 498
+opening_scores 1000
+opening_abs_above_50 444 fraction 0.4440
+opening_abs_above_100 313 fraction 0.3130
+opening_abs_above_150 176 fraction 0.1760
+opening_abs_above_200 151 fraction 0.1510
+opening_abs_above_300 106 fraction 0.1060
+opening_abs_above_400 50 fraction 0.0500
+opening_abs_above_600 39 fraction 0.0390
+bound_run_bound 32000
+bound_openings 1000
+bound_mate_scores 4
+bound_100_rejected 313 fraction 0.3130
+bound_150_rejected 176 fraction 0.1760
+bound_200_rejected 151 fraction 0.1510
+bound_300_rejected 106 fraction 0.1060
+bound_400_rejected 50 fraction 0.0500
+bound_600_rejected 39 fraction 0.0390
+bound_800_rejected 28 fraction 0.0280
+bound_1000_rejected 6 fraction 0.0060
+bound_1500_rejected 4 fraction 0.0040
+bound_2000_rejected 4 fraction 0.0040
+bound_32000_rejected 0 fraction 0.0000
+opening_white_below_-500 4
+opening_white_-400_to_-351 1
+opening_white_-350_to_-301 1
+opening_white_-300_to_-251 1
+opening_white_-250_to_-201 2
+opening_white_-200_to_-151 1
+opening_white_-150_to_-101 6
+opening_white_-100_to_-51 13
+opening_white_-50_to_-1 121
+opening_white_0_to_49 432
+opening_white_50_to_99 120
+opening_white_100_to_149 131
+opening_white_150_to_199 24
+opening_white_200_to_249 32
+opening_white_250_to_299 10
+opening_white_300_to_349 44
+opening_white_350_to_399 11
+opening_white_400_to_449 1
+opening_white_450_to_499 6
+opening_white_from_500 39
+searched_plies 112367
+searched_depth_1 864 fraction 0.0077
+searched_depth_2 861 fraction 0.0077
+searched_depth_3 110642 fraction 0.9846
+kept_depth_3 75715
+kept_plies_finished 75715
+kept_plies_capped_not_written 0
+journal_verdict_early-ply 0 fraction 0.0000
+journal_verdict_in-check 10122 fraction 0.0901
+journal_verdict_kept 75715 fraction 0.6738
+journal_verdict_mate-score 1809 fraction 0.0161
+journal_verdict_no-depth 0 fraction 0.0000
+journal_verdict_noisy-best-move 19104 fraction 0.1700
+journal_verdict_occurred-before 5617 fraction 0.0500
+journal_positions 112367
+journal_records 75715
+journal_fallbacks 0
+journal_fallback_max_nodes 0
+fallbacks 0 fraction 0.0000
+fallback_games 0 fraction 0.0000
+duplicate_keys_within_shards 432 fraction 0.0057
+win_A400_N4 fires_finished 806 wrong_finished 56 fires_capped 0 plies_saved 28845 kept_removed 17191 kept_added 0
+win_A400_N8 fires_finished 693 wrong_finished 47 fires_capped 0 plies_saved 24932 kept_removed 15034 kept_added 0
+win_A400_N12 fires_finished 601 wrong_finished 42 fires_capped 0 plies_saved 21449 kept_removed 13021 kept_added 0
+win_A400_N16 fires_finished 547 wrong_finished 41 fires_capped 0 plies_saved 18914 kept_removed 11408 kept_added 0
+win_A600_N4 fires_finished 732 wrong_finished 19 fires_capped 0 plies_saved 17061 kept_removed 9789 kept_added 0
+win_A600_N8 fires_finished 591 wrong_finished 17 fires_capped 0 plies_saved 14195 kept_removed 8329 kept_added 0
+win_A600_N12 fires_finished 482 wrong_finished 14 fires_capped 0 plies_saved 11526 kept_removed 6812 kept_added 0
+win_A600_N16 fires_finished 412 wrong_finished 13 fires_capped 0 plies_saved 9578 kept_removed 5625 kept_added 0
+win_A800_N4 fires_finished 683 wrong_finished 7 fires_capped 0 plies_saved 11277 kept_removed 6266 kept_added 0
+win_A800_N8 fires_finished 505 wrong_finished 7 fires_capped 0 plies_saved 8895 kept_removed 5102 kept_added 0
+win_A800_N12 fires_finished 395 wrong_finished 5 fires_capped 0 plies_saved 6783 kept_removed 3873 kept_added 0
+win_A800_N16 fires_finished 303 wrong_finished 5 fires_capped 0 plies_saved 5206 kept_removed 2947 kept_added 0
+win_A1000_N4 fires_finished 587 wrong_finished 3 fires_capped 0 plies_saved 6435 kept_removed 3165 kept_added 0
+win_A1000_N8 fires_finished 374 wrong_finished 3 fires_capped 0 plies_saved 4455 kept_removed 2290 kept_added 0
+win_A1000_N12 fires_finished 275 wrong_finished 3 fires_capped 0 plies_saved 3096 kept_removed 1620 kept_added 0
+win_A1000_N16 fires_finished 183 wrong_finished 2 fires_capped 0 plies_saved 2113 kept_removed 1117 kept_added 0
+win_A1500_N4 fires_finished 404 wrong_finished 0 fires_capped 0 plies_saved 1985 kept_removed 716 kept_added 0
+win_A1500_N8 fires_finished 148 wrong_finished 0 fires_capped 0 plies_saved 867 kept_removed 348 kept_added 0
+win_A1500_N12 fires_finished 66 wrong_finished 0 fires_capped 0 plies_saved 405 kept_removed 164 kept_added 0
+win_A1500_N16 fires_finished 34 wrong_finished 0 fires_capped 0 plies_saved 188 kept_removed 71 kept_added 0
+draw_M30_N8_D10 fires_finished 62 wrong_finished 29 fires_capped 0 plies_saved 3918 kept_removed 2487 kept_added 0
+draw_M30_N8_D20 fires_finished 135 wrong_finished 80 fires_capped 0 plies_saved 9978 kept_removed 6316 kept_added 0
+draw_M30_N12_D10 fires_finished 43 wrong_finished 18 fires_capped 0 plies_saved 2697 kept_removed 1705 kept_added 0
+draw_M30_N12_D20 fires_finished 98 wrong_finished 54 fires_capped 0 plies_saved 7052 kept_removed 4509 kept_added 0
+draw_M30_N16_D10 fires_finished 30 wrong_finished 11 fires_capped 0 plies_saved 1539 kept_removed 949 kept_added 0
+draw_M30_N16_D20 fires_finished 78 wrong_finished 41 fires_capped 0 plies_saved 5839 kept_removed 3757 kept_added 0
+draw_M40_N8_D10 fires_finished 36 wrong_finished 7 fires_capped 0 plies_saved 1648 kept_removed 1026 kept_added 0
+draw_M40_N8_D20 fires_finished 75 wrong_finished 32 fires_capped 0 plies_saved 5086 kept_removed 3170 kept_added 0
+draw_M40_N12_D10 fires_finished 27 wrong_finished 5 fires_capped 0 plies_saved 1325 kept_removed 831 kept_added 0
+draw_M40_N12_D20 fires_finished 56 wrong_finished 21 fires_capped 0 plies_saved 3832 kept_removed 2424 kept_added 0
+draw_M40_N16_D10 fires_finished 20 wrong_finished 2 fires_capped 0 plies_saved 775 kept_removed 475 kept_added 0
+draw_M40_N16_D20 fires_finished 45 wrong_finished 17 fires_capped 0 plies_saved 3370 kept_removed 2154 kept_added 0
+datapilot: pass
+
+## Step 2: checker time on the N5 pilot run (70,258 records, 1,000 games), 3 rounds, interleaved
+$ caffeinate -i bash data/dc-timing.sh data/dc-timing.txt
+### round 1, base, state before the run
+Fri Dec 25 19:05:54 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+ 44.8 WindowServer
+  9.4 (interactive session)
+  9.0 corebrightnessd
+$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck ../data/runs/pilot-n5-h1 --engine ../build-datagen/engine --replays 0 --samples 0
+shards 1
+records 70258
+games_with_records 996
+games_black_wins 375
+games_draws 126
+games_white_wins 495
+records_per_game_min 2
+records_per_game_max 251
+duplicate_keys_within_shards 669
+score_from_white_below_-1000 2352
+score_from_white_-1000_to_-901 917
+score_from_white_-900_to_-801 842
+score_from_white_-800_to_-701 797
+score_from_white_-700_to_-601 995
+score_from_white_-600_to_-501 1356
+score_from_white_-500_to_-401 1419
+score_from_white_-400_to_-301 2310
+score_from_white_-300_to_-201 2916
+score_from_white_-200_to_-101 4366
+score_from_white_-100_to_-1 9562
+score_from_white_0_to_99 13598
+score_from_white_100_to_199 6997
+score_from_white_200_to_299 4329
+score_from_white_300_to_399 3879
+score_from_white_400_to_499 2252
+score_from_white_500_to_599 2143
+score_from_white_600_to_699 1477
+score_from_white_700_to_799 1286
+score_from_white_800_to_899 1122
+score_from_white_900_to_999 1473
+score_from_white_from_1000 3870
+pieces_3 1482
+pieces_4 2126
+pieces_5 2003
+pieces_6 2127
+pieces_7 2182
+pieces_8 2608
+pieces_9 1973
+pieces_10 1979
+pieces_11 2005
+pieces_12 1911
+pieces_13 1682
+pieces_14 2004
+pieces_15 2275
+pieces_16 1949
+pieces_17 2316
+pieces_18 2241
+pieces_19 2185
+pieces_20 2446
+pieces_21 2322
+pieces_22 2559
+pieces_23 2103
+pieces_24 2197
+pieces_25 1965
+pieces_26 2716
+pieces_27 1792
+pieces_28 3033
+pieces_29 2251
+pieces_30 3904
+pieces_31 2334
+pieces_32 5588
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 874
+journal_termination_stalemate 10
+journal_termination_fifty-moves 27
+journal_termination_repetition 63
+journal_termination_insufficient-material 26
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 107935
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+journal_verdict_kept 70258
+journal_verdict_in-check 10910
+journal_verdict_noisy-best-move 20516
+journal_verdict_mate-score 2191
+journal_verdict_early-ply 0
+journal_verdict_no-depth 183
+journal_verdict_occurred-before 3877
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (70258 records)
+manifest: pass
+replayed_games 2
+replayed_plies_min 54
+replayed_plies_median 83
+replayed_plies_max 83
+replayed_searched_depth_1 4
+replayed_searched_depth_2 31
+replayed_searched_depth_3 72
+replayed_searched_depth_4 13
+replayed_searched_depth_5 1
+replay: pass (2 games)
+engine sample: pass (0 records)
+datacheck.py: pass
+real 0.72
+user 0.65
+sys 0.03
+
+### round 1, replays, state before the run
+Fri Dec 25 19:05:55 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+ 50.5 WindowServer
+  8.7 corebrightnessd
+  4.9 ControlCenter
+$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck ../data/runs/pilot-n5-h1 --engine ../build-datagen/engine --replays all --samples 0
+shards 1
+records 70258
+games_with_records 996
+games_black_wins 375
+games_draws 126
+games_white_wins 495
+records_per_game_min 2
+records_per_game_max 251
+duplicate_keys_within_shards 669
+score_from_white_below_-1000 2352
+score_from_white_-1000_to_-901 917
+score_from_white_-900_to_-801 842
+score_from_white_-800_to_-701 797
+score_from_white_-700_to_-601 995
+score_from_white_-600_to_-501 1356
+score_from_white_-500_to_-401 1419
+score_from_white_-400_to_-301 2310
+score_from_white_-300_to_-201 2916
+score_from_white_-200_to_-101 4366
+score_from_white_-100_to_-1 9562
+score_from_white_0_to_99 13598
+score_from_white_100_to_199 6997
+score_from_white_200_to_299 4329
+score_from_white_300_to_399 3879
+score_from_white_400_to_499 2252
+score_from_white_500_to_599 2143
+score_from_white_600_to_699 1477
+score_from_white_700_to_799 1286
+score_from_white_800_to_899 1122
+score_from_white_900_to_999 1473
+score_from_white_from_1000 3870
+pieces_3 1482
+pieces_4 2126
+pieces_5 2003
+pieces_6 2127
+pieces_7 2182
+pieces_8 2608
+pieces_9 1973
+pieces_10 1979
+pieces_11 2005
+pieces_12 1911
+pieces_13 1682
+pieces_14 2004
+pieces_15 2275
+pieces_16 1949
+pieces_17 2316
+pieces_18 2241
+pieces_19 2185
+pieces_20 2446
+pieces_21 2322
+pieces_22 2559
+pieces_23 2103
+pieces_24 2197
+pieces_25 1965
+pieces_26 2716
+pieces_27 1792
+pieces_28 3033
+pieces_29 2251
+pieces_30 3904
+pieces_31 2334
+pieces_32 5588
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 874
+journal_termination_stalemate 10
+journal_termination_fifty-moves 27
+journal_termination_repetition 63
+journal_termination_insufficient-material 26
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 107935
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+journal_verdict_kept 70258
+journal_verdict_in-check 10910
+journal_verdict_noisy-best-move 20516
+journal_verdict_mate-score 2191
+journal_verdict_early-ply 0
+journal_verdict_no-depth 183
+journal_verdict_occurred-before 3877
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (70258 records)
+manifest: pass
+replayed_games 996
+replayed_plies_min 13
+replayed_plies_median 108
+replayed_plies_max 361
+replayed_searched_depth_0 187
+replayed_searched_depth_1 3341
+replayed_searched_depth_2 16501
+replayed_searched_depth_3 47731
+replayed_searched_depth_4 27762
+replayed_searched_depth_5 10220
+replayed_searched_depth_6 1262
+replayed_searched_depth_7 396
+replayed_searched_depth_8 182
+replayed_searched_depth_9 93
+replayed_searched_depth_10 77
+replayed_searched_depth_11 39
+replayed_searched_depth_12 25
+replayed_searched_depth_13 25
+replayed_searched_depth_14 10
+replayed_searched_depth_15 8
+replayed_searched_depth_16 5
+replayed_searched_depth_17 4
+replayed_searched_depth_18 4
+replayed_searched_depth_19 4
+replayed_searched_depth_20 6
+replayed_searched_depth_22 1
+replayed_searched_depth_23 1
+replayed_searched_depth_25 1
+replayed_searched_depth_27 2
+replayed_searched_depth_28 1
+replayed_searched_depth_30 1
+replayed_searched_depth_125 1
+replayed_searched_depth_127 39
+replay: pass (1000 games)
+engine sample: pass (0 records)
+datacheck.py: pass
+real 37.55
+user 34.72
+sys 1.81
+
+### round 1, samples, state before the run
+Fri Dec 25 19:06:33 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  2.9 WindowServer
+  2.3 xprotectd
+  1.2 Terminal
+$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck ../data/runs/pilot-n5-h1 --engine ../build-datagen/engine --replays all --samples 1000
+shards 1
+records 70258
+games_with_records 996
+games_black_wins 375
+games_draws 126
+games_white_wins 495
+records_per_game_min 2
+records_per_game_max 251
+duplicate_keys_within_shards 669
+score_from_white_below_-1000 2352
+score_from_white_-1000_to_-901 917
+score_from_white_-900_to_-801 842
+score_from_white_-800_to_-701 797
+score_from_white_-700_to_-601 995
+score_from_white_-600_to_-501 1356
+score_from_white_-500_to_-401 1419
+score_from_white_-400_to_-301 2310
+score_from_white_-300_to_-201 2916
+score_from_white_-200_to_-101 4366
+score_from_white_-100_to_-1 9562
+score_from_white_0_to_99 13598
+score_from_white_100_to_199 6997
+score_from_white_200_to_299 4329
+score_from_white_300_to_399 3879
+score_from_white_400_to_499 2252
+score_from_white_500_to_599 2143
+score_from_white_600_to_699 1477
+score_from_white_700_to_799 1286
+score_from_white_800_to_899 1122
+score_from_white_900_to_999 1473
+score_from_white_from_1000 3870
+pieces_3 1482
+pieces_4 2126
+pieces_5 2003
+pieces_6 2127
+pieces_7 2182
+pieces_8 2608
+pieces_9 1973
+pieces_10 1979
+pieces_11 2005
+pieces_12 1911
+pieces_13 1682
+pieces_14 2004
+pieces_15 2275
+pieces_16 1949
+pieces_17 2316
+pieces_18 2241
+pieces_19 2185
+pieces_20 2446
+pieces_21 2322
+pieces_22 2559
+pieces_23 2103
+pieces_24 2197
+pieces_25 1965
+pieces_26 2716
+pieces_27 1792
+pieces_28 3033
+pieces_29 2251
+pieces_30 3904
+pieces_31 2334
+pieces_32 5588
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 874
+journal_termination_stalemate 10
+journal_termination_fifty-moves 27
+journal_termination_repetition 63
+journal_termination_insufficient-material 26
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 107935
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+journal_verdict_kept 70258
+journal_verdict_in-check 10910
+journal_verdict_noisy-best-move 20516
+journal_verdict_mate-score 2191
+journal_verdict_early-ply 0
+journal_verdict_no-depth 183
+journal_verdict_occurred-before 3877
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (70258 records)
+manifest: pass
+replayed_games 996
+replayed_plies_min 13
+replayed_plies_median 108
+replayed_plies_max 361
+replayed_searched_depth_0 187
+replayed_searched_depth_1 3341
+replayed_searched_depth_2 16501
+replayed_searched_depth_3 47731
+replayed_searched_depth_4 27762
+replayed_searched_depth_5 10220
+replayed_searched_depth_6 1262
+replayed_searched_depth_7 396
+replayed_searched_depth_8 182
+replayed_searched_depth_9 93
+replayed_searched_depth_10 77
+replayed_searched_depth_11 39
+replayed_searched_depth_12 25
+replayed_searched_depth_13 25
+replayed_searched_depth_14 10
+replayed_searched_depth_15 8
+replayed_searched_depth_16 5
+replayed_searched_depth_17 4
+replayed_searched_depth_18 4
+replayed_searched_depth_19 4
+replayed_searched_depth_20 6
+replayed_searched_depth_22 1
+replayed_searched_depth_23 1
+replayed_searched_depth_25 1
+replayed_searched_depth_27 2
+replayed_searched_depth_28 1
+replayed_searched_depth_30 1
+replayed_searched_depth_125 1
+replayed_searched_depth_127 39
+replay: pass (1000 games)
+engine sample: pass (1000 records)
+datacheck.py: pass
+real 38.04
+user 35.17
+sys 1.87
+
+### round 2, base, state before the run
+Fri Dec 25 19:07:11 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  2.6 WindowServer
+  0.9 xprotectd
+  0.9 Terminal
+$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck ../data/runs/pilot-n5-h1 --engine ../build-datagen/engine --replays 0 --samples 0
+shards 1
+records 70258
+games_with_records 996
+games_black_wins 375
+games_draws 126
+games_white_wins 495
+records_per_game_min 2
+records_per_game_max 251
+duplicate_keys_within_shards 669
+score_from_white_below_-1000 2352
+score_from_white_-1000_to_-901 917
+score_from_white_-900_to_-801 842
+score_from_white_-800_to_-701 797
+score_from_white_-700_to_-601 995
+score_from_white_-600_to_-501 1356
+score_from_white_-500_to_-401 1419
+score_from_white_-400_to_-301 2310
+score_from_white_-300_to_-201 2916
+score_from_white_-200_to_-101 4366
+score_from_white_-100_to_-1 9562
+score_from_white_0_to_99 13598
+score_from_white_100_to_199 6997
+score_from_white_200_to_299 4329
+score_from_white_300_to_399 3879
+score_from_white_400_to_499 2252
+score_from_white_500_to_599 2143
+score_from_white_600_to_699 1477
+score_from_white_700_to_799 1286
+score_from_white_800_to_899 1122
+score_from_white_900_to_999 1473
+score_from_white_from_1000 3870
+pieces_3 1482
+pieces_4 2126
+pieces_5 2003
+pieces_6 2127
+pieces_7 2182
+pieces_8 2608
+pieces_9 1973
+pieces_10 1979
+pieces_11 2005
+pieces_12 1911
+pieces_13 1682
+pieces_14 2004
+pieces_15 2275
+pieces_16 1949
+pieces_17 2316
+pieces_18 2241
+pieces_19 2185
+pieces_20 2446
+pieces_21 2322
+pieces_22 2559
+pieces_23 2103
+pieces_24 2197
+pieces_25 1965
+pieces_26 2716
+pieces_27 1792
+pieces_28 3033
+pieces_29 2251
+pieces_30 3904
+pieces_31 2334
+pieces_32 5588
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 874
+journal_termination_stalemate 10
+journal_termination_fifty-moves 27
+journal_termination_repetition 63
+journal_termination_insufficient-material 26
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 107935
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+journal_verdict_kept 70258
+journal_verdict_in-check 10910
+journal_verdict_noisy-best-move 20516
+journal_verdict_mate-score 2191
+journal_verdict_early-ply 0
+journal_verdict_no-depth 183
+journal_verdict_occurred-before 3877
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (70258 records)
+manifest: pass
+replayed_games 2
+replayed_plies_min 54
+replayed_plies_median 83
+replayed_plies_max 83
+replayed_searched_depth_1 4
+replayed_searched_depth_2 31
+replayed_searched_depth_3 72
+replayed_searched_depth_4 13
+replayed_searched_depth_5 1
+replay: pass (2 games)
+engine sample: pass (0 records)
+datacheck.py: pass
+real 0.69
+user 0.66
+sys 0.02
+
+### round 2, replays, state before the run
+Fri Dec 25 19:07:12 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+ 13.3 launchd
+  4.5 WindowServer
+  1.3 ControlCenter
+$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck ../data/runs/pilot-n5-h1 --engine ../build-datagen/engine --replays all --samples 0
+shards 1
+records 70258
+games_with_records 996
+games_black_wins 375
+games_draws 126
+games_white_wins 495
+records_per_game_min 2
+records_per_game_max 251
+duplicate_keys_within_shards 669
+score_from_white_below_-1000 2352
+score_from_white_-1000_to_-901 917
+score_from_white_-900_to_-801 842
+score_from_white_-800_to_-701 797
+score_from_white_-700_to_-601 995
+score_from_white_-600_to_-501 1356
+score_from_white_-500_to_-401 1419
+score_from_white_-400_to_-301 2310
+score_from_white_-300_to_-201 2916
+score_from_white_-200_to_-101 4366
+score_from_white_-100_to_-1 9562
+score_from_white_0_to_99 13598
+score_from_white_100_to_199 6997
+score_from_white_200_to_299 4329
+score_from_white_300_to_399 3879
+score_from_white_400_to_499 2252
+score_from_white_500_to_599 2143
+score_from_white_600_to_699 1477
+score_from_white_700_to_799 1286
+score_from_white_800_to_899 1122
+score_from_white_900_to_999 1473
+score_from_white_from_1000 3870
+pieces_3 1482
+pieces_4 2126
+pieces_5 2003
+pieces_6 2127
+pieces_7 2182
+pieces_8 2608
+pieces_9 1973
+pieces_10 1979
+pieces_11 2005
+pieces_12 1911
+pieces_13 1682
+pieces_14 2004
+pieces_15 2275
+pieces_16 1949
+pieces_17 2316
+pieces_18 2241
+pieces_19 2185
+pieces_20 2446
+pieces_21 2322
+pieces_22 2559
+pieces_23 2103
+pieces_24 2197
+pieces_25 1965
+pieces_26 2716
+pieces_27 1792
+pieces_28 3033
+pieces_29 2251
+pieces_30 3904
+pieces_31 2334
+pieces_32 5588
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 874
+journal_termination_stalemate 10
+journal_termination_fifty-moves 27
+journal_termination_repetition 63
+journal_termination_insufficient-material 26
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 107935
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+journal_verdict_kept 70258
+journal_verdict_in-check 10910
+journal_verdict_noisy-best-move 20516
+journal_verdict_mate-score 2191
+journal_verdict_early-ply 0
+journal_verdict_no-depth 183
+journal_verdict_occurred-before 3877
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (70258 records)
+manifest: pass
+replayed_games 996
+replayed_plies_min 13
+replayed_plies_median 108
+replayed_plies_max 361
+replayed_searched_depth_0 187
+replayed_searched_depth_1 3341
+replayed_searched_depth_2 16501
+replayed_searched_depth_3 47731
+replayed_searched_depth_4 27762
+replayed_searched_depth_5 10220
+replayed_searched_depth_6 1262
+replayed_searched_depth_7 396
+replayed_searched_depth_8 182
+replayed_searched_depth_9 93
+replayed_searched_depth_10 77
+replayed_searched_depth_11 39
+replayed_searched_depth_12 25
+replayed_searched_depth_13 25
+replayed_searched_depth_14 10
+replayed_searched_depth_15 8
+replayed_searched_depth_16 5
+replayed_searched_depth_17 4
+replayed_searched_depth_18 4
+replayed_searched_depth_19 4
+replayed_searched_depth_20 6
+replayed_searched_depth_22 1
+replayed_searched_depth_23 1
+replayed_searched_depth_25 1
+replayed_searched_depth_27 2
+replayed_searched_depth_28 1
+replayed_searched_depth_30 1
+replayed_searched_depth_125 1
+replayed_searched_depth_127 39
+replay: pass (1000 games)
+engine sample: pass (0 records)
+datacheck.py: pass
+real 37.84
+user 34.87
+sys 1.90
+
+### round 2, samples, state before the run
+Fri Dec 25 19:07:49 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  4.0 WindowServer
+  2.4 xprotectd
+  1.6 Terminal
+$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck ../data/runs/pilot-n5-h1 --engine ../build-datagen/engine --replays all --samples 1000
+shards 1
+records 70258
+games_with_records 996
+games_black_wins 375
+games_draws 126
+games_white_wins 495
+records_per_game_min 2
+records_per_game_max 251
+duplicate_keys_within_shards 669
+score_from_white_below_-1000 2352
+score_from_white_-1000_to_-901 917
+score_from_white_-900_to_-801 842
+score_from_white_-800_to_-701 797
+score_from_white_-700_to_-601 995
+score_from_white_-600_to_-501 1356
+score_from_white_-500_to_-401 1419
+score_from_white_-400_to_-301 2310
+score_from_white_-300_to_-201 2916
+score_from_white_-200_to_-101 4366
+score_from_white_-100_to_-1 9562
+score_from_white_0_to_99 13598
+score_from_white_100_to_199 6997
+score_from_white_200_to_299 4329
+score_from_white_300_to_399 3879
+score_from_white_400_to_499 2252
+score_from_white_500_to_599 2143
+score_from_white_600_to_699 1477
+score_from_white_700_to_799 1286
+score_from_white_800_to_899 1122
+score_from_white_900_to_999 1473
+score_from_white_from_1000 3870
+pieces_3 1482
+pieces_4 2126
+pieces_5 2003
+pieces_6 2127
+pieces_7 2182
+pieces_8 2608
+pieces_9 1973
+pieces_10 1979
+pieces_11 2005
+pieces_12 1911
+pieces_13 1682
+pieces_14 2004
+pieces_15 2275
+pieces_16 1949
+pieces_17 2316
+pieces_18 2241
+pieces_19 2185
+pieces_20 2446
+pieces_21 2322
+pieces_22 2559
+pieces_23 2103
+pieces_24 2197
+pieces_25 1965
+pieces_26 2716
+pieces_27 1792
+pieces_28 3033
+pieces_29 2251
+pieces_30 3904
+pieces_31 2334
+pieces_32 5588
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 874
+journal_termination_stalemate 10
+journal_termination_fifty-moves 27
+journal_termination_repetition 63
+journal_termination_insufficient-material 26
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 107935
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+journal_verdict_kept 70258
+journal_verdict_in-check 10910
+journal_verdict_noisy-best-move 20516
+journal_verdict_mate-score 2191
+journal_verdict_early-ply 0
+journal_verdict_no-depth 183
+journal_verdict_occurred-before 3877
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (70258 records)
+manifest: pass
+replayed_games 996
+replayed_plies_min 13
+replayed_plies_median 108
+replayed_plies_max 361
+replayed_searched_depth_0 187
+replayed_searched_depth_1 3341
+replayed_searched_depth_2 16501
+replayed_searched_depth_3 47731
+replayed_searched_depth_4 27762
+replayed_searched_depth_5 10220
+replayed_searched_depth_6 1262
+replayed_searched_depth_7 396
+replayed_searched_depth_8 182
+replayed_searched_depth_9 93
+replayed_searched_depth_10 77
+replayed_searched_depth_11 39
+replayed_searched_depth_12 25
+replayed_searched_depth_13 25
+replayed_searched_depth_14 10
+replayed_searched_depth_15 8
+replayed_searched_depth_16 5
+replayed_searched_depth_17 4
+replayed_searched_depth_18 4
+replayed_searched_depth_19 4
+replayed_searched_depth_20 6
+replayed_searched_depth_22 1
+replayed_searched_depth_23 1
+replayed_searched_depth_25 1
+replayed_searched_depth_27 2
+replayed_searched_depth_28 1
+replayed_searched_depth_30 1
+replayed_searched_depth_125 1
+replayed_searched_depth_127 39
+replay: pass (1000 games)
+engine sample: pass (1000 records)
+datacheck.py: pass
+real 38.37
+user 35.49
+sys 1.88
+
+### round 3, base, state before the run
+Fri Dec 25 19:08:28 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  2.5 WindowServer
+  1.0 Terminal
+  0.7 xprotectd
+$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck ../data/runs/pilot-n5-h1 --engine ../build-datagen/engine --replays 0 --samples 0
+shards 1
+records 70258
+games_with_records 996
+games_black_wins 375
+games_draws 126
+games_white_wins 495
+records_per_game_min 2
+records_per_game_max 251
+duplicate_keys_within_shards 669
+score_from_white_below_-1000 2352
+score_from_white_-1000_to_-901 917
+score_from_white_-900_to_-801 842
+score_from_white_-800_to_-701 797
+score_from_white_-700_to_-601 995
+score_from_white_-600_to_-501 1356
+score_from_white_-500_to_-401 1419
+score_from_white_-400_to_-301 2310
+score_from_white_-300_to_-201 2916
+score_from_white_-200_to_-101 4366
+score_from_white_-100_to_-1 9562
+score_from_white_0_to_99 13598
+score_from_white_100_to_199 6997
+score_from_white_200_to_299 4329
+score_from_white_300_to_399 3879
+score_from_white_400_to_499 2252
+score_from_white_500_to_599 2143
+score_from_white_600_to_699 1477
+score_from_white_700_to_799 1286
+score_from_white_800_to_899 1122
+score_from_white_900_to_999 1473
+score_from_white_from_1000 3870
+pieces_3 1482
+pieces_4 2126
+pieces_5 2003
+pieces_6 2127
+pieces_7 2182
+pieces_8 2608
+pieces_9 1973
+pieces_10 1979
+pieces_11 2005
+pieces_12 1911
+pieces_13 1682
+pieces_14 2004
+pieces_15 2275
+pieces_16 1949
+pieces_17 2316
+pieces_18 2241
+pieces_19 2185
+pieces_20 2446
+pieces_21 2322
+pieces_22 2559
+pieces_23 2103
+pieces_24 2197
+pieces_25 1965
+pieces_26 2716
+pieces_27 1792
+pieces_28 3033
+pieces_29 2251
+pieces_30 3904
+pieces_31 2334
+pieces_32 5588
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 874
+journal_termination_stalemate 10
+journal_termination_fifty-moves 27
+journal_termination_repetition 63
+journal_termination_insufficient-material 26
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 107935
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+journal_verdict_kept 70258
+journal_verdict_in-check 10910
+journal_verdict_noisy-best-move 20516
+journal_verdict_mate-score 2191
+journal_verdict_early-ply 0
+journal_verdict_no-depth 183
+journal_verdict_occurred-before 3877
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (70258 records)
+manifest: pass
+replayed_games 2
+replayed_plies_min 54
+replayed_plies_median 83
+replayed_plies_max 83
+replayed_searched_depth_1 4
+replayed_searched_depth_2 31
+replayed_searched_depth_3 72
+replayed_searched_depth_4 13
+replayed_searched_depth_5 1
+replay: pass (2 games)
+engine sample: pass (0 records)
+datacheck.py: pass
+real 0.70
+user 0.67
+sys 0.02
+
+### round 3, replays, state before the run
+Fri Dec 25 19:08:29 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  4.1 WindowServer
+  1.3 Terminal
+  1.2 xprotectd
+$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck ../data/runs/pilot-n5-h1 --engine ../build-datagen/engine --replays all --samples 0
+shards 1
+records 70258
+games_with_records 996
+games_black_wins 375
+games_draws 126
+games_white_wins 495
+records_per_game_min 2
+records_per_game_max 251
+duplicate_keys_within_shards 669
+score_from_white_below_-1000 2352
+score_from_white_-1000_to_-901 917
+score_from_white_-900_to_-801 842
+score_from_white_-800_to_-701 797
+score_from_white_-700_to_-601 995
+score_from_white_-600_to_-501 1356
+score_from_white_-500_to_-401 1419
+score_from_white_-400_to_-301 2310
+score_from_white_-300_to_-201 2916
+score_from_white_-200_to_-101 4366
+score_from_white_-100_to_-1 9562
+score_from_white_0_to_99 13598
+score_from_white_100_to_199 6997
+score_from_white_200_to_299 4329
+score_from_white_300_to_399 3879
+score_from_white_400_to_499 2252
+score_from_white_500_to_599 2143
+score_from_white_600_to_699 1477
+score_from_white_700_to_799 1286
+score_from_white_800_to_899 1122
+score_from_white_900_to_999 1473
+score_from_white_from_1000 3870
+pieces_3 1482
+pieces_4 2126
+pieces_5 2003
+pieces_6 2127
+pieces_7 2182
+pieces_8 2608
+pieces_9 1973
+pieces_10 1979
+pieces_11 2005
+pieces_12 1911
+pieces_13 1682
+pieces_14 2004
+pieces_15 2275
+pieces_16 1949
+pieces_17 2316
+pieces_18 2241
+pieces_19 2185
+pieces_20 2446
+pieces_21 2322
+pieces_22 2559
+pieces_23 2103
+pieces_24 2197
+pieces_25 1965
+pieces_26 2716
+pieces_27 1792
+pieces_28 3033
+pieces_29 2251
+pieces_30 3904
+pieces_31 2334
+pieces_32 5588
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 874
+journal_termination_stalemate 10
+journal_termination_fifty-moves 27
+journal_termination_repetition 63
+journal_termination_insufficient-material 26
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 107935
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+journal_verdict_kept 70258
+journal_verdict_in-check 10910
+journal_verdict_noisy-best-move 20516
+journal_verdict_mate-score 2191
+journal_verdict_early-ply 0
+journal_verdict_no-depth 183
+journal_verdict_occurred-before 3877
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (70258 records)
+manifest: pass
+replayed_games 996
+replayed_plies_min 13
+replayed_plies_median 108
+replayed_plies_max 361
+replayed_searched_depth_0 187
+replayed_searched_depth_1 3341
+replayed_searched_depth_2 16501
+replayed_searched_depth_3 47731
+replayed_searched_depth_4 27762
+replayed_searched_depth_5 10220
+replayed_searched_depth_6 1262
+replayed_searched_depth_7 396
+replayed_searched_depth_8 182
+replayed_searched_depth_9 93
+replayed_searched_depth_10 77
+replayed_searched_depth_11 39
+replayed_searched_depth_12 25
+replayed_searched_depth_13 25
+replayed_searched_depth_14 10
+replayed_searched_depth_15 8
+replayed_searched_depth_16 5
+replayed_searched_depth_17 4
+replayed_searched_depth_18 4
+replayed_searched_depth_19 4
+replayed_searched_depth_20 6
+replayed_searched_depth_22 1
+replayed_searched_depth_23 1
+replayed_searched_depth_25 1
+replayed_searched_depth_27 2
+replayed_searched_depth_28 1
+replayed_searched_depth_30 1
+replayed_searched_depth_125 1
+replayed_searched_depth_127 39
+replay: pass (1000 games)
+engine sample: pass (0 records)
+datacheck.py: pass
+real 38.17
+user 35.29
+sys 1.86
+
+### round 3, samples, state before the run
+Fri Dec 25 19:09:07 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  2.6 WindowServer
+  2.1 xprotectd
+  1.1 Terminal
+$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck ../data/runs/pilot-n5-h1 --engine ../build-datagen/engine --replays all --samples 1000
+shards 1
+records 70258
+games_with_records 996
+games_black_wins 375
+games_draws 126
+games_white_wins 495
+records_per_game_min 2
+records_per_game_max 251
+duplicate_keys_within_shards 669
+score_from_white_below_-1000 2352
+score_from_white_-1000_to_-901 917
+score_from_white_-900_to_-801 842
+score_from_white_-800_to_-701 797
+score_from_white_-700_to_-601 995
+score_from_white_-600_to_-501 1356
+score_from_white_-500_to_-401 1419
+score_from_white_-400_to_-301 2310
+score_from_white_-300_to_-201 2916
+score_from_white_-200_to_-101 4366
+score_from_white_-100_to_-1 9562
+score_from_white_0_to_99 13598
+score_from_white_100_to_199 6997
+score_from_white_200_to_299 4329
+score_from_white_300_to_399 3879
+score_from_white_400_to_499 2252
+score_from_white_500_to_599 2143
+score_from_white_600_to_699 1477
+score_from_white_700_to_799 1286
+score_from_white_800_to_899 1122
+score_from_white_900_to_999 1473
+score_from_white_from_1000 3870
+pieces_3 1482
+pieces_4 2126
+pieces_5 2003
+pieces_6 2127
+pieces_7 2182
+pieces_8 2608
+pieces_9 1973
+pieces_10 1979
+pieces_11 2005
+pieces_12 1911
+pieces_13 1682
+pieces_14 2004
+pieces_15 2275
+pieces_16 1949
+pieces_17 2316
+pieces_18 2241
+pieces_19 2185
+pieces_20 2446
+pieces_21 2322
+pieces_22 2559
+pieces_23 2103
+pieces_24 2197
+pieces_25 1965
+pieces_26 2716
+pieces_27 1792
+pieces_28 3033
+pieces_29 2251
+pieces_30 3904
+pieces_31 2334
+pieces_32 5588
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 874
+journal_termination_stalemate 10
+journal_termination_fifty-moves 27
+journal_termination_repetition 63
+journal_termination_insufficient-material 26
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 107935
+journal_fallbacks 187
+journal_fallback_max_nodes 143971
+journal_verdict_kept 70258
+journal_verdict_in-check 10910
+journal_verdict_noisy-best-move 20516
+journal_verdict_mate-score 2191
+journal_verdict_early-ply 0
+journal_verdict_no-depth 183
+journal_verdict_occurred-before 3877
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (70258 records)
+manifest: pass
+replayed_games 996
+replayed_plies_min 13
+replayed_plies_median 108
+replayed_plies_max 361
+replayed_searched_depth_0 187
+replayed_searched_depth_1 3341
+replayed_searched_depth_2 16501
+replayed_searched_depth_3 47731
+replayed_searched_depth_4 27762
+replayed_searched_depth_5 10220
+replayed_searched_depth_6 1262
+replayed_searched_depth_7 396
+replayed_searched_depth_8 182
+replayed_searched_depth_9 93
+replayed_searched_depth_10 77
+replayed_searched_depth_11 39
+replayed_searched_depth_12 25
+replayed_searched_depth_13 25
+replayed_searched_depth_14 10
+replayed_searched_depth_15 8
+replayed_searched_depth_16 5
+replayed_searched_depth_17 4
+replayed_searched_depth_18 4
+replayed_searched_depth_19 4
+replayed_searched_depth_20 6
+replayed_searched_depth_22 1
+replayed_searched_depth_23 1
+replayed_searched_depth_25 1
+replayed_searched_depth_27 2
+replayed_searched_depth_28 1
+replayed_searched_depth_30 1
+replayed_searched_depth_125 1
+replayed_searched_depth_127 39
+replay: pass (1000 games)
+engine sample: pass (1000 records)
+datacheck.py: pass
+real 38.81
+user 35.89
+sys 1.91
+
+### done
+
+Source of data/dc-timing.sh (not in the repository; reproduced here):
+    #!/usr/bin/env bash
+    # Datacheck timing on the N5 pilot run: base, replays, samples, 3 rounds interleaved.
+    # Usage (from the repository): caffeinate -i bash data/dc-timing.sh <output file>
+    set -euo pipefail
+    out=$1
+    repo=$(cd "$(dirname "$0")/.." && pwd)
+    run=../data/runs/pilot-n5-h1
+    state() {
+      set +o pipefail
+      date -u
+      pmset -g batt | head -1
+      pmset -g therm | grep -i -E 'warning|limit' || true
+      ps -A -o %cpu=,comm= | sort -rn | head -3 |
+    (one sed line omitted here: it shortens process paths and replaces the name of the interactive session process, see the header)
+      set -o pipefail
+    }
+    configs=("base:0:0" "replays:all:0" "samples:all:1000")
+    cd "$repo/train"
+    for round in 1 2 3; do
+      for c in "${configs[@]}"; do
+        IFS=: read -r name rep smp <<<"$c"
+        pmset -g batt | grep -q "AC Power" || { echo "not on AC power" >&2; exit 2; }
+        {
+          echo "### round $round, $name, state before the run"
+          state
+          echo "\$ cd train && /usr/bin/time -p uv run python -m enginetools.datacheck $run --engine ../build-datagen/engine --replays $rep --samples $smp"
+        } >>"$out"
+        /usr/bin/time -p uv run python -m enginetools.datacheck "$run" --engine ../build-datagen/engine \
+          --replays "$rep" --samples "$smp" >>"$out" 2>&1 || { echo "datacheck failed" >>"$out"; exit 1; }
+        echo >>"$out"
+      done
+    done
+    echo "### done" >>"$out"
+
+## Step 3: held-out settings, a 1-game build run and one 1,000-game run to estimate the cost
+### heldout-build, state before the run
+Fri Dec 25 19:10:26 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  4.0 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  3.8 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  1.5 (interactive session)
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name heldout-build -- --seed 5367187945683233130 --random-plies 8 --min-ply 8 --balance-bound 200 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1 --threads 4 --nodes 25000 --depth 127
+-- The CXX compiler identification is AppleClang 21.0.0.21000503
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- NNUE SIMD path: NEON
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Configuring done (0.4s)
+-- Generating done (0.0s)
+-- Build files have been written to: build-datagen
+ninja: Entering directory `build-datagen'
+[1/7] Building CXX object CMakeFiles/engine.dir/src/main.cpp.o
+[2/7] Building CXX object CMakeFiles/engine_core.dir/src/datagen/game.cpp.o
+[3/7] Building CXX object CMakeFiles/engine_core.dir/src/datagen/writer.cpp.o
+[4/7] Building CXX object CMakeFiles/engine_core.dir/src/datagen/check.cpp.o
+[5/7] Building CXX object CMakeFiles/engine_core.dir/src/datagen/run.cpp.o
+[6/7] Linking CXX static library libengine_core.a
+[7/7] Linking CXX executable engine
+2026-12-25T19:10:28Z start seed 5367187945683233130 games 1 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T19:10:28Z complete shard 0 bytes 4768 next_game 1 records 149 positions 196
+datagen: complete: shard 0 bytes 4768 next_game 1 records 149 positions 196
+real 2.42
+user 4.74
+sys 0.51
+
+### heldout-est, state before the run
+Fri Dec 25 19:10:53 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+  4.2 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  3.6 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  2.9 /usr/libexec/spotlightknowledged.updater
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name heldout-est -- --seed 5367187945683233130 --random-plies 8 --min-ply 8 --balance-bound 200 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 1000 --threads 4 --nodes 25000 --depth 127
+2026-12-25T19:10:53Z start seed 5367187945683233130 games 1000 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T19:10:58Z checkpoint shard 0 bytes 254976 next_game 100 records 7968 positions 11929
+2026-12-25T19:11:02Z checkpoint shard 0 bytes 493280 next_game 200 records 15415 positions 23318
+2026-12-25T19:11:07Z checkpoint shard 0 bytes 741536 next_game 300 records 23173 positions 35110
+2026-12-25T19:11:12Z checkpoint shard 0 bytes 993664 next_game 400 records 31052 positions 47186
+2026-12-25T19:11:17Z checkpoint shard 0 bytes 1254080 next_game 500 records 39190 positions 59581
+2026-12-25T19:11:22Z checkpoint shard 0 bytes 1503968 next_game 600 records 46999 positions 71325
+2026-12-25T19:11:26Z checkpoint shard 0 bytes 1755648 next_game 700 records 54864 positions 83193
+2026-12-25T19:11:31Z checkpoint shard 0 bytes 2005312 next_game 800 records 62666 positions 95237
+2026-12-25T19:11:36Z checkpoint shard 0 bytes 2231360 next_game 900 records 69730 positions 106013
+2026-12-25T19:11:41Z checkpoint shard 0 bytes 2498432 next_game 1000 records 78076 positions 118642
+2026-12-25T19:11:41Z complete shard 0 bytes 2498432 next_game 1000 records 78076 positions 118642
+datagen: complete: shard 0 bytes 2498432 next_game 1000 records 78076 positions 118642
+real 48.00
+user 190.91
+sys 0.30
+
+$ uv run python -m enginetools.datacheck ../data/runs/heldout-est --engine ../build-datagen/engine
+shards 1
+records 78076
+games_with_records 1000
+games_black_wins 380
+games_draws 173
+games_white_wins 447
+records_per_game_min 2
+records_per_game_max 252
+duplicate_keys_within_shards 222
+score_from_white_below_-1000 2891
+score_from_white_-1000_to_-901 590
+score_from_white_-900_to_-801 575
+score_from_white_-800_to_-701 900
+score_from_white_-700_to_-601 986
+score_from_white_-600_to_-501 1494
+score_from_white_-500_to_-401 1685
+score_from_white_-400_to_-301 2669
+score_from_white_-300_to_-201 3323
+score_from_white_-200_to_-101 5970
+score_from_white_-100_to_-1 12612
+score_from_white_0_to_99 17338
+score_from_white_100_to_199 8569
+score_from_white_200_to_299 4008
+score_from_white_300_to_399 2859
+score_from_white_400_to_499 2137
+score_from_white_500_to_599 2009
+score_from_white_600_to_699 1441
+score_from_white_700_to_799 1015
+score_from_white_800_to_899 737
+score_from_white_900_to_999 837
+score_from_white_from_1000 3431
+pieces_3 984
+pieces_4 3735
+pieces_5 3231
+pieces_6 2947
+pieces_7 3200
+pieces_8 2871
+pieces_9 2686
+pieces_10 2949
+pieces_11 2527
+pieces_12 2169
+pieces_13 2462
+pieces_14 2370
+pieces_15 2262
+pieces_16 1998
+pieces_17 2041
+pieces_18 2377
+pieces_19 2447
+pieces_20 2269
+pieces_21 2228
+pieces_22 2587
+pieces_23 2213
+pieces_24 2592
+pieces_25 1822
+pieces_26 3077
+pieces_27 1745
+pieces_28 3211
+pieces_29 1645
+pieces_30 4061
+pieces_31 2040
+pieces_32 5330
+journal_games_finished 1000
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 827
+journal_termination_stalemate 2
+journal_termination_fifty-moves 46
+journal_termination_repetition 89
+journal_termination_insufficient-material 36
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 118642
+journal_fallbacks 5
+journal_fallback_max_nodes 57802
+journal_verdict_kept 78076
+journal_verdict_in-check 12696
+journal_verdict_noisy-best-move 22003
+journal_verdict_mate-score 2743
+journal_verdict_early-ply 0
+journal_verdict_no-depth 5
+journal_verdict_occurred-before 3119
+journal_next_game 1000
+engine datacheck: pass
+cross-language: pass (78076 records)
+manifest: not checked (no manifest.txt)
+replayed_games 12
+replayed_plies_min 86
+replayed_plies_median 121
+replayed_plies_max 225
+replayed_searched_depth_1 11
+replayed_searched_depth_2 15
+replayed_searched_depth_3 155
+replayed_searched_depth_4 458
+replayed_searched_depth_5 354
+replayed_searched_depth_6 322
+replayed_searched_depth_7 93
+replayed_searched_depth_8 10
+replayed_searched_depth_9 1
+replayed_searched_depth_10 1
+replayed_searched_depth_22 1
+replayed_searched_depth_45 1
+replayed_searched_depth_46 1
+replayed_searched_depth_127 5
+replay: pass (12 games)
+engine sample: pass (100 records)
+datacheck.py: pass
+
+## Step 4: estimates (computed from the values above and from the pilot file, not measurements)
+## The checker estimates scale the N5 run to 10M records and compare with N5 generation only. The per-configuration
+## times scale one run each, start-up included. The pilot runs had no win adjudication and bound 32000, so the
+## cost per record of the shards will differ.
+$ python3 data/params-estimates.py data/dc-timing.txt
+datacheck_base runs [0.72, 0.69, 0.7] median 0.70
+datacheck_replays runs [37.55, 37.84, 38.17] median 37.84
+datacheck_samples runs [38.04, 38.37, 38.81] median 38.37
+replay_s_per_game 0.0372
+search_s_per_sample 0.00053
+base_s_per_record_upper 0.0000100
+n5_shard_games_estimate 142333
+n5_shard_generation_s 1368 (0.38 h projection)
+check_base_s_estimate 100
+check_all_replays_s_estimate 5297
+check_replays_500_samples_500_s_estimate 137 fraction_of_generation 0.100
+check_replays_1000_samples_1000_s_estimate 175 fraction_of_generation 0.128
+check_replays_2000_samples_2000_s_estimate 250 fraction_of_generation 0.182
+heldout_1M_s_estimate 615 min 10.2 (one 1,000-game run, 48.00 s, 78,076 records)
+heldout_1M_bytes 32000000 MiB 30.5
+heldout_1M_games_estimate 12808
+
+$ python3 data/shard-estimates.py
+N5 records 10000000 hours_estimate 0.36
+N5 records 100000000 hours_estimate 3.56
+N10 records 10000000 hours_estimate 0.68
+N10 records 100000000 hours_estimate 6.82
+D3 records 10000000 hours_estimate 0.30
+D3 records 100000000 hours_estimate 3.00
+
+Source of data/params-estimates.py (not in the repository; reproduced here):
+    """Estimates for D-034 from stored timings. Every input is a value printed in a stored output."""
+    import re
+    import statistics
+    import sys
+
+    text = open(sys.argv[1]).read()  # data/dc-timing.txt
+    times = {"base": [], "replays": [], "samples": []}
+    for name, real in re.findall(r"### round \d, (\w+), state before the run.*?\nreal ([0-9.]+)", text, re.S):
+        times[name].append(float(real))
+    med = {k: statistics.median(v) for k, v in times.items()}
+    for k, v in times.items():
+        print(f"datacheck_{k} runs {v} median {med[k]:.2f}")
+    RECORDS, GAMES, REPLAYED_IN_BASE = 70258, 1000, 2
+    replay = (med["replays"] - med["base"]) / (GAMES - REPLAYED_IN_BASE)
+    search = (med["samples"] - med["replays"]) / 1000
+    base_per_record = med["base"] / RECORDS  # upper bound: includes uv and Python start
+    print(f"replay_s_per_game {replay:.4f}")
+    print(f"search_s_per_sample {search:.5f}")
+    print(f"base_s_per_record_upper {base_per_record:.7f}")
+
+    SHARD = 10_000_000
+    GEN_H = 0.38  # N5 projection for 10M records (pilot file, projection section)
+    gen_s = GEN_H * 3600
+    games = SHARD / (RECORDS / GAMES)
+    base = base_per_record * SHARD
+    print(f"n5_shard_games_estimate {games:.0f}")
+    print(f"n5_shard_generation_s {gen_s:.0f} (0.38 h projection)")
+    print(f"check_base_s_estimate {base:.0f}")
+    print(f"check_all_replays_s_estimate {games * replay:.0f}")
+    for r, k in ((500, 500), (1000, 1000), (2000, 2000)):
+        # A sample's game is replayed unless already chosen; at these sizes nearly all are not.
+        total = base + r * replay + k * (replay + search)
+        print(f"check_replays_{r}_samples_{k}_s_estimate {total:.0f} fraction_of_generation {total / gen_s:.3f}")
+
+    HELD = 1_000_000
+    held_s = 48.00 / 78076 * HELD
+    print(f"heldout_1M_s_estimate {held_s:.0f} min {held_s / 60:.1f} (one 1,000-game run, 48.00 s, 78,076 records)")
+    print(f"heldout_1M_bytes {HELD * 32} MiB {HELD * 32 / 2**20:.1f}")
+    print(f"heldout_1M_games_estimate {HELD / 78.076:.0f}")
+
+Source of data/shard-estimates.py (not in the repository; reproduced here):
+    """Wall-time estimates per configuration from single 1,000-game pilot runs (T=4, 1 MiB, no adjudication)."""
+
+    # Real seconds and records of the 1 MiB runs, from the stored pilot results (2026-12-24-datagen-pilot.txt).
+    RUNS = {"N5": (9.01, 70258), "N10": (18.03, 73396), "D3": (8.19, 75715)}
+    for name, (seconds, records) in RUNS.items():
+        for size in (10_000_000, 100_000_000):
+            print(
+                f"{name} records {size} hours_estimate {size * seconds / records / 3600:.2f}"
+            )
+
+## Step 5: held-out seed, S + 2^40 * kGamma mod 2^64 with S = 20261226 (kGamma: src/datagen/rng.hpp)
+$ python3 -c "print((20261226 + 2**40 * 0x9E3779B97F4A7C15) % 2**64)"
+5367187945683233130
+
+## Step 6: held-out set provenance, the full generation run and its checks (raw log, unchanged)
+## Same commit and engine binary as above (run file: data-manifests/heldout.run.json). The SHA-256 of the shard is in
+## data-manifests/heldout.txt. Not a timing run, so its wall time is not used in any estimate. Command (from train/):
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name heldout -- --seed 5367187945683233130 --random-plies 8 --min-ply 8 --balance-bound 200 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 13500 --threads 4 --nodes 25000 --depth 127
+
+# Held-out set generation. Not a timing run: Google Chrome and other apps were open, so the run time is not clean.
+Chrome processes at start: 35
+
+### heldout, state before the run
+Fri Dec 25 21:00:14 UTC 2026
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+ 22.3 /usr/libexec/opendirectoryd
+ 21.4 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/159.0.8154.113/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)
+ 16.6 (interactive session)
+
+$ /usr/bin/time -p uv run python -m enginetools.datagen --name heldout -- --seed 5367187945683233130 --random-plies 8 --min-ply 8 --balance-bound 200 --opening-attempts 10 --max-fullmove 254 --win-score 0 --win-plies 0 --win-enforce 0 --hash 1 --shard-records 10000000 --journal-games 100 --journal-seconds 60 --disk-floor-mb 10240 --games 13500 --threads 4 --nodes 25000 --depth 127
+2026-12-25T21:00:15Z start seed 5367187945683233130 games 13500 threads 4 shard 0 bytes 0 next_game 0 records 0 positions 0
+2026-12-25T21:00:20Z checkpoint shard 0 bytes 254976 next_game 100 records 7968 positions 11929
+2026-12-25T21:00:25Z checkpoint shard 0 bytes 493280 next_game 200 records 15415 positions 23318
+2026-12-25T21:00:30Z checkpoint shard 0 bytes 741536 next_game 300 records 23173 positions 35110
+2026-12-25T21:00:35Z checkpoint shard 0 bytes 993664 next_game 400 records 31052 positions 47186
+2026-12-25T21:00:41Z checkpoint shard 0 bytes 1254080 next_game 500 records 39190 positions 59581
+2026-12-25T21:00:45Z checkpoint shard 0 bytes 1503968 next_game 600 records 46999 positions 71325
+2026-12-25T21:00:50Z checkpoint shard 0 bytes 1755648 next_game 700 records 54864 positions 83193
+2026-12-25T21:00:55Z checkpoint shard 0 bytes 2005312 next_game 800 records 62666 positions 95237
+2026-12-25T21:01:00Z checkpoint shard 0 bytes 2231360 next_game 900 records 69730 positions 106013
+2026-12-25T21:01:05Z checkpoint shard 0 bytes 2498432 next_game 1000 records 78076 positions 118642
+2026-12-25T21:01:09Z checkpoint shard 0 bytes 2726560 next_game 1100 records 85205 positions 129552
+2026-12-25T21:01:15Z checkpoint shard 0 bytes 2971968 next_game 1200 records 92874 positions 141187
+2026-12-25T21:01:19Z checkpoint shard 0 bytes 3224928 next_game 1300 records 100779 positions 153105
+2026-12-25T21:01:25Z checkpoint shard 0 bytes 3483776 next_game 1400 records 108868 positions 165342
+2026-12-25T21:01:29Z checkpoint shard 0 bytes 3722720 next_game 1500 records 116335 positions 176848
+2026-12-25T21:01:34Z checkpoint shard 0 bytes 3975200 next_game 1600 records 124225 positions 188895
+2026-12-25T21:01:39Z checkpoint shard 0 bytes 4235520 next_game 1700 records 132360 positions 201094
+2026-12-25T21:01:44Z checkpoint shard 0 bytes 4492320 next_game 1800 records 140385 positions 213334
+2026-12-25T21:01:49Z checkpoint shard 0 bytes 4740160 next_game 1900 records 148130 positions 225133
+2026-12-25T21:01:54Z checkpoint shard 0 bytes 4997088 next_game 2000 records 156159 positions 237308
+2026-12-25T21:01:59Z checkpoint shard 0 bytes 5248672 next_game 2100 records 164021 positions 249149
+2026-12-25T21:02:04Z checkpoint shard 0 bytes 5498688 next_game 2200 records 171834 positions 261071
+2026-12-25T21:02:09Z checkpoint shard 0 bytes 5744032 next_game 2300 records 179501 positions 272916
+2026-12-25T21:02:14Z checkpoint shard 0 bytes 5991776 next_game 2400 records 187243 positions 284720
+2026-12-25T21:02:18Z checkpoint shard 0 bytes 6223680 next_game 2500 records 194490 positions 295696
+2026-12-25T21:02:23Z checkpoint shard 0 bytes 6469632 next_game 2600 records 202176 positions 307422
+2026-12-25T21:02:28Z checkpoint shard 0 bytes 6723840 next_game 2700 records 210120 positions 319442
+2026-12-25T21:02:33Z checkpoint shard 0 bytes 6982976 next_game 2800 records 218218 positions 331737
+2026-12-25T21:02:38Z checkpoint shard 0 bytes 7235072 next_game 2900 records 226096 positions 343612
+2026-12-25T21:02:44Z checkpoint shard 0 bytes 7492352 next_game 3000 records 234136 positions 355937
+2026-12-25T21:02:49Z checkpoint shard 0 bytes 7753408 next_game 3100 records 242294 positions 368155
+2026-12-25T21:02:53Z checkpoint shard 0 bytes 8008256 next_game 3200 records 250258 positions 380258
+2026-12-25T21:02:58Z checkpoint shard 0 bytes 8263712 next_game 3300 records 258241 positions 392397
+2026-12-25T21:03:03Z checkpoint shard 0 bytes 8503648 next_game 3400 records 265739 positions 403834
+2026-12-25T21:03:08Z checkpoint shard 0 bytes 8752064 next_game 3500 records 273502 positions 415553
+2026-12-25T21:03:13Z checkpoint shard 0 bytes 9011648 next_game 3600 records 281614 positions 427856
+2026-12-25T21:03:18Z checkpoint shard 0 bytes 9261568 next_game 3700 records 289424 positions 439731
+2026-12-25T21:03:23Z checkpoint shard 0 bytes 9518336 next_game 3800 records 297448 positions 451823
+2026-12-25T21:03:28Z checkpoint shard 0 bytes 9741760 next_game 3900 records 304430 positions 462666
+2026-12-25T21:03:32Z checkpoint shard 0 bytes 9993568 next_game 4000 records 312299 positions 474632
+2026-12-25T21:03:38Z checkpoint shard 0 bytes 10256736 next_game 4100 records 320523 positions 487112
+2026-12-25T21:03:42Z checkpoint shard 0 bytes 10491200 next_game 4200 records 327850 positions 498394
+2026-12-25T21:03:47Z checkpoint shard 0 bytes 10756800 next_game 4300 records 336150 positions 510886
+2026-12-25T21:03:52Z checkpoint shard 0 bytes 11000736 next_game 4400 records 343773 positions 522587
+2026-12-25T21:03:58Z checkpoint shard 0 bytes 11278816 next_game 4500 records 352463 positions 535683
+2026-12-25T21:04:02Z checkpoint shard 0 bytes 11505472 next_game 4600 records 359546 positions 546462
+2026-12-25T21:04:07Z checkpoint shard 0 bytes 11749248 next_game 4700 records 367164 positions 557946
+2026-12-25T21:04:11Z checkpoint shard 0 bytes 11983232 next_game 4800 records 374476 positions 569152
+2026-12-25T21:04:16Z checkpoint shard 0 bytes 12225632 next_game 4900 records 382051 positions 580615
+2026-12-25T21:04:21Z checkpoint shard 0 bytes 12496672 next_game 5000 records 390521 positions 593223
+2026-12-25T21:04:26Z checkpoint shard 0 bytes 12747296 next_game 5100 records 398353 positions 605113
+2026-12-25T21:04:31Z checkpoint shard 0 bytes 13011072 next_game 5200 records 406596 positions 617603
+2026-12-25T21:04:36Z checkpoint shard 0 bytes 13277472 next_game 5300 records 414921 positions 630206
+2026-12-25T21:04:41Z checkpoint shard 0 bytes 13506848 next_game 5400 records 422089 positions 641105
+2026-12-25T21:04:45Z checkpoint shard 0 bytes 13743936 next_game 5500 records 429498 positions 652427
+2026-12-25T21:04:50Z checkpoint shard 0 bytes 14004640 next_game 5600 records 437645 positions 664725
+2026-12-25T21:04:55Z checkpoint shard 0 bytes 14255488 next_game 5700 records 445484 positions 676606
+2026-12-25T21:05:00Z checkpoint shard 0 bytes 14513888 next_game 5800 records 453559 positions 688745
+2026-12-25T21:05:05Z checkpoint shard 0 bytes 14767008 next_game 5900 records 461469 positions 700601
+2026-12-25T21:05:10Z checkpoint shard 0 bytes 15017760 next_game 6000 records 469305 positions 712589
+2026-12-25T21:05:15Z checkpoint shard 0 bytes 15265344 next_game 6100 records 477042 positions 724295
+2026-12-25T21:05:20Z checkpoint shard 0 bytes 15521728 next_game 6200 records 485054 positions 736259
+2026-12-25T21:05:24Z checkpoint shard 0 bytes 15743616 next_game 6300 records 491988 positions 746836
+2026-12-25T21:05:29Z checkpoint shard 0 bytes 15988448 next_game 6400 records 499639 positions 758346
+2026-12-25T21:05:34Z checkpoint shard 0 bytes 16240768 next_game 6500 records 507524 positions 770231
+2026-12-25T21:05:39Z checkpoint shard 0 bytes 16495264 next_game 6600 records 515477 positions 782283
+2026-12-25T21:05:44Z checkpoint shard 0 bytes 16761376 next_game 6700 records 523793 positions 794782
+2026-12-25T21:05:49Z checkpoint shard 0 bytes 17013696 next_game 6800 records 531678 positions 806938
+2026-12-25T21:05:54Z checkpoint shard 0 bytes 17261472 next_game 6900 records 539421 positions 818820
+2026-12-25T21:05:59Z checkpoint shard 0 bytes 17514464 next_game 7000 records 547327 positions 830809
+2026-12-25T21:06:03Z checkpoint shard 0 bytes 17767296 next_game 7100 records 555228 positions 842662
+2026-12-25T21:06:08Z checkpoint shard 0 bytes 18020192 next_game 7200 records 563131 positions 854588
+2026-12-25T21:06:13Z checkpoint shard 0 bytes 18260640 next_game 7300 records 570645 positions 866051
+2026-12-25T21:06:19Z checkpoint shard 0 bytes 18517216 next_game 7400 records 578663 positions 878170
+2026-12-25T21:06:24Z checkpoint shard 0 bytes 18773216 next_game 7500 records 586663 positions 890375
+2026-12-25T21:06:29Z checkpoint shard 0 bytes 19029184 next_game 7600 records 594662 positions 902227
+2026-12-25T21:06:34Z checkpoint shard 0 bytes 19284096 next_game 7700 records 602628 positions 914307
+2026-12-25T21:06:38Z checkpoint shard 0 bytes 19528928 next_game 7800 records 610279 positions 925925
+2026-12-25T21:06:43Z checkpoint shard 0 bytes 19773184 next_game 7900 records 617912 positions 937578
+2026-12-25T21:06:48Z checkpoint shard 0 bytes 20019584 next_game 8000 records 625612 positions 949223
+2026-12-25T21:06:53Z checkpoint shard 0 bytes 20255424 next_game 8100 records 632982 positions 960582
+2026-12-25T21:06:57Z checkpoint shard 0 bytes 20485312 next_game 8200 records 640166 positions 971622
+2026-12-25T21:07:02Z checkpoint shard 0 bytes 20745536 next_game 8300 records 648298 positions 983889
+2026-12-25T21:07:07Z checkpoint shard 0 bytes 20997504 next_game 8400 records 656172 positions 995904
+2026-12-25T21:07:12Z checkpoint shard 0 bytes 21234144 next_game 8500 records 663567 positions 1007201
+2026-12-25T21:07:17Z checkpoint shard 0 bytes 21476096 next_game 8600 records 671128 positions 1018857
+2026-12-25T21:07:21Z checkpoint shard 0 bytes 21719328 next_game 8700 records 678729 positions 1030397
+2026-12-25T21:07:26Z checkpoint shard 0 bytes 21968288 next_game 8800 records 686509 positions 1042001
+2026-12-25T21:07:31Z checkpoint shard 0 bytes 22226432 next_game 8900 records 694576 positions 1054223
+2026-12-25T21:07:36Z checkpoint shard 0 bytes 22476512 next_game 9000 records 702391 positions 1066067
+2026-12-25T21:07:41Z checkpoint shard 0 bytes 22714080 next_game 9100 records 709815 positions 1077431
+2026-12-25T21:07:45Z checkpoint shard 0 bytes 22968192 next_game 9200 records 717756 positions 1089404
+2026-12-25T21:07:50Z checkpoint shard 0 bytes 23206944 next_game 9300 records 725217 positions 1100738
+2026-12-25T21:07:54Z checkpoint shard 0 bytes 23458336 next_game 9400 records 733073 positions 1112471
+2026-12-25T21:07:59Z checkpoint shard 0 bytes 23699840 next_game 9500 records 740620 positions 1124017
+2026-12-25T21:08:04Z checkpoint shard 0 bytes 23945888 next_game 9600 records 748309 positions 1135688
+2026-12-25T21:08:09Z checkpoint shard 0 bytes 24216128 next_game 9700 records 756754 positions 1148371
+2026-12-25T21:08:14Z checkpoint shard 0 bytes 24478080 next_game 9800 records 764940 positions 1160724
+2026-12-25T21:08:18Z checkpoint shard 0 bytes 24714944 next_game 9900 records 772342 positions 1172091
+2026-12-25T21:08:23Z checkpoint shard 0 bytes 24975040 next_game 10000 records 780470 positions 1184381
+2026-12-25T21:08:28Z checkpoint shard 0 bytes 25219840 next_game 10100 records 788120 positions 1195938
+2026-12-25T21:08:33Z checkpoint shard 0 bytes 25479744 next_game 10200 records 796242 positions 1208110
+2026-12-25T21:08:38Z checkpoint shard 0 bytes 25720992 next_game 10300 records 803781 positions 1219484
+2026-12-25T21:08:43Z checkpoint shard 0 bytes 25997056 next_game 10400 records 812408 positions 1232398
+2026-12-25T21:08:48Z checkpoint shard 0 bytes 26260480 next_game 10500 records 820640 positions 1244755
+2026-12-25T21:08:52Z checkpoint shard 0 bytes 26493120 next_game 10600 records 827910 positions 1255812
+2026-12-25T21:08:57Z checkpoint shard 0 bytes 26736576 next_game 10700 records 835518 positions 1267396
+2026-12-25T21:09:01Z checkpoint shard 0 bytes 26984512 next_game 10800 records 843266 positions 1279043
+2026-12-25T21:09:06Z checkpoint shard 0 bytes 27210016 next_game 10900 records 850313 positions 1289813
+2026-12-25T21:09:10Z checkpoint shard 0 bytes 27432288 next_game 11000 records 857259 positions 1300350
+2026-12-25T21:09:15Z checkpoint shard 0 bytes 27697760 next_game 11100 records 865555 positions 1313037
+2026-12-25T21:09:20Z checkpoint shard 0 bytes 27950720 next_game 11200 records 873460 positions 1325018
+2026-12-25T21:09:24Z checkpoint shard 0 bytes 28190560 next_game 11300 records 880955 positions 1336428
+2026-12-25T21:09:29Z checkpoint shard 0 bytes 28430176 next_game 11400 records 888443 positions 1347828
+2026-12-25T21:09:34Z checkpoint shard 0 bytes 28675392 next_game 11500 records 896106 positions 1359303
+2026-12-25T21:09:38Z checkpoint shard 0 bytes 28922816 next_game 11600 records 903838 positions 1371067
+2026-12-25T21:09:43Z checkpoint shard 0 bytes 29180416 next_game 11700 records 911888 positions 1383018
+2026-12-25T21:09:48Z checkpoint shard 0 bytes 29439680 next_game 11800 records 919990 positions 1395261
+2026-12-25T21:09:53Z checkpoint shard 0 bytes 29699424 next_game 11900 records 928107 positions 1407532
+2026-12-25T21:09:58Z checkpoint shard 0 bytes 29972192 next_game 12000 records 936631 positions 1420322
+2026-12-25T21:10:03Z checkpoint shard 0 bytes 30212672 next_game 12100 records 944146 positions 1431784
+2026-12-25T21:10:08Z checkpoint shard 0 bytes 30466144 next_game 12200 records 952067 positions 1443877
+2026-12-25T21:10:12Z checkpoint shard 0 bytes 30710720 next_game 12300 records 959710 positions 1455367
+2026-12-25T21:10:17Z checkpoint shard 0 bytes 30976992 next_game 12400 records 968031 positions 1467900
+2026-12-25T21:10:22Z checkpoint shard 0 bytes 31222784 next_game 12500 records 975712 positions 1479469
+2026-12-25T21:10:27Z checkpoint shard 0 bytes 31459200 next_game 12600 records 983100 positions 1490690
+2026-12-25T21:10:31Z checkpoint shard 0 bytes 31717600 next_game 12700 records 991175 positions 1502797
+2026-12-25T21:10:36Z checkpoint shard 0 bytes 31974752 next_game 12800 records 999211 positions 1514975
+2026-12-25T21:10:41Z checkpoint shard 0 bytes 32217088 next_game 12900 records 1006784 positions 1526621
+2026-12-25T21:10:46Z checkpoint shard 0 bytes 32482208 next_game 13000 records 1015069 positions 1539047
+2026-12-25T21:10:51Z checkpoint shard 0 bytes 32744128 next_game 13100 records 1023254 positions 1551365
+2026-12-25T21:10:55Z checkpoint shard 0 bytes 32988064 next_game 13200 records 1030877 positions 1562862
+2026-12-25T21:11:00Z checkpoint shard 0 bytes 33241760 next_game 13300 records 1038805 positions 1574951
+2026-12-25T21:11:05Z checkpoint shard 0 bytes 33478944 next_game 13400 records 1046217 positions 1586311
+2026-12-25T21:11:10Z checkpoint shard 0 bytes 33741888 next_game 13500 records 1054434 positions 1598746
+2026-12-25T21:11:10Z complete shard 0 bytes 33741888 next_game 13500 records 1054434 positions 1598746
+datagen: complete: shard 0 bytes 33741888 next_game 13500 records 1054434 positions 1598746
+real 655.54
+user 2598.49
+sys 11.42
+
+### heldout datacheck, state before the run (not timed)
+Fri Dec 25 21:11:24 UTC 2026
+Now drawing from 'AC Power'
+ 20.5 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 14.1 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/159.0.8154.113/Helpers/Google Chrome Helper (Aperitif).app/Contents/MacOS/Google Chrome Helper (Aperitif)
+ 14.1 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/159.0.8154.113/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)
+
+$ cd train && uv run python -m enginetools.datacheck ../data/runs/heldout --engine ../build-datagen/engine --replays 1000 --samples 1000
+shards 1
+records 1054434
+games_with_records 13499
+games_black_wins 5327
+games_draws 2161
+games_white_wins 6011
+records_per_game_min 1
+records_per_game_max 373
+duplicate_keys_within_shards 13691
+score_from_white_below_-1000 38120
+score_from_white_-1000_to_-901 8034
+score_from_white_-900_to_-801 8427
+score_from_white_-800_to_-701 10715
+score_from_white_-700_to_-601 13391
+score_from_white_-600_to_-501 20964
+score_from_white_-500_to_-401 22014
+score_from_white_-400_to_-301 33133
+score_from_white_-300_to_-201 45214
+score_from_white_-200_to_-101 79671
+score_from_white_-100_to_-1 171983
+score_from_white_0_to_99 237387
+score_from_white_100_to_199 120378
+score_from_white_200_to_299 57386
+score_from_white_300_to_399 40202
+score_from_white_400_to_499 26826
+score_from_white_500_to_599 24336
+score_from_white_600_to_699 17250
+score_from_white_700_to_799 12384
+score_from_white_800_to_899 11002
+score_from_white_900_to_999 10058
+score_from_white_from_1000 45559
+pieces_3 12381
+pieces_4 41048
+pieces_5 44306
+pieces_6 41842
+pieces_7 42369
+pieces_8 40276
+pieces_9 38117
+pieces_10 36942
+pieces_11 35588
+pieces_12 32838
+pieces_13 32270
+pieces_14 31047
+pieces_15 30477
+pieces_16 29978
+pieces_17 29728
+pieces_18 29683
+pieces_19 28938
+pieces_20 30815
+pieces_21 29386
+pieces_22 33876
+pieces_23 28502
+pieces_24 36224
+pieces_25 27964
+pieces_26 41406
+pieces_27 24775
+pieces_28 45955
+pieces_29 23584
+pieces_30 54474
+pieces_31 26985
+pieces_32 72660
+journal_games_finished 13500
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 11339
+journal_termination_stalemate 66
+journal_termination_fifty-moves 467
+journal_termination_repetition 1067
+journal_termination_insufficient-material 561
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 1598746
+journal_fallbacks 134
+journal_fallback_max_nodes 316666
+journal_verdict_kept 1054434
+journal_verdict_in-check 167236
+journal_verdict_noisy-best-move 298373
+journal_verdict_mate-score 38254
+journal_verdict_early-ply 0
+journal_verdict_no-depth 126
+journal_verdict_occurred-before 40323
+journal_next_game 13500
+engine datacheck: pass
+cross-language: pass (1054434 records)
+manifest: not checked (no manifest.txt)
+replayed_games 1002
+replayed_plies_min 14
+replayed_plies_median 123
+replayed_plies_max 488
+replayed_searched_depth_0 9
+replayed_searched_depth_1 954
+replayed_searched_depth_2 1745
+replayed_searched_depth_3 18253
+replayed_searched_depth_4 42322
+replayed_searched_depth_5 29223
+replayed_searched_depth_6 18967
+replayed_searched_depth_7 5820
+replayed_searched_depth_8 1105
+replayed_searched_depth_9 509
+replayed_searched_depth_10 282
+replayed_searched_depth_11 184
+replayed_searched_depth_12 116
+replayed_searched_depth_13 101
+replayed_searched_depth_14 26
+replayed_searched_depth_15 16
+replayed_searched_depth_16 11
+replayed_searched_depth_17 13
+replayed_searched_depth_18 8
+replayed_searched_depth_19 16
+replayed_searched_depth_20 17
+replayed_searched_depth_21 13
+replayed_searched_depth_22 18
+replayed_searched_depth_23 6
+replayed_searched_depth_24 9
+replayed_searched_depth_25 1
+replayed_searched_depth_26 3
+replayed_searched_depth_27 5
+replayed_searched_depth_28 3
+replayed_searched_depth_29 3
+replayed_searched_depth_30 2
+replayed_searched_depth_31 3
+replayed_searched_depth_33 1
+replayed_searched_depth_34 1
+replayed_searched_depth_36 2
+replayed_searched_depth_37 2
+replayed_searched_depth_38 1
+replayed_searched_depth_42 2
+replayed_searched_depth_43 1
+replayed_searched_depth_44 1
+replayed_searched_depth_45 3
+replayed_searched_depth_46 3
+replayed_searched_depth_49 1
+replayed_searched_depth_50 1
+replayed_searched_depth_51 1
+replayed_searched_depth_57 1
+replayed_searched_depth_60 2
+replayed_searched_depth_65 1
+replayed_searched_depth_69 1
+replayed_searched_depth_70 1
+replayed_searched_depth_86 1
+replayed_searched_depth_89 4
+replayed_searched_depth_91 1
+replayed_searched_depth_127 62
+replay: pass (1002 games)
+engine sample: pass (1000 records)
+datacheck.py: pass
+exit 0
+
+$ cd train && uv run python -m enginetools.datacheck ../data/runs/heldout --engine ../build-datagen/engine --replays 0 --samples 0 --write-manifest
+shards 1
+records 1054434
+games_with_records 13499
+games_black_wins 5327
+games_draws 2161
+games_white_wins 6011
+records_per_game_min 1
+records_per_game_max 373
+duplicate_keys_within_shards 13691
+score_from_white_below_-1000 38120
+score_from_white_-1000_to_-901 8034
+score_from_white_-900_to_-801 8427
+score_from_white_-800_to_-701 10715
+score_from_white_-700_to_-601 13391
+score_from_white_-600_to_-501 20964
+score_from_white_-500_to_-401 22014
+score_from_white_-400_to_-301 33133
+score_from_white_-300_to_-201 45214
+score_from_white_-200_to_-101 79671
+score_from_white_-100_to_-1 171983
+score_from_white_0_to_99 237387
+score_from_white_100_to_199 120378
+score_from_white_200_to_299 57386
+score_from_white_300_to_399 40202
+score_from_white_400_to_499 26826
+score_from_white_500_to_599 24336
+score_from_white_600_to_699 17250
+score_from_white_700_to_799 12384
+score_from_white_800_to_899 11002
+score_from_white_900_to_999 10058
+score_from_white_from_1000 45559
+pieces_3 12381
+pieces_4 41048
+pieces_5 44306
+pieces_6 41842
+pieces_7 42369
+pieces_8 40276
+pieces_9 38117
+pieces_10 36942
+pieces_11 35588
+pieces_12 32838
+pieces_13 32270
+pieces_14 31047
+pieces_15 30477
+pieces_16 29978
+pieces_17 29728
+pieces_18 29683
+pieces_19 28938
+pieces_20 30815
+pieces_21 29386
+pieces_22 33876
+pieces_23 28502
+pieces_24 36224
+pieces_25 27964
+pieces_26 41406
+pieces_27 24775
+pieces_28 45955
+pieces_29 23584
+pieces_30 54474
+pieces_31 26985
+pieces_32 72660
+journal_games_finished 13500
+journal_games_move-cap 0
+journal_games_opening-rejected 0
+journal_termination_checkmate 11339
+journal_termination_stalemate 66
+journal_termination_fifty-moves 467
+journal_termination_repetition 1067
+journal_termination_insufficient-material 561
+journal_termination_win-adjudication 0
+journal_termination_move-cap 0
+journal_positions 1598746
+journal_fallbacks 134
+journal_fallback_max_nodes 316666
+journal_verdict_kept 1054434
+journal_verdict_in-check 167236
+journal_verdict_noisy-best-move 298373
+journal_verdict_mate-score 38254
+journal_verdict_early-ply 0
+journal_verdict_no-depth 126
+journal_verdict_occurred-before 40323
+journal_next_game 13500
+engine datacheck: pass
+cross-language: pass (1054434 records)
+manifest: written at the end if every check passes
+replayed_games 2
+replayed_plies_min 204
+replayed_plies_median 210
+replayed_plies_max 210
+replayed_searched_depth_1 1
+replayed_searched_depth_2 2
+replayed_searched_depth_3 51
+replayed_searched_depth_4 115
+replayed_searched_depth_5 90
+replayed_searched_depth_6 113
+replayed_searched_depth_7 21
+replayed_searched_depth_9 1
+replayed_searched_depth_10 1
+replayed_searched_depth_22 1
+replayed_searched_depth_127 2
+replay: pass (2 games)
+engine sample: pass (0 records)
+wrote ../data/runs/heldout/manifest.txt
+datacheck.py: pass
+exit 0
