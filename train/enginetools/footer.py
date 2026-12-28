@@ -28,6 +28,7 @@ import datetime
 import re
 import sys
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 
 from enginetools import pgn
@@ -111,28 +112,31 @@ def game_id(game: pgn.Game, engine1: str) -> int:
     return 2 * game.round - 1 if game.tags.get("White") == engine1 else 2 * game.round
 
 
-def thread_proof(log_text: str) -> tuple[list[str], list[str]]:
+def thread_proof(log_lines: Iterable[str]) -> tuple[list[str], list[str]]:
     """What each engine offered (its uci option lines) and was sent (setoption counts).
 
     This is the stored evidence for "one thread": the engine offers no Threads option, so
     fastchess cannot set one, and the log shows none was sent. It does not show how many threads
     the engine uses internally; that is D-021 (the search runs on the main thread).
+
+    One pass that keeps only the distinct option texts: the log grows with the number of games.
     """
     from enginetools.canary import parse_log  # canary imports this module
 
     lines: list[str] = []
     missing: list[str] = []
-    entries = parse_log(log_text)
-    if not entries:
-        return lines, ["no engine traffic in the log"]
-    names = sorted({name for _, name, _, _ in entries})
-    offered: dict[str, list[str]] = {n: [] for n in names}
-    sent: dict[str, Counter[str]] = {n: Counter() for n in names}
-    for _, name, direction, text in entries:
+    offered: dict[str, list[str]] = {}
+    sent: dict[str, Counter[str]] = {}
+    for _, name, direction, text in parse_log(log_lines):
+        if name not in offered:
+            offered[name], sent[name] = [], Counter()
         if direction == "--->" and text.startswith("option name ") and text not in offered[name]:
             offered[name].append(text)
         elif direction == "<---" and text.startswith("setoption "):
             sent[name][text] += 1
+    if not offered:
+        return lines, ["no engine traffic in the log"]
+    names = sorted(offered)
     lines.append(
         "uci options (engine log): "
         + "; ".join(f"{n}: {' | '.join(offered[n]) or 'none'}" for n in names)
@@ -338,8 +342,11 @@ def footer(args: argparse.Namespace) -> tuple[list[str], list[str]]:
         else:
             status_verdict = f"{v} accepted"
 
-    log_text = args.log.read_text() if args.log and args.log.exists() else ""
-    proof_lines, proof_missing = thread_proof(log_text)
+    if args.log and args.log.exists():
+        with open(args.log) as log:
+            proof_lines, proof_missing = thread_proof(log)
+    else:
+        proof_lines, proof_missing = thread_proof(())
     lines.extend(proof_lines)
     if proof_missing:
         aborts.append("thread proof missing: " + "; ".join(proof_missing))

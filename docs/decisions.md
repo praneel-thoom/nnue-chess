@@ -541,3 +541,19 @@ Limit: the positions left out are not a random sample of the held-out set. They 
 Rejected: averaging the labels of duplicates (the record has no field for it); splitting before dedup (a position could be in train and validation); cutting a train set inside a game (exact sizes, but part of a game); a cap on scores or a filter on the halfmove clock (the records keep both values, so either can be added in training without a new build).
 
 Revisit when: a shard is added to the comparison (the common subset must then be fixed again before training), or the record format or the engine's key changes.
+
+## D-037 Canary compares searches, not scores; the footer streams the engine log (2026-12-28)
+
+Decision, canary: the canary (D-023) no longer fails a run because every pair scored 1-1. In its place, the canary compares what the two engines replied to the positions both were asked to search: every `info depth` line without its `time` and `nps` fields, and the `bestmove`. It fails when all these replies are equal, or when there is no shared position.
+
+Rationale: the canary has to detect an option that had no effect. The score does not answer that. Two close engines can honestly score 1-1 in all 4 pairs, and because the run is deterministic a retry fails again. The replies do answer it. At fixed nodes, with the table cleared by `ucinewgame`, a search is a function of the engine and the game so far (D-023). If the options that differ have no effect, both engines are the same function, so the two games of a pair are the same game and every shared reply is equal. Given that determinism, options without effect always fail the check, and one difference shows that at least one of the options that differ acts. The check has no error rate to choose, since it is not a test on a sample of results.
+
+Limits: a config that changes several options passes when any one of them acts, so a config should change one switch for the canary to vouch for it. Options that act, but leave no trace in the replies of the 4 pairs, also fail: they matter only in positions not reached, or only in a last iteration that the node limit cut off, which prints no `info` line. The canary cannot tell those cases from an option without effect, and it reports a failure rather than passing them. The check shows that the engines differ, not that the option does what its name says; the option texts sent are checked separately.
+
+Decision, options: the canary takes the options each engine must be sent from the config, instead of knowing only `Evaluator` and `Hash`. It fails on an option missing from the log, sent with another value, or sent without being in the config, and on a config that gives both engines the same options. A config that gives the engine named `hce` or `material` the other evaluator, or a `Hash` other than 16, still fails.
+
+Decision, footer: the option evidence of D-028 is collected in one pass over the engine log, line by line, keeping only the distinct option texts. The log grows with the number of games, and the footer used to load it whole.
+
+Rejected: more canary pairs with the score rule kept (an honest run of 1-1 pairs becomes rarer, not impossible); a threshold on the number of 1-1 pairs (it needs a draw rate for each pair of engines, which is not known before the run); comparing the PGN movetext of a pair (it holds no node counts, so it can miss a change that alters the tree but not the move, score or depth).
+
+Revisit when: a test uses a clock instead of a node limit, since equal engines then no longer give equal replies.

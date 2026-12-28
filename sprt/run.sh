@@ -385,7 +385,8 @@ run_canary() {
     die "check 10: canary run aborted (see $dir)"
   }
   py -m enginetools.canary --log "$dir/engines.log" --pgn "$dir/games.pgn" \
-    --output "$dir/fastchess.out" --go "go nodes $nodes" --engine1 "$e1_name" >"$dir/canary.txt" || {
+    --output "$dir/fastchess.out" --go "go nodes $nodes" --engine1 "$e1_name" --options1 "$e1_opts" \
+    --engine2 "$e2_name" --options2 "$e2_opts" >"$dir/canary.txt" || {
     cat "$dir/canary.txt" >&2
     die "check 10: canary failed (see $dir/canary.txt)"
   }
