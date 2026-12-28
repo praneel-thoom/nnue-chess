@@ -42,10 +42,12 @@ def test_split_follows_the_percentages():
     assert set(expected) == {0, 1, 2}
 
 
-def test_split_seed_and_percentages_are_fixed():
-    # Changing either would change every dataset (D-036).
+def test_split_seed_names_and_percentages_are_fixed():
+    # Changing any of them would change every dataset (D-036). The order counts: val and test have
+    # equal shares, so swapping the names would only swap their contents.
     assert split.SPLIT_SEED == 20261228
-    assert dict(zip(split.SPLITS, split.PERCENT)) == {"train": 96, "val": 2, "test": 2}
+    assert split.SPLITS == ("train", "val", "test")
+    assert split.PERCENT == (96, 2, 2)
 
 
 def test_split_depends_only_on_the_game():
