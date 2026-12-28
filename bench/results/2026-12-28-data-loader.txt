@@ -1,0 +1,296 @@
+# Data loader on the three comparison shards and the held-out set (D-034, D-036): dedup, split, equal size, common subset.
+# Generated 2026-12-28. Commit: 735ba3113f70efa095c9c1eba959987be95d95e8 (train/data/, no change to it in the working tree)
+# Machine: Mac17,9, Apple M5 Pro, 24 GiB; macOS 27.0 (26A428), Darwin 27.0.0
+# Python 3.13.9, numpy 2.5.5
+# Paths are repository-relative. uv commands run from train/ (uv project), the others from the repository root.
+# Inputs: shard-0000.bin of each run. shard-0001.bin (the overshoot) is read by --check-duplicates only.
+#
+# Measured: every record, game and duplicate count below. They are full counts over the files, not samples.
+# Derived: percentages and sums, computed from those counts.
+# Estimates: none.
+
+## Commands
+$ cd train && uv run python -m data.build --out ../data/sets/cmp1-rebuild
+$ cd train && uv run python -m data.build --check-duplicates
+$ diff -r data/sets/cmp1 data/sets/cmp1-rebuild
+$ shasum -a 256 data/sets/cmp1/heldout/common.bin data/sets/cmp1-rebuild/heldout/common.bin
+$ cd train && uv run python -c 'from data.loader import Dataset; [print(n, len(Dataset("../data/sets/cmp1", n, "train", equal_size=True))) for n in ("shard-n5", "shard-n10", "shard-d3")]'
+
+## Summary (from the report at the end of this file)
+## [m] measured, [d] derived from measured counts
+shard       records [m]  removed [m]  removed [d]   left [m]  train [m]   val [m]  test [m]  train at equal size [m]  games in it [m]
+shard-n5       10000043       419779        4.20%    9580264    9191256    194560    194448                  9191256           134837
+shard-n10      10000119       371345        3.71%    9628774    9235026    196582    197166                  9191241           127402
+shard-d3       10000043       237945        2.38%    9762098    9365746    201291    195061                  9191226           124929
+Equal-size target: 9191256 records, the smallest train set. Each train set is read up to the last whole game that fits.
+
+## Held-out set
+records [m]                                         1054434
+duplicates removed [m]                              13691
+full deduplicated set [m]                           1040743
+of these, position also in shard 0 of shard-n5 [m]  11294
+of these, position also in shard 0 of shard-n10 [m] 13817
+of these, position also in shard 0 of shard-d3 [m]  6111
+in at least one of the three [m]                    19598
+common subset [m]                                   1021145
+common subset, share of the full set [d]            98.12%
+The build passed the comparison with data-manifests/heldout-common.txt:
+heldout-common 1
+common.bin sha256 08d11a3a6bd8b2ead6ad13f2ac2971e3c831ee47db0857d5dd045012e23ef7dd records 1021145 games 13499
+full.bin sha256 15a9314316118e2b24236dae17c24c3603e2495ae007bde6d630191cebb64b45 records 1040743 games 13499
+input shard-n5 shard-0000.bin sha256 ce79ae117d965c0b4be696ca1cdffebea0b71fd35e296bbf598cd5b7f035f0d4 records 10000043
+input shard-n10 shard-0000.bin sha256 75c6a1a7019853c5fafb130e657b9c1a97d8bc32a1c1510b6315f9d32ecc08e8 records 10000119
+input shard-d3 shard-0000.bin sha256 1ead84843238371fd16f6e31f96dbb4564e5c180cef8d94993873df8f27008e7 records 10000043
+input heldout shard-0000.bin sha256 bf5280d140c0a1aa144278e74141d8d135f55e55bf8a34c1aa93f6552445c26e records 1054434
+
+## Duplicates compared with the engine checker (shard 0 + shard 1 = sum) [m]
+$ cd train && uv run python -m data.build --check-duplicates
+shard-n5 419779 + 11428 = 431207, engine 431207: equal
+shard-n10 371345 + 8156 = 379501, engine 379501: equal
+shard-d3 237945 + 8252 = 246197, engine 246197: equal
+heldout 13691 = 13691, engine 13691: equal
+exit 0
+The loader compares position bytes, the engine checker Zobrist keys. The engine values are duplicate_keys_within_shards in
+bench/results/2026-12-28-datagen-shards.txt (shards) and bench/results/2026-12-25-datagen-params.txt (held-out set).
+
+## Endgame share of the removed duplicates, shard 0
+input       removed [m]  2-4 pieces [m]  share [d]
+shard-n5         419779          355270      84.6%
+shard-n10        371345          311256      83.8%
+shard-d3         237945          183168      77.0%
+heldout           13691           12313      89.9%
+Pieces include both kings. The range over the three shards is 77 to 85 percent; the held-out set is above it.
+
+## Rebuild check: a second build against data/sets/cmp1 [m]
+$ diff -r data/sets/cmp1 data/sets/cmp1-rebuild
+exit 0
+No output: all 24 files are byte-identical.
+$ shasum -a 256 data/sets/cmp1/heldout/common.bin data/sets/cmp1-rebuild/heldout/common.bin
+08d11a3a6bd8b2ead6ad13f2ac2971e3c831ee47db0857d5dd045012e23ef7dd  data/sets/cmp1/heldout/common.bin
+08d11a3a6bd8b2ead6ad13f2ac2971e3c831ee47db0857d5dd045012e23ef7dd  data/sets/cmp1-rebuild/heldout/common.bin
+
+## Equal-size train sets as the loader opens them [m]
+$ cd train && uv run python -c 'from data.loader import Dataset; [print(n, len(Dataset("../data/sets/cmp1", n, "train", equal_size=True))) for n in ("shard-n5", "shard-n10", "shard-d3")]'
+shard-n5 9191256
+shard-n10 9191241
+shard-d3 9191226
+
+## Complete report of the rebuild
+$ cd train && uv run python -m data.build --out ../data/sets/cmp1-rebuild
+format dataset 1
+split.seed 20261228
+split.percent.train 96
+split.percent.val 2
+split.percent.test 2
+inputs.shard-n5.file shard-0000.bin
+inputs.shard-n5.sha256 ce79ae117d965c0b4be696ca1cdffebea0b71fd35e296bbf598cd5b7f035f0d4
+inputs.shard-n5.dedup.records 10000043
+inputs.shard-n5.dedup.distinct 9580264
+inputs.shard-n5.dedup.removed 419779
+inputs.shard-n5.dedup.removed_fraction 0.041978
+inputs.shard-n5.dedup.repeated_keys 83766
+inputs.shard-n5.dedup.largest_multiplicity 501
+inputs.shard-n5.dedup.removed_result_differs 15480
+inputs.shard-n5.dedup.removed_score_differs 25646
+inputs.shard-n5.dedup.games 140564
+inputs.shard-n5.dedup.games_left_empty 67
+inputs.shard-n5.dedup.removed_by_pieces.2-4 355270
+inputs.shard-n5.dedup.removed_by_pieces.5-7 53556
+inputs.shard-n5.dedup.removed_by_pieces.8-15 3077
+inputs.shard-n5.dedup.removed_by_pieces.16-23 2872
+inputs.shard-n5.dedup.removed_by_pieces.24-32 5004
+inputs.shard-n10.file shard-0000.bin
+inputs.shard-n10.sha256 75c6a1a7019853c5fafb130e657b9c1a97d8bc32a1c1510b6315f9d32ecc08e8
+inputs.shard-n10.dedup.records 10000119
+inputs.shard-n10.dedup.distinct 9628774
+inputs.shard-n10.dedup.removed 371345
+inputs.shard-n10.dedup.removed_fraction 0.037134
+inputs.shard-n10.dedup.repeated_keys 88639
+inputs.shard-n10.dedup.largest_multiplicity 385
+inputs.shard-n10.dedup.removed_result_differs 7866
+inputs.shard-n10.dedup.removed_score_differs 24885
+inputs.shard-n10.dedup.games 133470
+inputs.shard-n10.dedup.games_left_empty 62
+inputs.shard-n10.dedup.removed_by_pieces.2-4 311256
+inputs.shard-n10.dedup.removed_by_pieces.5-7 48923
+inputs.shard-n10.dedup.removed_by_pieces.8-15 3854
+inputs.shard-n10.dedup.removed_by_pieces.16-23 2787
+inputs.shard-n10.dedup.removed_by_pieces.24-32 4525
+inputs.shard-d3.file shard-0000.bin
+inputs.shard-d3.sha256 1ead84843238371fd16f6e31f96dbb4564e5c180cef8d94993873df8f27008e7
+inputs.shard-d3.dedup.records 10000043
+inputs.shard-d3.dedup.distinct 9762098
+inputs.shard-d3.dedup.removed 237945
+inputs.shard-d3.dedup.removed_fraction 0.023794
+inputs.shard-d3.dedup.repeated_keys 70578
+inputs.shard-d3.dedup.largest_multiplicity 353
+inputs.shard-d3.dedup.removed_result_differs 10364
+inputs.shard-d3.dedup.removed_score_differs 6025
+inputs.shard-d3.dedup.games 132760
+inputs.shard-d3.dedup.games_left_empty 62
+inputs.shard-d3.dedup.removed_by_pieces.2-4 183168
+inputs.shard-d3.dedup.removed_by_pieces.5-7 37412
+inputs.shard-d3.dedup.removed_by_pieces.8-15 5030
+inputs.shard-d3.dedup.removed_by_pieces.16-23 4136
+inputs.shard-d3.dedup.removed_by_pieces.24-32 8199
+inputs.heldout.file shard-0000.bin
+inputs.heldout.sha256 bf5280d140c0a1aa144278e74141d8d135f55e55bf8a34c1aa93f6552445c26e
+inputs.heldout.dedup.records 1054434
+inputs.heldout.dedup.distinct 1040743
+inputs.heldout.dedup.removed 13691
+inputs.heldout.dedup.removed_fraction 0.012984
+inputs.heldout.dedup.repeated_keys 6505
+inputs.heldout.dedup.largest_multiplicity 37
+inputs.heldout.dedup.removed_result_differs 194
+inputs.heldout.dedup.removed_score_differs 941
+inputs.heldout.dedup.games 13499
+inputs.heldout.dedup.games_left_empty 0
+inputs.heldout.dedup.removed_by_pieces.2-4 12313
+inputs.heldout.dedup.removed_by_pieces.5-7 1327
+inputs.heldout.dedup.removed_by_pieces.8-15 51
+inputs.heldout.dedup.removed_by_pieces.16-23 0
+inputs.heldout.dedup.removed_by_pieces.24-32 0
+equal_size.target 9191256
+equal_size.shard-n5.records 9191256
+equal_size.shard-n5.games 134837
+equal_size.shard-n10.records 9191241
+equal_size.shard-n10.games 127402
+equal_size.shard-d3.records 9191226
+equal_size.shard-d3.games 124929
+overlap.shard-n5.shard.records 11294
+overlap.shard-n5.shard.fraction 0.010852
+overlap.shard-n5.shard.by_pieces.2-4 8982
+overlap.shard-n5.shard.by_pieces.5-7 2164
+overlap.shard-n5.shard.by_pieces.8-15 98
+overlap.shard-n5.shard.by_pieces.16-23 0
+overlap.shard-n5.shard.by_pieces.24-32 50
+overlap.shard-n5.train.records 10746
+overlap.shard-n5.train.fraction 0.010325
+overlap.shard-n5.train.by_pieces.2-4 8584
+overlap.shard-n5.train.by_pieces.5-7 2023
+overlap.shard-n5.train.by_pieces.8-15 89
+overlap.shard-n5.train.by_pieces.16-23 0
+overlap.shard-n5.train.by_pieces.24-32 50
+overlap.shard-n5.equal_train.records 10746
+overlap.shard-n5.equal_train.fraction 0.010325
+overlap.shard-n5.equal_train.by_pieces.2-4 8584
+overlap.shard-n5.equal_train.by_pieces.5-7 2023
+overlap.shard-n5.equal_train.by_pieces.8-15 89
+overlap.shard-n5.equal_train.by_pieces.16-23 0
+overlap.shard-n5.equal_train.by_pieces.24-32 50
+overlap.shard-n10.shard.records 13817
+overlap.shard-n10.shard.fraction 0.013276
+overlap.shard-n10.shard.by_pieces.2-4 11133
+overlap.shard-n10.shard.by_pieces.5-7 2514
+overlap.shard-n10.shard.by_pieces.8-15 91
+overlap.shard-n10.shard.by_pieces.16-23 0
+overlap.shard-n10.shard.by_pieces.24-32 79
+overlap.shard-n10.train.records 13234
+overlap.shard-n10.train.fraction 0.012716
+overlap.shard-n10.train.by_pieces.2-4 10722
+overlap.shard-n10.train.by_pieces.5-7 2342
+overlap.shard-n10.train.by_pieces.8-15 91
+overlap.shard-n10.train.by_pieces.16-23 0
+overlap.shard-n10.train.by_pieces.24-32 79
+overlap.shard-n10.equal_train.records 13217
+overlap.shard-n10.equal_train.fraction 0.012700
+overlap.shard-n10.equal_train.by_pieces.2-4 10714
+overlap.shard-n10.equal_train.by_pieces.5-7 2333
+overlap.shard-n10.equal_train.by_pieces.8-15 91
+overlap.shard-n10.equal_train.by_pieces.16-23 0
+overlap.shard-n10.equal_train.by_pieces.24-32 79
+overlap.shard-d3.shard.records 6111
+overlap.shard-d3.shard.fraction 0.005872
+overlap.shard-d3.shard.by_pieces.2-4 5053
+overlap.shard-d3.shard.by_pieces.5-7 965
+overlap.shard-d3.shard.by_pieces.8-15 35
+overlap.shard-d3.shard.by_pieces.16-23 0
+overlap.shard-d3.shard.by_pieces.24-32 58
+overlap.shard-d3.train.records 5796
+overlap.shard-d3.train.fraction 0.005569
+overlap.shard-d3.train.by_pieces.2-4 4798
+overlap.shard-d3.train.by_pieces.5-7 905
+overlap.shard-d3.train.by_pieces.8-15 35
+overlap.shard-d3.train.by_pieces.16-23 0
+overlap.shard-d3.train.by_pieces.24-32 58
+overlap.shard-d3.equal_train.records 5736
+overlap.shard-d3.equal_train.fraction 0.005511
+overlap.shard-d3.equal_train.by_pieces.2-4 4749
+overlap.shard-d3.equal_train.by_pieces.5-7 894
+overlap.shard-d3.equal_train.by_pieces.8-15 35
+overlap.shard-d3.equal_train.by_pieces.16-23 0
+overlap.shard-d3.equal_train.by_pieces.24-32 58
+overlap.union.records 19598
+overlap.union.fraction 0.018831
+overlap.union.by_pieces.2-4 15013
+overlap.union.by_pieces.5-7 4333
+overlap.union.by_pieces.8-15 168
+overlap.union.by_pieces.16-23 0
+overlap.union.by_pieces.24-32 84
+files.shard-n5/train.bin.sha256 a5bf32a144219f415c6ef45a1f6cdf17c941898de599513ae586efe942fe6269
+files.shard-n5/train.bin.records 9191256
+files.shard-n5/train.bin.games 134837
+files.shard-n5/train.games.npy.sha256 b75c64691d6fd91ccbda40768f2e42f4c4dba3e4ab66767d91947d2388835cb2
+files.shard-n5/train.games.npy.records 9191256
+files.shard-n5/train.games.npy.games 134837
+files.shard-n5/val.bin.sha256 97cd1985b79302bb3caa82403b248dd4ed2700e848fc078cf5db6cc63a78b605
+files.shard-n5/val.bin.records 194560
+files.shard-n5/val.bin.games 2871
+files.shard-n5/val.games.npy.sha256 b2f4733215bbf96d773d12211340f597b2ffe5845c450201cf936d65b9479d14
+files.shard-n5/val.games.npy.records 194560
+files.shard-n5/val.games.npy.games 2871
+files.shard-n5/test.bin.sha256 a30981b67fe0e44dc4e65980ba052e482401d7eba42ccae6695072cee6629394
+files.shard-n5/test.bin.records 194448
+files.shard-n5/test.bin.games 2789
+files.shard-n5/test.games.npy.sha256 6aa925553c069d5e00509865246ae88448e6e9df5ee4c7fddbcef328958c443a
+files.shard-n5/test.games.npy.records 194448
+files.shard-n5/test.games.npy.games 2789
+files.shard-n10/train.bin.sha256 ccb5456cb1f297a754ded1214e97e6d6d8a08ab5f462f6d11715c0138d359ca7
+files.shard-n10/train.bin.records 9235026
+files.shard-n10/train.bin.games 128018
+files.shard-n10/train.games.npy.sha256 6586986bb93316a8ace4ccb6aa138c3d117f6538569b759fb081085a0deddbb9
+files.shard-n10/train.games.npy.records 9235026
+files.shard-n10/train.games.npy.games 128018
+files.shard-n10/val.bin.sha256 6ce8a98663c3eae17a8aec8b0bdfbfaa6fd448ae212c658a3c57c4ac2c0ae519
+files.shard-n10/val.bin.records 196582
+files.shard-n10/val.bin.games 2734
+files.shard-n10/val.games.npy.sha256 9d04cf83b570180b1f31c7088500c379056dbf2796f3e5bec71bcfcec04811f5
+files.shard-n10/val.games.npy.records 196582
+files.shard-n10/val.games.npy.games 2734
+files.shard-n10/test.bin.sha256 432a5b33b7e8bd65cd8cdb5e154c987298bb6ea595e8c0dc7e0f298a90997dd3
+files.shard-n10/test.bin.records 197166
+files.shard-n10/test.bin.games 2656
+files.shard-n10/test.games.npy.sha256 a4ea01c372f55eea3ff4c697a32664fc53ee9c5e14711cc1700b00a89fc5c912
+files.shard-n10/test.games.npy.records 197166
+files.shard-n10/test.games.npy.games 2656
+files.shard-d3/train.bin.sha256 dddc023279ab98894e0c709f21fe3c846dfce4456989e2c38fb4d72161dbf67a
+files.shard-d3/train.bin.records 9365746
+files.shard-d3/train.bin.games 127344
+files.shard-d3/train.games.npy.sha256 649647fb045cf3356dd8c860b68d92e5792381f4b2e59363723d341abc41f576
+files.shard-d3/train.games.npy.records 9365746
+files.shard-d3/train.games.npy.games 127344
+files.shard-d3/val.bin.sha256 23c9899a341f56bd7a6b2fb3ac04fcc81a214af11a363068c9d5eecc340417e7
+files.shard-d3/val.bin.records 201291
+files.shard-d3/val.bin.games 2714
+files.shard-d3/val.games.npy.sha256 41ad0cfc6d13190debb1069d4420aaee461c7c11790cee0a16e260cfa09c91ab
+files.shard-d3/val.games.npy.records 201291
+files.shard-d3/val.games.npy.games 2714
+files.shard-d3/test.bin.sha256 62144b4ced97520412fec379eb2fd631508eb502481a387233a808028fe5e067
+files.shard-d3/test.bin.records 195061
+files.shard-d3/test.bin.games 2640
+files.shard-d3/test.games.npy.sha256 1950b105d0e33365a1a946e4caa50d05e0f76f024ee1bfaa70aac70a34015d86
+files.shard-d3/test.games.npy.records 195061
+files.shard-d3/test.games.npy.games 2640
+files.heldout/full.bin.sha256 15a9314316118e2b24236dae17c24c3603e2495ae007bde6d630191cebb64b45
+files.heldout/full.bin.records 1040743
+files.heldout/full.bin.games 13499
+files.heldout/full.games.npy.sha256 7a1b165d606b6a14cd78233b6f3d6f6f5880b26dd39f2c42e9ec68ffc46535fe
+files.heldout/full.games.npy.records 1040743
+files.heldout/full.games.npy.games 13499
+files.heldout/common.bin.sha256 08d11a3a6bd8b2ead6ad13f2ac2971e3c831ee47db0857d5dd045012e23ef7dd
+files.heldout/common.bin.records 1021145
+files.heldout/common.bin.games 13499
+files.heldout/common.games.npy.sha256 8fddff5015eb9a2c0d798b1aa6841501e0974e0b11d628febf727bf5c600717c
+files.heldout/common.games.npy.records 1021145
+files.heldout/common.games.npy.games 13499
+exit 0
