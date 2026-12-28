@@ -44,7 +44,11 @@ def log_line(thread, name, direction, text):
     return f"[Engine] [23:50:59.676523] <  0x{thread}>  {name} {direction} {text}"
 
 
-def game_traffic(thread, name, evaluator, fen, plies, go="go nodes 25000", newgame=True):
+def game_traffic(
+    thread, name, evaluator, fen, plies, go="go nodes 25000", newgame=True, nodes=900, time=1
+):
+    """One game's traffic. `nodes` stands for the engine's search: engines that search alike report
+    the same count. `time` varies between runs of the same search."""
     lines = [
         log_line(thread, name, "<---", f"setoption name Evaluator value {evaluator}"),
         log_line(thread, name, "<---", "setoption name Hash value 16"),
@@ -58,6 +62,8 @@ def game_traffic(thread, name, evaluator, fen, plies, go="go nodes 25000", newga
         text = f"position fen {fen}" + (f" moves {' '.join(moves)}" if moves else "")
         lines.append(log_line(thread, name, "<---", text))
         lines.append(log_line(thread, name, "<---", go))
+        info = f"info depth 5 score cp 10 nodes {nodes + i} time {time} nps {nodes // time} pv e2e4"
+        lines.append(log_line(thread, name, "--->", info))
         lines.append(log_line(thread, name, "--->", "bestmove e2e4"))
         moves += ["e2e4", "e7e5"]
     return lines

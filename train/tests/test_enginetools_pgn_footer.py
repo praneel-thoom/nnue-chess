@@ -1,3 +1,5 @@
+import tracemalloc
+
 import pytest
 from enginetools_samples import (
     FEN_A,
@@ -7,6 +9,7 @@ from enginetools_samples import (
     PAIR2,
     UNFINISHED,
     game,
+    log_line,
     option_log,
     output,
     runner_lines,
@@ -376,3 +379,24 @@ def test_footer_aborts_when_an_engine_lists_no_options(tmp_path, capsys):
     assert status == 2
     assert "abort reason: thread proof missing: no uci option replies from material" in out
     assert "material: none" in out
+
+
+def test_footer_streams_the_engine_log(tmp_path, capsys):
+    # The log grows with the number of games, so the footer's memory must not grow with the log. The option evidence sits at both ends, so all of it has to be read.
+    info = log_line("b1", "hce", "--->", "info depth 5 score cp 10 nodes 900 time 1 nps 1 pv e2e4")
+    threads = log_line("b2", "material", "<---", "setoption name Threads value 2")
+    log = option_log(4) + (info + "\n") * 120_000 + threads + "\n"
+    write(tmp_path, PAIR1 + PAIR2, output([0, 0, 0, 1, 1]), log=log)
+    size = len(log)
+    del log
+    tracemalloc.start()
+    try:
+        status, out = run_footer(tmp_path, capsys, "--rounds", "2")
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert status == 0, out
+    assert "# footer Threads sent: 1\n" in out
+    # The hash reads blocks of 1 MiB, a fixed cost; loading the log would need its full size.
+    assert size > 12_000_000
+    assert peak < size / 4

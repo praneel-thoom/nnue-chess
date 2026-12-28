@@ -1,5 +1,5 @@
 import pytest
-from enginetools_samples import FEN_A, FEN_B, PAIR1, PAIR2, game_traffic, output
+from enginetools_samples import FEN_A, FEN_B, FEN_C, PAIR1, PAIR2, game_traffic, log_line, output
 
 from enginetools import b2, canary, determinism, pgn
 
@@ -10,64 +10,183 @@ def games(tmp_path, texts):
     return pgn.read_games(path)
 
 
-def traffic(hce_eval="HCE", mat_eval="Material", go="go nodes 25000", newgame=True):
+OPTIONS = {
+    "hce": {"Evaluator": "HCE", "Hash": "16"},
+    "material": {"Evaluator": "Material", "Hash": "16"},
+}
+GO = "go nodes 25000"
+# Pair 1 with the second game's result turned round: hce wins one and loses one, a 1-1 pair.
+EVEN = [PAIR1[0], PAIR1[1].replace('"0-1"', '"1-0"').replace(" 0-1", " 1-0")]
+
+
+def traffic(
+    hce_eval="HCE",
+    mat_eval="Material",
+    go=GO,
+    newgame=True,
+    fens=(FEN_A, FEN_B),
+    mat_nodes=700,
+    mat_time=1,
+):
     lines = []
-    for thread, fen in (("a1", FEN_A), ("a1", FEN_B)):
+    for fen in fens:
         for _ in range(2):
-            lines += game_traffic(thread, "hce", hce_eval, fen, 2, go=go, newgame=newgame)
-            lines += game_traffic(thread, "material", mat_eval, fen, 2, go=go)
+            lines += game_traffic("a1", "hce", hce_eval, fen, 2, go=go, newgame=newgame)
+            lines += game_traffic(
+                "a1", "material", mat_eval, fen, 2, go=go, nodes=mat_nodes, time=mat_time
+            )
     # Each round's second game starts a new game on the same stream: same FEN, shorter move list.
     return "\n".join(lines) + "\n"
 
 
+def check(log, g, ptnml=(0, 0, 0, 1, 1), first="hce", options=OPTIONS):
+    return canary.check(log.splitlines(), g, output(list(ptnml), first=first), GO, "hce", options)
+
+
 def test_canary_passes(tmp_path):
-    g = games(tmp_path, PAIR1 + PAIR2)
-    assert canary.check(traffic(), g, output([0, 0, 0, 1, 1]), "go nodes 25000", "hce") == []
+    assert check(traffic(), games(tmp_path, PAIR1 + PAIR2)) == []
 
 
 def test_canary_swapped_options(tmp_path):
-    g = games(tmp_path, PAIR1 + PAIR2)
-    failures = canary.check(
-        traffic("Material", "HCE"), g, output([0, 0, 0, 1, 1]), "go nodes 25000", "hce"
-    )
-    assert any("hce was sent Evaluator Material" in f for f in failures)
+    failures = check(traffic("Material", "HCE"), games(tmp_path, PAIR1 + PAIR2))
+    assert "hce was sent Evaluator Material, expected HCE" in failures
+    assert "material was sent Evaluator HCE, expected Material" in failures
 
 
 def test_canary_error_reply_and_bad_go(tmp_path):
-    g = games(tmp_path, PAIR1 + PAIR2)
     log = traffic(go="go nodes 25000 wtime 1000") + (
         "[Engine] [x] <  0xa1>  hce ---> info string error: setoption: Evaluator is HCE or Material\n"
     )
-    failures = canary.check(log, g, output([0, 0, 0, 1, 1]), "go nodes 25000", "hce")
+    failures = check(log, games(tmp_path, PAIR1 + PAIR2))
     assert any("info string error" in f for f in failures)
     assert any("search command" in f for f in failures)
 
 
 def test_canary_missing_ucinewgame(tmp_path):
-    g = games(tmp_path, PAIR1 + PAIR2)
-    failures = canary.check(
-        traffic(newgame=False), g, output([0, 0, 0, 1, 1]), "go nodes 25000", "hce"
-    )
+    failures = check(traffic(newgame=False), games(tmp_path, PAIR1 + PAIR2))
     assert any("without ucinewgame" in f for f in failures)
 
 
-def test_canary_all_pairs_even(tmp_path):
-    even = [PAIR1[0], PAIR1[1].replace('"0-1"', '"1-0"').replace(" 0-1", " 1-0")]
-    g = games(tmp_path, even)
-    lines = []
-    for _ in range(2):
-        lines += game_traffic("a1", "hce", "HCE", FEN_A, 2)
-        lines += game_traffic("a1", "material", "Material", FEN_A, 2)
-    failures = canary.check("\n".join(lines), g, output([0, 0, 1, 0, 0]), "go nodes 25000", "hce")
-    assert "every pair scored 1-1" in failures
+def test_canary_accepts_even_pairs_from_engines_that_search_differently(tmp_path):
+    # Two close engines can score 1-1 in every pair honestly, and a deterministic run repeats it.
+    assert check(traffic(fens=(FEN_A,)), games(tmp_path, EVEN), (0, 0, 1, 0, 0)) == []
+
+
+@pytest.mark.parametrize("texts, ptnml", [(EVEN, (0, 0, 1, 0, 0)), (PAIR1, (0, 0, 0, 0, 1))])
+def test_canary_rejects_engines_that_search_alike(tmp_path, texts, ptnml):
+    # An option without effect gives equal replies whatever the score; only the times differ.
+    log = traffic(fens=(FEN_A,), mat_nodes=900, mat_time=3)
+    assert check(log, games(tmp_path, texts), ptnml) == [
+        "hce and material searched all 2 shared positions alike: the options that differ had no effect"
+    ]
+
+
+def test_canary_one_different_reply_is_enough(tmp_path):
+    log = traffic(fens=(FEN_A,), mat_nodes=900)
+    old = "material ---> info depth 5 score cp 10 nodes 901 "
+    assert old in log
+    assert check(log.replace(old, old.replace("901", "902")), games(tmp_path, PAIR1)) == []
+
+
+def test_canary_keeps_parallel_games_apart(tmp_path):
+    # At concurrency above 1 the log interleaves games: both engines of one name search at once.
+    # Mixing their replies up would show differences between engines that search alike.
+    streams = []
+    for thread, fen, nodes in (("a1", FEN_A, 900), ("a2", FEN_B, 500)):
+        lines = game_traffic(thread, "hce", "HCE", fen, 2, nodes=nodes)
+        lines += game_traffic(thread, "material", "Material", fen, 2, nodes=nodes)
+        streams.append(lines)
+    log = "\n".join(line for pair in zip(*streams, strict=True) for line in pair)
+    entries = list(canary.parse_log(log.splitlines()))
+    assert canary.compare_searches(entries) == (4, 0)
+
+
+@pytest.mark.parametrize("change", ["nodes of an early depth", "bestmove"])
+def test_canary_compares_every_depth_and_the_bestmove(change):
+    def replies(name, nodes, best):
+        lines = [log_line("a1", name, "<---", f"position fen {FEN_A}")]
+        for depth, count in ((1, nodes), (2, 900)):
+            info = f"info depth {depth} score cp 10 nodes {count} time 1 nps 1 pv e2e4"
+            lines.append(log_line("a1", name, "--->", info))
+        return lines + [log_line("a1", name, "--->", f"bestmove {best}")]
+
+    other = (41, "e2e4") if change != "bestmove" else (40, "d2d4")
+    log = replies("hce", 40, "e2e4") + replies("material", *other)
+    assert canary.compare_searches(canary.parse_log(log)) == (1, 1)
+
+
+def test_canary_ignores_a_position_that_was_not_answered(tmp_path):
+    # A search cut off by the end of the run is not a difference between the engines.
+    lines = traffic(fens=(FEN_A,), mat_nodes=900).splitlines()
+    assert lines.pop().endswith("material ---> bestmove e2e4")
+    failures = check("\n".join(lines), games(tmp_path, PAIR1))
+    assert any("searched all" in f for f in failures)
+
+
+def test_canary_needs_a_shared_position(tmp_path):
+    log = traffic().replace(
+        f"material <--- position fen {FEN_A}", f"material <--- position fen {FEN_C}"
+    )
+    log = log.replace(f"material <--- position fen {FEN_B}", f"material <--- position fen {FEN_C}")
+    failures = check(log, games(tmp_path, PAIR1 + PAIR2))
+    assert "no position was searched by both engines" in failures
+
+
+def test_canary_checks_every_option_of_the_config(tmp_path):
+    # Neither the switch nor the names are known to the canary; both come from the config.
+    options = {n: {**o, "PVS": v} for (n, o), v in zip(OPTIONS.items(), ("true", "false"))}
+    g = games(tmp_path, PAIR1 + PAIR2)
+    failures = check(traffic(), g, options=options)
+    assert "hce was never sent PVS true" in failures
+    assert "material was never sent PVS false" in failures
+
+    sent = log_line("a1", "material", "<---", "setoption name PVS value true")
+    failures = check(traffic() + sent + "\n", g)
+    assert failures == ["material was sent PVS true, which is not in the config"]
+
+
+def test_canary_rejects_a_swapped_or_wrong_config(tmp_path):
+    options = {"hce": OPTIONS["material"], "material": {"Evaluator": "Material", "Hash": "32"}}
+    failures = check(traffic(), games(tmp_path, PAIR1 + PAIR2), options=options)
+    assert "config gives hce Evaluator Material, expected HCE" in failures
+    assert "config gives material Hash 32, expected 16" in failures
+
+
+def test_canary_rejects_equal_options_and_unreadable_ones(tmp_path):
+    g = games(tmp_path, PAIR1 + PAIR2)
+    same = {"hce": OPTIONS["hce"], "material": OPTIONS["hce"]}
+    assert "the config gives both engines the same options" in check(traffic(), g, options=same)
+    sent = log_line("a1", "hce", "<---", "setoption name Null Move value true")
+    assert check(traffic() + sent + "\n", g) == [
+        "hce was sent an option the canary cannot read: setoption name Null Move value true"
+    ]
+
+
+def test_canary_rejects_an_engine_missing_from_the_log(tmp_path):
+    log = "\n".join(game_traffic("a1", "hce", "HCE", FEN_A, 2))
+    failures = check(log, games(tmp_path, PAIR1))
+    assert "the log names hce, the config hce, material" in failures
 
 
 def test_canary_wrong_first_engine(tmp_path):
-    g = games(tmp_path, PAIR1 + PAIR2)
-    failures = canary.check(
-        traffic(), g, output([0, 0, 0, 1, 1], first="material"), "go nodes 25000", "hce"
-    )
+    failures = check(traffic(), games(tmp_path, PAIR1 + PAIR2), first="material")
     assert any("first" in f for f in failures)
+
+
+def test_canary_command_line(tmp_path, capsys):
+    games(tmp_path, EVEN)
+    log = tmp_path / "engines.log"
+    out = tmp_path / "out.txt"
+    out.write_text(output([0, 0, 1, 0, 0]))
+    args = ["--log", str(log), "--pgn", str(tmp_path / "g.pgn"), "--output", str(out), "--go", GO]
+    args += ["--engine1", "hce", "--options1", "Evaluator=HCE Hash=16"]
+    args += ["--engine2", "material", "--options2", "Evaluator=Material Hash=16"]
+    log.write_text(traffic(fens=(FEN_A,)))
+    assert canary.main(args) == 0
+    assert "2 of 2 shared positions searched differently" in capsys.readouterr().out
+    log.write_text(traffic(fens=(FEN_A,), mat_nodes=900))
+    assert canary.main(args) == 1
+    assert "canary FAIL: hce and material searched all 2" in capsys.readouterr().out
 
 
 def test_determinism_identical_ignores_times(tmp_path):
