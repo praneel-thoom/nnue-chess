@@ -497,3 +497,15 @@ The other parameters stay as in the pilot (D-033): 8 random plies, up to 10 open
 Rejected: choosing one budget from the pilot (it does not measure label quality); 1,000 cp over 8 plies (wrong calls at N10 and D3); a different win rule per configuration (the shards would differ in more than the search limit); a held-out set labelled by one of the three candidates.
 
 Revisit when: the shard comparison has a result, a larger run shows wrong adjudications or a rejection rate far from the counts above, or the search or evaluation changes.
+
+## D-035 Comparison shards generated: game counts, threads, overshoot (2026-12-28)
+
+The three shards of D-034 were generated at main fc216c5 with the D-034 settings, except the thread count. Commands, log lines, checks and manifests: `bench/results/2026-12-28-datagen-shards.txt`; run files and shard SHA-256 in `data-manifests/shard-{n5,n10,d3}.run.json` and `.txt`.
+
+Decision, game counts: 148,000 (N5), 140,000 (N10) and 144,000 (D3). A run is sized in games, not records, so each count is 10M divided by the records per game of a 1,000-game calibration run at the same settings (4 threads), plus a 5 percent margin, rounded up to the next 1,000. The margin is a choice: it guards against a run ending below 10M records. The runs gave 10,523,285, 10,492,108 and 10,846,661 records.
+
+Decision, threads: 10 instead of the 4 in D-034. The output bytes do not depend on the thread count (D-031), so this changes the running time only. The 1,000 games of each 4-thread calibration run are byte-identical to the start of the matching 10-thread shard.
+
+Decision, overshoot: `shard-0000.bin` closes at the first game boundary at or above 10M records (10,000,043, 10,000,119 and 10,000,043), and `shard-0001.bin` holds the rest. Training reads shard 0 only, so the three raw inputs have nearly the same size. Duplicates are still to be removed (INV-D5), and their number differs between the runs.
+
+All three shards pass the check fixed in D-034 (500 replays, 500 samples). This says that the data is well formed, and reproducible in the games replayed, not which configuration trains the better net.

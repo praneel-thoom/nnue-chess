@@ -1,0 +1,2 @@
+shard-0000.bin sha256 ce79ae117d965c0b4be696ca1cdffebea0b71fd35e296bbf598cd5b7f035f0d4 records 10000043 games 140564 first 0 last 140583
+shard-0001.bin sha256 65832c44b78f8acbcbdf1e7b9ddb376e424e88a38b9260eca0312f4f5cb3726b records 523242 games 7416 first 140584 last 147999
