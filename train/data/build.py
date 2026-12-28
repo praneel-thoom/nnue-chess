@@ -6,9 +6,9 @@
 Reads shard-0000.bin of shard-n5, shard-n10, shard-d3 and the held-out run, each checked against its
 manifest in data-manifests/. In order: duplicates are removed within each input (INV-D5), the three
 shards are split by game (INV-D4), and the held-out set is written twice, `full` and `common`. The
-common subset leaves out every position that occurs in shard 0 of any of the three shards; it is the
-primary metric of the comparison and is fixed by data-manifests/heldout-common.txt. A build whose
-subset differs from that file stops. --write-common-manifest writes the file once and never replaces
+common subset leaves out every position that occurs in shard 0 of any of the three shards; the primary
+loss and the score loss are computed on it, and the full-set loss on `full` (D-036). The subset is
+fixed by data-manifests/heldout-common.txt, and a build whose subset differs from that file stops. --write-common-manifest writes the file once and never replaces
 it.
 
 The directory holds <shard>/{train,val,test} and heldout/{full,common}, each as .bin (records) and
@@ -88,13 +88,33 @@ def _write_set(
     return table
 
 
+def _table_fits(table: np.ndarray, records: np.ndarray) -> bool:
+    """Whether the table's rows cover the records one after another, each with at least one record,
+    and name games whose low 16 bits are the ids stored in those records."""
+    games, first, count = table.T
+    ends = np.cumsum(count)
+    if (count < 1).any() or count.sum() != len(records) or (first != ends - count).any():
+        return False
+    return np.array_equal(np.repeat(games % 65536, count), records["game_id"])
+
+
 def check_splits(out: Path, name: str, distinct: int) -> None:
-    """Reads a shard's written splits back and raises unless they hold `distinct` records, no game
-    twice (INV-D4) and no position twice. The tests cover small shards; this covers the real one."""
-    records = np.concatenate([np.fromfile(out / name / f"{p}.bin", dtype=RECORD) for p in SPLITS])
+    """Reads a shard's written splits back and raises unless they hold `distinct` records, each
+    games table fits its records, and no game (INV-D4) and no position is there twice. The tests
+    cover small shards; this covers the real one.
+
+    A record stores the low 16 bits of its game index, so that is what the table can be compared
+    with. The games table alone would not show a game that was written under another index.
+    """
+    parts = {p: np.fromfile(out / name / f"{p}.bin", dtype=RECORD) for p in SPLITS}
+    tables = {p: np.load(out / name / f"{p}.games.npy") for p in SPLITS}
+    for p in SPLITS:
+        if not _table_fits(tables[p], parts[p]):
+            raise ValueError(f"{name}: {p}.games.npy does not match the records of {p}.bin")
+    records = np.concatenate([parts[p] for p in SPLITS])
     if len(records) != distinct:
         raise ValueError(f"{name}: the splits hold {len(records)} records, expected {distinct}")
-    games = np.concatenate([np.load(out / name / f"{p}.games.npy")[:, 0] for p in SPLITS])
+    games = np.concatenate([tables[p][:, 0] for p in SPLITS])
     if len(np.unique(games)) != len(games):
         raise ValueError(f"{name}: a game is in more than one split")
     repeated = int((~KeyIndex(position_keys(records)).kept).sum())
@@ -119,7 +139,7 @@ def _common_manifest_text(info: dict) -> str:
         )
     for name, entry in info["inputs"].items():
         lines.append(
-            f"input {name} shard-0000.bin sha256 {entry['sha256']}"
+            f"input {name} {entry['file']} sha256 {entry['sha256']}"
             f" records {entry['dedup']['records']}"
         )
     return "\n".join(lines) + "\n"
@@ -278,7 +298,7 @@ def main() -> int:
         info = build(
             sources[:-1], sources[-1], args.out, COMMON_MANIFEST, args.write_common_manifest
         )
-    except ValueError as error:
+    except (ValueError, FileNotFoundError) as error:
         sys.exit(f"refused: {error}")
     print("\n".join(report_lines(info)))
     return 0

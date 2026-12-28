@@ -64,9 +64,8 @@ def make_batch(records: np.ndarray) -> Batch:
 class Dataset:
     """One set of a dataset directory, for example Dataset(dir, "shard-n5", "train").
 
-    The held-out sets are Dataset(dir, "heldout", "common"), the primary metric of the shard
-    comparison, and Dataset(dir, "heldout", "full"), the secondary one (D-036). A train
-    set needs `equal_size` stated: True cuts it to the whole-game prefix that makes the three shards
+    The held-out sets are Dataset(dir, "heldout", "common"), for the primary loss and the score
+    loss, and Dataset(dir, "heldout", "full"), for the full-set loss (D-036). A train set needs `equal_size` stated: True cuts it to the whole-game prefix that makes the three shards
     the same size, False reads all of it, so that no comparison trains on unequal sizes by omission.
     """
 
@@ -78,16 +77,17 @@ class Dataset:
         file = f"{name}/{part}.bin"
         if file not in info["files"]:
             raise ValueError(f"no set {file} in {directory}")
+        # Before the hash, which reads the whole file.
+        if part == "train" and equal_size is None:
+            raise ValueError(f"{file}: state equal_size=True or equal_size=False")
+        if equal_size and part != "train":
+            raise ValueError(f"equal size applies to train sets, not to {file}")
         with open(directory / file, "rb") as handle:
             digest = hashlib.file_digest(handle, "sha256").hexdigest()
         if digest != info["files"][file]["sha256"]:
             raise ValueError(f"{file}: SHA-256 {digest} differs from dataset.json")
         self.records = np.memmap(directory / file, dtype=RECORD, mode="r")
-        if part == "train" and equal_size is None:
-            raise ValueError(f"{file}: state equal_size=True or equal_size=False")
         if equal_size:
-            if part != "train":
-                raise ValueError(f"equal size applies to train sets, not to {file}")
             self.records = self.records[: info["equal_size"][name]["records"]]
 
     def __len__(self) -> int:

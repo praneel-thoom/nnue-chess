@@ -143,7 +143,9 @@ def test_dataset_refusals(numbered_set):
 
 
 def test_train_size_must_be_chosen(numbered_set):
-    with pytest.raises(ValueError, match="equal_size"):
+    # Refused before the file is read, which takes a while for a real train set.
+    (numbered_set / "s" / "train.bin").unlink()
+    with pytest.raises(ValueError, match="state equal_size"):
         loader.Dataset(numbered_set, "s", "train")
 
 
@@ -151,6 +153,5 @@ def test_equal_size_is_for_train_sets_only(numbered_set):
     info = json.loads((numbered_set / "dataset.json").read_text())
     info["files"]["s/val.bin"] = info["files"]["s/train.bin"]
     (numbered_set / "dataset.json").write_text(json.dumps(info))
-    (numbered_set / "s" / "val.bin").write_bytes((numbered_set / "s" / "train.bin").read_bytes())
     with pytest.raises(ValueError, match="equal size"):
         loader.Dataset(numbered_set, "s", "val", equal_size=True)

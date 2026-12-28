@@ -191,6 +191,7 @@ def test_common_manifest_fixes_the_subset(random_runs):
     subset = info["files"]["heldout/common.bin"]["sha256"]
     assert subset in text
     for name in (*NAMES, "heldout"):
+        assert info["inputs"][name]["file"] == "shard-0000.bin"
         assert f"{name} shard-0000.bin sha256 {info['inputs'][name]['sha256']}" in text
     with pytest.raises(ValueError, match="never replaced"):
         run_build(root, runs, out="b", write=True)
@@ -208,34 +209,164 @@ def test_common_manifest_fixes_the_subset(random_runs):
     ]
 
 
-def test_written_splits_are_checked(tmp_path):
-    def write(name, part, rows):
-        records = np.frombuffer(encode_rows(rows), dtype=RECORD)
-        build._write_set(tmp_path, name, part, records, np.array([row[0] for row in rows]), {})
+def write_parts(out, name, train, val, test, games=None):
+    """Writes the three splits from (game, FEN) rows. `games` replaces the full game indices that
+    the tables are made from, one list per split, while the records keep their own ids."""
+    for i, (part, rows) in enumerate((("train", train), ("val", val), ("test", test))):
+        records = np.frombuffer(encode_rows([(g, fen, 0, 1) for g, fen in rows]), dtype=RECORD)
+        index = [g for g, _ in rows] if games is None else games[i]
+        build._write_set(out, name, part, records, np.array(index), {})
 
-    for name, val, test in (
-        ("good", [(1, B, 0, 1)], [(2, C, 0, 1)]),
-        ("game", [(0, B, 0, 1)], [(2, C, 0, 1)]),
-        ("position", [(1, B, 0, 1)], [(2, A, 0, 1)]),
-    ):
-        write(name, "train", [(0, A, 0, 1)])
-        write(name, "val", val)
-        write(name, "test", test)
-    build.check_splits(tmp_path, "good", 3)
-    with pytest.raises(ValueError, match="3 records, expected 4"):
-        build.check_splits(tmp_path, "good", 4)
+
+def test_split_check_accepts_good_splits(tmp_path):
+    # Game 65536 stores id 0, like game 0, and is another game.
+    write_parts(tmp_path, "s", [(0, A), (0, D)], [(1, B)], [(65536, C)])
+    build.check_splits(tmp_path, "s", 4)
+
+
+@pytest.mark.parametrize("expected", [2, 4])
+def test_split_check_counts_the_records(tmp_path, expected):
+    write_parts(tmp_path, "s", [(0, A)], [(1, B)], [(2, C)])
+    with pytest.raises(ValueError, match=f"3 records, expected {expected}"):
+        build.check_splits(tmp_path, "s", expected)
+
+
+@pytest.mark.parametrize("games", [(0, 0, 2), (0, 1, 0), (0, 1, 1)])
+def test_split_check_finds_a_shared_game(tmp_path, games):
+    write_parts(tmp_path, "s", *([(game, fen)] for game, fen in zip(games, (A, B, C))))
     with pytest.raises(ValueError, match="a game is in more than one split"):
-        build.check_splits(tmp_path, "game", 3)
+        build.check_splits(tmp_path, "s", 3)
+
+
+@pytest.mark.parametrize("fens", [(A, A, C), (A, B, A), (A, B, B)])
+def test_split_check_finds_a_shared_position(tmp_path, fens):
+    write_parts(tmp_path, "s", *([(game, fen)] for game, fen in enumerate(fens)))
     with pytest.raises(ValueError, match="1 positions are in the splits twice"):
-        build.check_splits(tmp_path, "position", 3)
+        build.check_splits(tmp_path, "s", 3)
 
 
-def test_build_stops_when_a_game_is_split(random_runs, monkeypatch):
+@pytest.mark.parametrize("part", [0, 1, 2])
+def test_split_check_compares_tables_with_stored_ids(tmp_path, part):
+    # The records of one split belong to another game than its table says, so the tables alone look
+    # disjoint. For val and test the stored game is the train game: a leak.
+    stored, games = [0, 1, 2], [[0], [1], [2]]
+    stored[part] = 7 if part == 0 else 0
+    write_parts(
+        tmp_path, "s", *([(game, fen)] for game, fen in zip(stored, (A, B, C))), games=games
+    )
+    with pytest.raises(ValueError, match=f"{split.SPLITS[part]}.games.npy does not match"):
+        build.check_splits(tmp_path, "s", 3)
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        [],  # val.bin holds two records
+        [[1, 0, 1]],  # the last record is in no game
+        [[1, 0, 999]],
+        [[1, 1, 2]],  # does not start at the first record
+        [[1, 0, 1], [1, 0, 1]],  # the first record twice
+        [[1, 0, 2], [9, 2, 0]],  # a game without records
+    ],
+)
+def test_split_check_needs_tables_that_cover_the_records(tmp_path, table):
+    write_parts(tmp_path, "s", [(0, A)], [(1, B), (1, D)], [(2, C)])
+    build.check_splits(tmp_path, "s", 4)
+    path = tmp_path / "s" / "val.games.npy"
+    np.save(path, np.array(table, dtype=np.int64).reshape(-1, 3))
+    with pytest.raises(ValueError, match="val.games.npy does not match"):
+        build.check_splits(tmp_path, "s", 4)
+
+
+@pytest.mark.parametrize("bad", range(3))
+def test_build_checks_the_splits_of_every_shard(random_runs, monkeypatch, bad):
+    """Only one shard is split wrongly, by record instead of by game."""
     root, runs, _ = random_runs
-    monkeypatch.setattr(build, "split_of", lambda games: np.arange(len(games)) % 3)
-    with pytest.raises(ValueError, match="a game is in more than one split"):
+    calls = []
+
+    def split_of(games):
+        calls.append(len(games))
+        good = split.split_of(games)
+        return np.arange(len(games)) % 3 if len(calls) == bad + 1 else good
+
+    monkeypatch.setattr(build, "split_of", split_of)
+    with pytest.raises(ValueError, match=f"{NAMES[bad]}: a game is in more than one split"):
         run_build(root, runs)
     assert sorted(p.name for p in root.iterdir()) == ["manifests", "runs"]
+
+
+def test_build_expects_the_count_from_dedup(random_runs, monkeypatch):
+    # A record lost while writing is missing from the written files and from their logged counts
+    # alike, so only the count that dedup gave can show it.
+    root, runs, _ = random_runs
+    write_set = build._write_set
+
+    def lossy(out, name, part, records, games, files):
+        end = len(records) - (part == "test")
+        return write_set(out, name, part, records[:end], games[:end], files)
+
+    monkeypatch.setattr(build, "_write_set", lossy)
+    with pytest.raises(ValueError, match="shard-n5: the splits hold"):
+        run_build(root, runs)
+
+
+def test_interrupted_build_leaves_nothing(random_runs, monkeypatch):
+    root, runs, _ = random_runs
+
+    def interrupt(*_):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(build, "check_splits", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        run_build(root, runs)
+    assert sorted(p.name for p in root.iterdir()) == ["manifests", "runs"]
+
+
+@pytest.fixture
+def command(random_runs, monkeypatch):
+    """Runs main() with the repository paths pointing at the random runs."""
+    root, _, _ = random_runs
+    (root / "data").mkdir()
+    (root / "runs").rename(root / "data" / "runs")
+    (root / "manifests").rename(root / "data-manifests")
+    monkeypatch.setattr(build, "REPO", root)
+    monkeypatch.setattr(build, "COMMON_MANIFEST", root / "data-manifests" / "heldout-common.txt")
+
+    def run(*args):
+        monkeypatch.setattr("sys.argv", ["data.build", *map(str, args)])
+        return build.main()
+
+    return root, run
+
+
+def test_command_builds_and_checks(command, capsys, monkeypatch):
+    root, run = command
+    assert run("--out", root / "set", "--write-common-manifest") == 0
+    assert capsys.readouterr().out == (root / "set" / "report.txt").read_text()
+    # The engine totals are those of the real runs, so these small ones differ.
+    assert run("--check-duplicates") == 1
+    lines = capsys.readouterr().out.splitlines()
+    counts = {line.split()[0]: int(line.split(" = ")[1].split(",")[0]) for line in lines}
+    assert list(counts) == [*NAMES, "heldout"]
+    monkeypatch.setattr(build, "ENGINE_DUPLICATES", counts)
+    assert run("--check-duplicates") == 0
+
+
+@pytest.mark.parametrize("mode", ["--out", "--check-duplicates"])
+@pytest.mark.parametrize("problem", ["bad manifest", "missing manifest", "missing shard"])
+def test_command_refuses_bad_inputs(command, mode, problem):
+    root, run = command
+    manifest = root / "data-manifests" / "shard-d3.txt"
+    if problem == "bad manifest":
+        manifest.write_text("nonsense\n")
+    elif problem == "missing manifest":
+        manifest.unlink()
+    else:
+        (root / "data" / "runs" / "shard-d3" / "shard-0000.bin").unlink()
+    args = ("--out", root / "set", "--write-common-manifest") if mode == "--out" else (mode,)
+    with pytest.raises(SystemExit, match="^refused: "):
+        run(*args)
+    assert not (root / "set").exists()
 
 
 def test_existing_target_is_refused(random_runs):
