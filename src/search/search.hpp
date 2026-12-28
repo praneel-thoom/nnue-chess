@@ -27,7 +27,17 @@ struct SearchResult {
   std::uint64_t nodes = 0;
 };
 
-// The limits of one search, and the one setting that is chosen per search, the evaluation.
+// Parts of the search that can be switched on one by one, so that each can be tested, and played in
+// a match, against the same search without it. All are off by default.
+struct SearchFeatures {
+  // Principal variation search: every move after the first is searched with a zero window, and
+  // again with the full one if that score lies strictly inside it. It usually saves nodes and never
+  // changes the score of a search without a table.
+  bool pvs = false;
+};
+
+// The limits of one search, and the settings that are chosen per search: the evaluation and the
+// features.
 struct SearchLimits {
   // From 1 to kMaxDepth.
   int depth = kMaxDepth;
@@ -38,6 +48,7 @@ struct SearchLimits {
   // The static evaluation at the leaves. Material only is kept as a baseline and for tests whose
   // expected scores were worked out from material values.
   Evaluator evaluator = Evaluator::kHce;
+  SearchFeatures features;
   // If set, called after each completed iteration with the result so far; `nodes` is the count up
   // to that point. Interrupted iterations are not reported. It runs on the searching thread,
   // between iterations and outside the node loop, so it cannot change node counts. It must not

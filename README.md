@@ -78,6 +78,7 @@ Options:
 | :- | :- | :- |
 | `Hash` | 1 to 1024 (MiB) | 16 |
 | `Evaluator` | `HCE`, `Material` | `HCE` |
+| `PVS` | `true`, `false` (principal variation search) | `false` |
 
 The clock rule for `wtime` and `btime` is temporary until clock management is added.
 

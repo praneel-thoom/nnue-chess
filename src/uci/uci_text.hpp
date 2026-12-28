@@ -44,7 +44,7 @@ std::variant<GoParams, ParseError> parse_go(std::string_view args);
 
 // What a `go` asks of the search, given the side to move and the selected evaluation.
 struct GoPlan {
-  SearchLimits limits;  // depth, nodes and evaluator; no stop flag and no callback yet
+  SearchLimits limits;  // depth, nodes and evaluator; no features, stop flag or callback yet
   // Milliseconds after which a timer stops the search: the smaller of movetime and the clock
   // budget. Empty if neither applies.
   std::optional<std::int64_t> deadline_ms;
@@ -72,7 +72,11 @@ struct HashOption {
 struct EvaluatorOption {
   Evaluator evaluator;
 };
-using OptionValue = std::variant<HashOption, EvaluatorOption, ParseError>;
+// The search feature of that name (SearchFeatures::pvs).
+struct PvsOption {
+  bool on;
+};
+using OptionValue = std::variant<HashOption, EvaluatorOption, PvsOption, ParseError>;
 
 // `args` is the rest of the line after "setoption". Option names and combo values are compared
 // without case, as UCI asks.

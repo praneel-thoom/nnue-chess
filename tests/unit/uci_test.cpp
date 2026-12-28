@@ -181,12 +181,13 @@ Position parse(const char* fen) {
 }
 
 SearchResult direct_search(const char* fen, int depth, Evaluator evaluator,
-                           std::size_t table_mebibytes = 16) {
+                           std::size_t table_mebibytes = 16, SearchFeatures features = {}) {
   Position pos = parse(fen);
   TranspositionTable tt(table_mebibytes);
   SearchLimits limits;
   limits.depth = depth;
   limits.evaluator = evaluator;
+  limits.features = features;
   return search(pos, limits, tt);
 }
 
@@ -228,12 +229,13 @@ TEST(UciLoop, UciListsTheOptions) {
     session.sync();
   });
   const std::vector<std::string> out = s.out();
-  ASSERT_GE(out.size(), 5U);
+  ASSERT_GE(out.size(), 6U);
   EXPECT_EQ(out[0], "id name nnue-chess");
   EXPECT_TRUE(starts_with(out[1], "id author "));
   EXPECT_EQ(out[2], "option name Hash type spin default 16 min 1 max 1024");
   EXPECT_EQ(out[3], "option name Evaluator type combo default HCE var HCE var Material");
-  EXPECT_EQ(out[4], "uciok");
+  EXPECT_EQ(out[4], "option name PVS type check default false");
+  EXPECT_EQ(out[5], "uciok");
   EXPECT_EQ(out.back(), "readyok");
 }
 
@@ -544,6 +546,31 @@ TEST(UciLoop, EvaluatorOptionSelectsTheEvaluation) {
   EXPECT_EQ(last_field(hce_go, "score"), format_score(hce.score));
   EXPECT_EQ(last_field(hce_go, "nodes"), std::to_string(hce.nodes));
   EXPECT_EQ(s.engine().evaluator(), Evaluator::kHce);
+}
+
+// Off, on, and off again: the switch must reach the search in both directions, and an engine that
+// is told nothing must search with the default.
+TEST(UciLoop, PvsOptionSwitchesTheSearch) {
+  const SearchResult off = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.pvs = false});
+  const SearchResult on = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.pvs = true});
+  ASSERT_NE(off.nodes, on.nodes) << "precondition: PVS must change the tree here";
+
+  Session s;
+  GoOutput by_default, switched_on, switched_off;
+  s.play([&](Session& session) {
+    session.send("position startpos");
+    by_default = go_and_wait(session, "go depth 5");
+    session.send("ucinewgame");
+    session.send("setoption name PVS value true");
+    switched_on = go_and_wait(session, "go depth 5");
+    session.send("ucinewgame");
+    session.send("setoption name PVS value false");
+    switched_off = go_and_wait(session, "go depth 5");
+  });
+  EXPECT_EQ(last_field(by_default, "nodes"),
+            std::to_string(direct_search(kStartFen, 5, Evaluator::kHce).nodes));
+  EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
+  EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
 }
 
 TEST(UciLoop, UnknownOptionIsAnError) {

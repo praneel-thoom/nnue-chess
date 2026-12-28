@@ -182,12 +182,27 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply) {
   Move best_move = Move(Move::NO_MOVE);
   for (int i = 0; i < moves.size(); ++i) {
     const Move move = pick_move(moves, i);
+    // PVS: with good move order the first move is usually the best, so the others only have to be
+    // shown to be no better. The zero window (alpha, alpha + 1) asks just that, and cuts off more
+    // than the full one. Scores are integers, so no score lies strictly inside it. The first move
+    // has no alpha worth testing against. In a node whose own window is already zero, the two
+    // windows are the same.
+    const bool scout = limits_.features.pvs && i > 0;
     pos_.make(move);
     // The opponent's score is the negative of ours, so the window is negated and its ends swap.
-    const int score = -negamax(-beta, -alpha, depth - 1, ply + 1);
+    // At i > 0 alpha is at least the score of a move, above -kInfinity, so alpha + 1 is in range.
+    int score = -negamax(scout ? -alpha - 1 : -beta, -alpha, depth - 1, ply + 1);
+    // Strictly inside the full window the scout gave only a lower bound, and the move may be the
+    // new best one, so its exact score is needed. At or above beta the bound is enough for the
+    // cutoff below, and at or below alpha the move is refuted. The dummy score of an interrupted
+    // scout is not looked at; a second search would only return at once.
+    if (scout && !aborted_ && score > alpha && score < beta) {
+      score = -negamax(-beta, -alpha, depth - 1, ply + 1);
+    }
     pos_.unmake();
     // After unmake, so that the position is restored; before the score is used or stored, since it
-    // means nothing.
+    // means nothing. It covers both searches, so best, alpha and root_move_ below only ever see the
+    // final score of a move, never a scout that was about to be searched again.
     if (aborted_) return 0;
 
     // Strictly greater keeps the first of equal moves. It is also needed for correctness: once

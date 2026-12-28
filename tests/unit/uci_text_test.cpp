@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -240,6 +241,20 @@ TEST(UciText, SetoptionEvaluator) {
   }
 }
 
+TEST(UciText, SetoptionPvs) {
+  const auto pvs_of = [](const char* args) -> std::optional<bool> {
+    const OptionValue v = parse_setoption(args);
+    if (!std::holds_alternative<PvsOption>(v)) return std::nullopt;
+    return std::get<PvsOption>(v).on;
+  };
+  EXPECT_EQ(pvs_of("name PVS value true"), true);
+  EXPECT_EQ(pvs_of("name PVS value false"), false);
+  EXPECT_EQ(pvs_of("name pvs value TRUE"), true);
+  for (const char* args : {"name PVS", "name PVS value", "name PVS value 1", "name PVS value on"}) {
+    EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
+  }
+}
+
 TEST(UciText, SetoptionUnknown) {
   for (const char* args : {"name Foo value 3", "name", "", "Hash value 3", "name Clear Hash"}) {
     EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
@@ -247,10 +262,10 @@ TEST(UciText, SetoptionUnknown) {
 }
 
 TEST(UciText, OptionLines) {
-  EXPECT_EQ(option_lines(),
-            (std::vector<std::string>{
-                "option name Hash type spin default 16 min 1 max 1024",
-                "option name Evaluator type combo default HCE var HCE var Material"}));
+  EXPECT_EQ(option_lines(), (std::vector<std::string>{
+                                "option name Hash type spin default 16 min 1 max 1024",
+                                "option name Evaluator type combo default HCE var HCE var Material",
+                                "option name PVS type check default false"}));
 }
 
 // The size that `info string Hash` reports is the size the table allocates for the request.

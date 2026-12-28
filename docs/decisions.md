@@ -557,3 +557,19 @@ Decision, footer: the option evidence of D-028 is collected in one pass over the
 Rejected: more canary pairs with the score rule kept (an honest run of 1-1 pairs becomes rarer, not impossible); a threshold on the number of 1-1 pairs (it needs a draw rate for each pair of engines, which is not known before the run); comparing the PGN movetext of a pair (it holds no node counts, so it can miss a change that alters the tree but not the move, score or depth).
 
 Revisit when: a test uses a clock instead of a node limit, since equal engines then no longer give equal replies.
+
+## D-038 Principal variation search behind a switch, off until its match (2026-12-28)
+
+Decision, search: with PVS on, the first move of a node in the main search gets the full window. Every later move is first searched with the zero window (alpha, alpha + 1), and searched again with the full window if that score lies strictly between alpha and beta. Best move, best score and alpha change only after the last search of a move. Quiescence is unchanged.
+
+Decision, switch: `SearchFeatures` in the search limits holds one boolean per selective search feature, and UCI offers `PVS` as a `check` option. The default is off, so `bench` keeps its total. It is turned on only if the match below accepts H1.
+
+Decision, tests: with the table off, PVS must give the score of the plain negamax and a move that has it, at every depth compared. The hand-worked rows, the table comparisons, the interruption tests and the mate suite run with PVS off and on. The tests state PVS off explicitly instead of relying on the default. The cases, depths and expected results of the mate suite are unchanged; only its runner has the second pass.
+
+Decision, match: `sprt/configs/08a1-pvs.conf` plays PVS on against PVS off, with everything else equal, at 100,000 nodes per move and bounds [-5, 0], up to 80,000 pairs. PVS usually saves nodes and changes no score by itself, so its gain may be too small for [0, 10], and later features depend on its zero-window nodes: the question is whether it does harm. The limit is four times that of the M2 gate, chosen for the later features, which act only from depth 3 or 4 on. The openings start at line 20,001 of the shuffled book, after the 20,000 lines reserved by the M2 config, so no opening is reused. Both engines are sent the switch explicitly, so the config keeps its meaning if the default changes.
+
+Limits: with a table, scores can differ between PVS on and off, since a zero-window search leaves other entries behind (the path dependence of D-018). A table entry can also make a zero-window search fail high without the second search confirming it; the second search then decides. Matches at fixed nodes ignore speed.
+
+Rejected: comparing two commits, which `sprt/run.sh` cannot do; a second search with a window raised to the first search's score, which relies on table and window results agreeing.
+
+Revisit when: the match does not accept H1.
