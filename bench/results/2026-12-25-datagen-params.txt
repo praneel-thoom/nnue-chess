@@ -1,4 +1,5 @@
-# Long-run datagen parameters (D-034): bound counts, checker timing, held-out estimate run, estimates.
+# Long-run datagen parameters (D-034): bound counts, checker timing, held-out estimate run, estimates,
+# held-out set provenance.
 # Measured 2026-12-25 on the runs of the datagen pilot (bench/results/2026-12-24-datagen-pilot.txt), raw output below each command.
 # Commit: 0fa072582d710b750eddd0bf2b47a50265d696be (engine binary build-datagen/engine, BUILD_INFO below). The pilot runs
 # were made at 0d37b39464c58f4cf56a58804a4e43f97bba2599 with a binary of the same SHA-256.
