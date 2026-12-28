@@ -474,6 +474,8 @@ Revisit when: a run at another budget or depth shows records that differ with th
 
 ## D-034 Long-run datagen parameters: three shards to compare, win adjudication, balance bound, held-out set (2026-12-28)
 
+Status: the held-out metric is refined by D-036 (common subset as primary, full set as secondary). The rest stands.
+
 This entry settles the points D-033 left open, except the node budget and size of the long run. The pilot figures below come from 1,000 games per configuration with one seed (20261224), without adjudication and at balance bound 32,000; variation between seeds is not measured. Raw output and commands: `bench/results/2026-12-24-datagen-pilot.txt` (pilot) and `bench/results/2026-12-25-datagen-params.txt` (bound counts, checker timing, estimates, held-out set provenance).
 
 Decision, budgets: the first shards are three of 10M records (D-006), one per configuration: 5,000 nodes (N5), 10,000 nodes (N10) and fixed depth 3 (D3). They are compared by training, first by validation loss on one common held-out set. The two nets with the lowest primary validation loss play an SPRT against each other, and its result makes the final choice. The pilot cannot choose, because it measures depth and cost, not label quality (D-033). D3 stays in the comparison although its labels have no node budget, so the cost of a single label is not capped. Scaling the single 1 MiB pilot run of each configuration gives estimates of 0.36 h (N5), 0.68 h (N10) and 0.30 h (D3) per shard; these are one run each, start-up included, without the adjudication and bound chosen here, which change the cost per record.
@@ -509,3 +511,25 @@ Decision, threads: 10 instead of the 4 in D-034. The output bytes do not depend 
 Decision, overshoot: `shard-0000.bin` closes at the first game boundary at or above 10M records (10,000,043, 10,000,119 and 10,000,043), and `shard-0001.bin` holds the rest. Training reads shard 0 only, so the three raw inputs have nearly the same size. Duplicates are still to be removed (INV-D5), and their number differs between the runs.
 
 All three shards pass the check fixed in D-034 (500 replays, 500 samples). This says that the data is well formed, and reproducible in the games replayed, not which configuration trains the better net.
+
+## D-036 Training data: dedup, split by game, equal size, common held-out subset (2026-12-28)
+
+`python -m data.build` (`train/data/`) turns shard 0 of shard-n5, shard-n10 and shard-d3 and the held-out set into the datasets that training reads. Every input is checked against its manifest first (SHA-256, record count, game count, first and last game). `shard-0001.bin` never enters a dataset.
+
+Decision, position key: the pieces on their squares, side to move, castling rights and en passant file, taken from the record's bytes. This is the information in the engine's Zobrist key (INV-D5) without hash collisions, since datagen stores an en passant file only when a legal capture exists (D-013). `--check-duplicates` counts the duplicates of whole runs with this key, the overshoot shard included, and compares them with the engine checker's count.
+
+Decision, duplicates: within each input, held-out set included, the first record of a position in file order stays with its own score and result, and later ones are removed. The report counts removed records whose result or score differs from the kept one. Duplicates across inputs are counted, not removed from the shards.
+
+Decision, order: dedup runs on the whole shard before the split. Splits then share no position as well as no game, and the build checks both on the files it wrote.
+
+Decision, split: 96 percent of games train, 2 validation, 2 test. The split is splitmix64 of split seed 20261228 and the full game index, modulo 100, so it depends on nothing else, and game i is in the same split in all three shards. The full index is rebuilt from the manifest's first game and the steps between the stored ids, because the 16 stored bits repeat every 65,536 games and each shard holds more games than that. Validation is for training decisions; test is a sanity check and the analysis pool (D-010).
+
+Decision, equal training size: the target is the smallest of the three train sets after dedup and split. Each train set is read up to the last whole game that fits, so the sizes agree to within one game, not exactly, and the numbers of games differ. The files hold the full train sets; the cut is applied on reading.
+
+Decision, held-out metric: this refines D-034. The primary validation loss is computed on the common subset, the deduplicated held-out records whose position occurs in shard 0 of none of the three shards, validation and test parts included. The loss on the full deduplicated held-out set is secondary. The label of D-034 is unchanged: the two nets with the lowest loss against the game result on the common subset go to the SPRT. The subset is fixed by `data-manifests/heldout-common.txt` (SHA-256 and inputs) before any training, and a build that gives another subset stops. Reason: the shards need not overlap the held-out set equally, and the full set could then favour the net that had seen more of it.
+
+Limit: the positions left out are not a random sample of the held-out set. They are the ones that recur across games, so kinds of position that recur often are thinned out; the build report counts them by number of pieces. Positions that differ from a training position by one move stay in.
+
+Rejected: averaging the labels of duplicates (the record has no field for it); splitting before dedup (a position could be in train and validation); cutting a train set inside a game (exact sizes, but part of a game); a cap on scores or a filter on the halfmove clock (the records keep both values, so either can be added in training without a new build).
+
+Revisit when: a shard is added to the comparison (the common subset must then be fixed again before training), or the record format or the engine's key changes.
