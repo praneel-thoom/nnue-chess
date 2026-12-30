@@ -270,6 +270,21 @@ TEST(UciText, SetoptionNullMove) {
   }
 }
 
+TEST(UciText, SetoptionLmr) {
+  const auto lmr_of = [](const char* args) -> std::optional<bool> {
+    const OptionValue v = parse_setoption(args);
+    if (!std::holds_alternative<LmrOption>(v)) return std::nullopt;
+    return std::get<LmrOption>(v).on;
+  };
+  EXPECT_EQ(lmr_of("name LMR value true"), true);
+  EXPECT_EQ(lmr_of("name LMR value false"), false);
+  EXPECT_EQ(lmr_of("name lmr value TRUE"), true);
+  for (const char* args : {"name LMR", "name LMR value", "name LMR value 1", "name LMR value on",
+                           "name L MR value true"}) {
+    EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
+  }
+}
+
 TEST(UciText, SetoptionUnknown) {
   for (const char* args : {"name Foo value 3", "name", "", "Hash value 3", "name Clear Hash"}) {
     EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
@@ -281,7 +296,8 @@ TEST(UciText, OptionLines) {
                                 "option name Hash type spin default 16 min 1 max 1024",
                                 "option name Evaluator type combo default HCE var HCE var Material",
                                 "option name PVS type check default true",
-                                "option name NullMove type check default true"}));
+                                "option name NullMove type check default true",
+                                "option name LMR type check default false"}));
 }
 
 // The size that `info string Hash` reports is the size the table allocates for the request.

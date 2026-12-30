@@ -18,6 +18,17 @@ namespace {
 // above 0. Fixed before the match and not tuned against it (docs/decisions.md D-040).
 constexpr int kNullMoveDepthCost = 3;
 
+// Late move reductions. The first moves of a node are the likeliest to be best, so moves at an
+// index (from 0) below kLmrMinIndex keep the normal depth. With a node depth of at least
+// kLmrMinDepth, a move reduced by one ply is still searched to depth 1 or more, so no reduction
+// drops into quiescence, which does not detect stalemate and sees quiet moves only in check. Later
+// moves in deeper nodes lose two plies. All fixed before the match and not tuned against it
+// (docs/decisions.md D-042).
+constexpr int kLmrMinDepth = 3;
+constexpr int kLmrMinIndex = 3;
+constexpr int kLmrTwoPlyMinDepth = 6;
+constexpr int kLmrTwoPlyMinIndex = 6;
+
 // The state of one call to search(). Only the table outlives the call, so equal calls with equal
 // tables give equal results.
 class Searcher {
@@ -83,8 +94,10 @@ SearchResult Searcher::run() {
     // that remains in table scores (see is_independent_of_history). A longer mate, found by
     // quiescence or a deeper entry, does not stop the search: there may be a shorter one between.
     //
-    // With null move pruning a pass may have cut off the line of a shorter mate, so the mate found
-    // is real but need not be the shortest. The rule stays: the game is won or lost either way.
+    // With null move pruning a pass may have cut off the line of a shorter mate, and late move
+    // reductions may have searched one of its quiet moves too shallowly to see it. The mate found
+    // is real but need not be the shortest, and since the search stops here a shorter one is then
+    // never found. The rule stays: the game is won or lost either way.
     if (kMate - std::abs(score) <= depth) break;
   }
   result.nodes = nodes_;
@@ -166,7 +179,8 @@ bool Searcher::may_try_null_move(int alpha, int beta, int depth, int ply) const 
 
 // Returns the score of the position from the side to move. Fail-soft: the best score found is
 // returned even outside the window. It is exact inside (alpha, beta), an upper bound at or below
-// alpha and a lower bound at or above beta. With null move pruning the bounds are not proven.
+// alpha and a lower bound at or above beta. With null move pruning or late move reductions the
+// bounds are not proven.
 //
 // `null_allowed` is false right after a pass: two in a row would only repeat the node at a lower
 // depth. The evaluation has no bonus for the side to move, so after a pass it is the exact negative
@@ -227,6 +241,14 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply, bool null_allowed
   Killers& killers = killers_[static_cast<std::size_t>(ply)];
   score_moves(pos_, moves, first, killers, history_);
 
+  // Late move reductions, the conditions that hold for the whole node. Every root move keeps its
+  // full depth, since the root's choice is the answer. In check the moves are few and forced, so
+  // being late in the order says little. Only a scout is reduced, because its result is a yes or
+  // no that a second search can check; so without PVS nothing is. Asked before the loop, while the
+  // position is still that of the node.
+  const bool reduces_late_moves = limits_.features.lmr && limits_.features.pvs && !is_root &&
+                                  depth >= kLmrMinDepth && !pos_.in_check();
+
   const int original_alpha = alpha;
   int best = -kInfinity;
   Move best_move = Move(Move::NO_MOVE);
@@ -238,10 +260,26 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply, bool null_allowed
     // has no alpha worth testing against. In a node whose own window is already zero, the two
     // windows are the same.
     const bool scout = limits_.features.pvs && i > 0;
+    // Captures and promotions change the balance at once, and a killer refuted a neighbouring
+    // position, so neither is reduced. Before make: is_quiet reads the position before the move.
+    const bool late_quiet = reduces_late_moves && i >= kLmrMinIndex && move != killers.first() &&
+                            move != killers.second() && is_quiet(pos_, move);
     pos_.make(move);
+    // After make, being in check means that the move gives check. Such a move keeps its depth,
+    // since it forces the reply and can decide the game at once.
+    int reduction = 0;
+    if (late_quiet && !pos_.in_check()) {
+      reduction = depth >= kLmrTwoPlyMinDepth && i >= kLmrTwoPlyMinIndex ? 2 : 1;
+    }
     // The opponent's score is the negative of ours, so the window is negated and its ends swap.
     // At i > 0 alpha is at least the score of a move, above -kInfinity, so alpha + 1 is in range.
-    int score = -negamax(scout ? -alpha - 1 : -beta, -alpha, depth - 1, ply + 1, true);
+    int score = -negamax(scout ? -alpha - 1 : -beta, -alpha, depth - 1 - reduction, ply + 1, true);
+    // A reduced move that seems to beat alpha is asked again at the normal depth, still with the
+    // zero window. At or below alpha the reduced score is accepted as a refutation although it is
+    // shallower than the node asks for; that is where the nodes are saved, and the risk.
+    if (reduction > 0 && !aborted_ && score > alpha) {
+      score = -negamax(-alpha - 1, -alpha, depth - 1, ply + 1, true);
+    }
     // Strictly inside the full window the scout gave only a lower bound, and the move may be the
     // new best one, so its exact score is needed. At or above beta the bound is enough for the
     // cutoff below, and at or below alpha the move is refuted. The dummy score of an interrupted
@@ -251,8 +289,9 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply, bool null_allowed
     }
     pos_.unmake();
     // After unmake, so that the position is restored; before the score is used or stored, since it
-    // means nothing. It covers both searches, so best, alpha and root_move_ below only ever see the
-    // final score of a move, never a scout that was about to be searched again.
+    // means nothing. It covers all searches of the move, up to three, so best, alpha and root_move_
+    // below only ever see the last one: never a scout that was about to be searched again, and
+    // never a reduced score above alpha.
     if (aborted_) return 0;
 
     // Strictly greater keeps the first of equal moves. It is also needed for correctness: once

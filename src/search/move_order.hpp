@@ -1,7 +1,8 @@
 // Move ordering: which move of a node to search first (docs/decisions.md D-018).
 //
-// The order changes no score, only the number of nodes: alpha-beta cuts off most when the best
-// move comes first.
+// Alpha-beta cuts off most when the best move comes first. By itself the order changes no score,
+// only the number of nodes. With late move reductions it can change scores too, because a move's
+// place in the order decides whether it is searched less deeply (D-042).
 #pragma once
 
 #include <array>

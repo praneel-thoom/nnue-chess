@@ -240,6 +240,11 @@ OptionValue parse_setoption(std::string_view args) {
     if (equals_ignoring_case(value, "false")) return NullMoveOption{false};
     return ParseError{"setoption: NullMove is true or false"};
   }
+  if (equals_ignoring_case(name, "LMR")) {
+    if (equals_ignoring_case(value, "true")) return LmrOption{true};
+    if (equals_ignoring_case(value, "false")) return LmrOption{false};
+    return ParseError{"setoption: LMR is true or false"};
+  }
   return ParseError{"setoption: unknown option " + name};
 }
 
@@ -251,7 +256,9 @@ std::vector<std::string> option_lines() {
           std::string("option name PVS type check default ") +
               (SearchFeatures{}.pvs ? "true" : "false"),
           std::string("option name NullMove type check default ") +
-              (SearchFeatures{}.null_move ? "true" : "false")};
+              (SearchFeatures{}.null_move ? "true" : "false"),
+          std::string("option name LMR type check default ") +
+              (SearchFeatures{}.lmr ? "true" : "false")};
 }
 
 }  // namespace engine::uci

@@ -229,14 +229,15 @@ TEST(UciLoop, UciListsTheOptions) {
     session.sync();
   });
   const std::vector<std::string> out = s.out();
-  ASSERT_GE(out.size(), 7U);
+  ASSERT_GE(out.size(), 8U);
   EXPECT_EQ(out[0], "id name nnue-chess");
   EXPECT_TRUE(starts_with(out[1], "id author "));
   EXPECT_EQ(out[2], "option name Hash type spin default 16 min 1 max 1024");
   EXPECT_EQ(out[3], "option name Evaluator type combo default HCE var HCE var Material");
   EXPECT_EQ(out[4], "option name PVS type check default true");
   EXPECT_EQ(out[5], "option name NullMove type check default true");
-  EXPECT_EQ(out[6], "uciok");
+  EXPECT_EQ(out[6], "option name LMR type check default false");
+  EXPECT_EQ(out[7], "uciok");
   EXPECT_EQ(out.back(), "readyok");
 }
 
@@ -594,6 +595,29 @@ TEST(UciLoop, NullMoveOptionSwitchesTheSearch) {
   EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(on.nodes));
   EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
   EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
+}
+
+// By default, on, and off again: the default is off until its match (docs/decisions.md D-042).
+TEST(UciLoop, LmrOptionSwitchesTheSearch) {
+  const SearchResult off = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.lmr = false});
+  const SearchResult on = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.lmr = true});
+  ASSERT_NE(off.nodes, on.nodes) << "precondition: LMR must change the tree here";
+
+  Session s;
+  GoOutput by_default, switched_on, switched_off;
+  s.play([&](Session& session) {
+    session.send("position startpos");
+    by_default = go_and_wait(session, "go depth 5");
+    session.send("ucinewgame");
+    session.send("setoption name LMR value true");
+    switched_on = go_and_wait(session, "go depth 5");
+    session.send("ucinewgame");
+    session.send("setoption name LMR value false");
+    switched_off = go_and_wait(session, "go depth 5");
+  });
+  EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(off.nodes));
+  EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
+  EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
 }
 
 TEST(UciLoop, UnknownOptionIsAnError) {
