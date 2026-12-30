@@ -5,8 +5,8 @@
 // which uses only the board wrapper and reruns on every case under the local label mate_proof.
 // No expected value was taken from the search.
 //
-// Suite/*: every case under both evaluators, with PVS off and on (D-038) and null move pruning off,
-// each run four ways:
+// Suite/*: every case under both evaluators, with PVS off and on (D-038), and null move pruning and
+// late move reductions off, each run four ways:
 //   1. table off, at the depth that a mate in N needs (2N - 1; 2N when mated in N);
 //   2. a new 16 MiB table, the same search;
 //   3. the same table again, so that stored mate scores are cut off below the root and pass
@@ -14,12 +14,15 @@
 //   4. for mates in three or more, the same table, the child after the key move and the longest
 //      defence at depth 2N - 3: entries stored two plies from the old root are probed at the root.
 // NullMove/*: every case again with null move pruning on, the same four runs (D-041).
+// Lmr/*: the same with late move reductions on as well, at the depths that they need (D-043).
 // Proof/* (local label mate_proof): the prover recomputes every distance and key move set, for
 // these cases and for proof_only_cases(), whose searches are too slow for the sanitizer build.
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cstddef>
+#include <iostream>
+#include <map>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -188,6 +191,10 @@ int expected_score(const MateCase& c) {
   return kDraw;
 }
 
+bool has_mate(const MateCase& c) {
+  return c.kind == Kind::kMate || c.kind == Kind::kTrap || c.kind == Kind::kMated;
+}
+
 // The depths searched. A stalemate after the root's move is seen from depth 2 on: at depth 1 the
 // child is scored by quiescence, which does not detect stalemate (D-015).
 std::vector<int> depths(const MateCase& c) {
@@ -235,19 +242,53 @@ SearchResult run_search(Position& pos, int depth, Evaluator e, SearchFeatures fe
   return search(pos, limits, tt);
 }
 
+// The plies beyond the usual depth that a feature set needs in each run, for one evaluator. `off`
+// and `table` can be testing::kNotFound: the exact mate is then not found within kMaxExtraDepth.
+struct RunExtra {
+  int off = 0;    // run 1
+  int table = 0;  // runs 2 and 3
+  int child = 0;  // run 4, which starts from the table that runs 2 and 3 filled
+  bool operator==(const RunExtra&) const = default;
+};
+
+// The depth to search for a pinned extra depth, up to the largest one tried.
+int depth_for(int base, int extra) {
+  return base + std::min(extra, testing::kMaxExtraDepth);
+}
+
+// The exact mate, or, where the pin says that it is not found, a longer one: the shorter mate was
+// missed and the longer one ended the search (the stop rule of D-015). The game is still won.
+void check_pinned(const MateCase& c, const SearchResult& r, int depth, int extra,
+                  const std::string& run) {
+  if (extra != testing::kNotFound) {
+    check(c, r, depth, run);
+    return;
+  }
+  SCOPED_TRACE(run + ", pinned as not found");
+  EXPECT_TRUE(is_mate_score(r.score)) << r.score;
+  EXPECT_GT(r.score, 0);
+  EXPECT_LT(r.score, expected_score(c));
+}
+
 class Suite : public ::testing::TestWithParam<MateCase> {};
 
-void check_suite_case(const MateCase& c, SearchFeatures features) {
+void check_suite_case(const MateCase& c, SearchFeatures features, RunExtra material = {},
+                      RunExtra hce = {}) {
   for (const Evaluator e : {Evaluator::kMaterial, Evaluator::kHce}) {
     SCOPED_TRACE(evaluator_name(e));
-    for (const int depth : depths(c)) {
-      SCOPED_TRACE("depth " + std::to_string(depth));
+    const RunExtra extra = e == Evaluator::kHce ? hce : material;
+    for (const int base : depths(c)) {
+      SCOPED_TRACE("base depth " + std::to_string(base));
       Position pos = parse(c.fen);
       TranspositionTable off(0);
-      check(c, run_search(pos, depth, e, features, off), depth, "1: table off");
+      const int depth_off = depth_for(base, extra.off);
+      check_pinned(c, run_search(pos, depth_off, e, features, off), depth_off, extra.off,
+                   "1: table off");
       TranspositionTable tt(16);
-      check(c, run_search(pos, depth, e, features, tt), depth, "2: new table");
-      check(c, run_search(pos, depth, e, features, tt), depth, "3: same table again");
+      const int depth = depth_for(base, extra.table);
+      check_pinned(c, run_search(pos, depth, e, features, tt), depth, extra.table, "2: new table");
+      check_pinned(c, run_search(pos, depth, e, features, tt), depth, extra.table,
+                   "3: same table again");
       if (c.child_line.empty()) continue;
       // 4: the child, on the table that still holds the entries of runs 2 and 3.
       for (const char* text : c.child_line) {
@@ -255,18 +296,20 @@ void check_suite_case(const MateCase& c, SearchFeatures features) {
         ASSERT_TRUE(move.has_value()) << text;
         pos.make(*move);
       }
-      const int child_depth = 2 * c.n - 3;
+      const int child_base = 2 * c.n - 3;
+      const int child_depth = child_base + extra.child;
       const SearchResult child = run_search(pos, child_depth, e, features, tt);
       SCOPED_TRACE("4: child " + pos.fen());
-      EXPECT_EQ(child.score, kMate - child_depth);
+      EXPECT_EQ(child.score, kMate - child_base);
       EXPECT_LE(child.depth, child_depth);
     }
   }
 }
 
 TEST_P(Suite, FoundWithTheTableOffOnAndRepeated) {
-  for (const SearchFeatures features : {SearchFeatures{.pvs = false, .null_move = false},
-                                        SearchFeatures{.pvs = true, .null_move = false}}) {
+  for (const SearchFeatures features :
+       {SearchFeatures{.pvs = false, .null_move = false, .lmr = false},
+        SearchFeatures{.pvs = true, .null_move = false, .lmr = false}}) {
     SCOPED_TRACE(features.pvs ? "PVS on" : "PVS off");
     check_suite_case(GetParam(), features);
   }
@@ -281,8 +324,8 @@ class NullMoveSuite : public ::testing::TestWithParam<MateCase> {};
 
 TEST_P(NullMoveSuite, FoundAtTheSameDepth) {
   const MateCase& c = GetParam();
-  constexpr SearchFeatures kOn = {.pvs = true, .null_move = true};
-  if (c.kind == Kind::kMate || c.kind == Kind::kTrap || c.kind == Kind::kMated) {
+  constexpr SearchFeatures kOn = {.pvs = true, .null_move = true, .lmr = false};
+  if (has_mate(c)) {
     Position pos = parse(c.fen);
     EXPECT_EQ(testing::extra_depths(c.name, pos, depths(c)[0], expected_score(c), kOn),
               (testing::ExtraDepths{0, 0, 0, 0}));
@@ -291,6 +334,76 @@ TEST_P(NullMoveSuite, FoundAtTheSameDepth) {
 }
 
 INSTANTIATE_TEST_SUITE_P(NullMove, NullMoveSuite, ::testing::ValuesIn(cases()), case_name);
+
+// The third suite: with late move reductions as well. They delay some of these mates, because a
+// quiet attacking move below the root is reduced. The extra depths were measured, one per
+// configuration, and are pinned exactly (D-043). A case that is not listed needs none.
+struct LmrPin {
+  RunExtra material;
+  RunExtra hce;
+};
+
+const std::map<std::string, LmrPin>& lmr_pins() {
+  // The order is off, table, child.
+  static const std::map<std::string, LmrPin> kPins = {
+      {"mate3_quiet_rook", {{1, 1, 0}, {1, 1, 0}}},
+      {"mate3_black", {{1, 1, 0}, {0, 0, 0}}},
+      {"mate4_promotion", {{1, 1, 0}, {1, 0, 0}}},
+      // Known limit: by material with a table, a mate in five is found at depth 9 and ends the
+      // search, so the mate in four is not found at any depth limit. An expectation like the
+      // others, not a skip.
+      {"mate4_rook_cut", {{2, testing::kNotFound, 1}, {1, 2, 0}}},
+      {"mated3", {{1, 1, 0}, {1, 1, 0}}},
+  };
+  return kPins;
+}
+
+// The extra depth of run 4. The table is filled again by runs 2 and 3 for every depth tried, since
+// the search of the child changes it.
+int child_extra(const MateCase& c, Evaluator e, SearchFeatures features, int table_extra) {
+  for (int extra = 0; extra <= testing::kMaxExtraDepth; ++extra) {
+    Position pos = parse(c.fen);
+    TranspositionTable tt(16);
+    for (int run = 0; run < 2; ++run) {
+      run_search(pos, depth_for(depths(c)[0], table_extra), e, features, tt);
+    }
+    for (const char* text : c.child_line) {
+      const std::optional<Move> move = pos.parse_uci(text);
+      EXPECT_TRUE(move.has_value()) << text;
+      if (!move.has_value()) return testing::kNotFound;
+      pos.make(*move);
+    }
+    const int base = 2 * c.n - 3;
+    if (run_search(pos, base + extra, e, features, tt).score == kMate - base) return extra;
+  }
+  return testing::kNotFound;
+}
+
+class LmrSuite : public ::testing::TestWithParam<MateCase> {};
+
+TEST_P(LmrSuite, FoundAtThePinnedDepth) {
+  const MateCase& c = GetParam();
+  constexpr SearchFeatures kOn = {.pvs = true, .null_move = true, .lmr = true};
+  const auto found = lmr_pins().find(c.name);
+  const LmrPin pin = found == lmr_pins().end() ? LmrPin{} : found->second;
+  if (has_mate(c)) {
+    Position pos = parse(c.fen);
+    EXPECT_EQ(
+        testing::extra_depths(c.name, pos, depths(c)[0], expected_score(c), kOn),
+        (testing::ExtraDepths{pin.material.off, pin.material.table, pin.hce.off, pin.hce.table}));
+  }
+  if (!c.child_line.empty()) {
+    const int material = child_extra(c, Evaluator::kMaterial, kOn, pin.material.table);
+    const int hce = child_extra(c, Evaluator::kHce, kOn, pin.hce.table);
+    std::cout << "extra depth of the child " << c.name << " base " << 2 * c.n - 3
+              << " material/filled table " << material << " hce/filled table " << hce << '\n';
+    EXPECT_EQ(material, pin.material.child);
+    EXPECT_EQ(hce, pin.hce.child);
+  }
+  check_suite_case(c, kOn, pin.material, pin.hce);
+}
+
+INSTANTIATE_TEST_SUITE_P(Lmr, LmrSuite, ::testing::ValuesIn(cases()), case_name);
 
 // The prover needs a halfmove clock of 0; the child positions have the clock of their moves.
 Position with_clock_zero(const Position& pos) {
