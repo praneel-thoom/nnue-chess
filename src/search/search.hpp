@@ -39,6 +39,10 @@ struct SearchFeatures {
   // turn is cut off without searching a move. It can change scores. It acts on zero windows only,
   // so without PVS it does next to nothing.
   bool null_move = true;
+  // Late move reductions: a quiet move that comes late in the move order is searched less deeply at
+  // first, and again at the normal depth if that score beats alpha. It can change scores. Only the
+  // zero-window searches of PVS are reduced, so without PVS it does nothing at all.
+  bool lmr = false;
 };
 
 // The limits of one search, and the settings that are chosen per search: the evaluation and the
@@ -66,8 +70,8 @@ struct SearchLimits {
 //
 // `tt` is read and filled, and nothing else outlives the call. Keeping it between the searches of a
 // game saves work; clear it to make a result independent of earlier searches. A table of size 0
-// switches it off, and with null move pruning off as well the score is exactly that of a plain
-// negamax search.
+// switches it off, and with null move pruning and late move reductions off as well the score is
+// exactly that of a plain negamax search.
 SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTable& tt);
 
 }  // namespace engine

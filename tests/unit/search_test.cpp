@@ -15,6 +15,7 @@
 
 #include "board/position.hpp"
 #include "eval/evaluate.hpp"
+#include "search/move_order.hpp"
 #include "search/score.hpp"
 #include "search/tt.hpp"
 
@@ -24,7 +25,8 @@ namespace {
 // No default for the evaluator: the search defaults to the HCE, and every row must say which one
 // its expected value was worked out for.
 SearchLimits depth_limit(int depth, Evaluator evaluator,
-                         SearchFeatures features = {.pvs = false, .null_move = false}) {
+                         SearchFeatures features = {
+                             .pvs = false, .null_move = false, .lmr = false}) {
   SearchLimits limits;
   limits.depth = depth;
   limits.evaluator = evaluator;
@@ -59,12 +61,17 @@ struct FeatureSet {
   const char* name;
   SearchFeatures features;
 };
-constexpr FeatureSet kExactFeatureSets[] = {{"no features", {.pvs = false, .null_move = false}},
-                                            {"PVS", {.pvs = true, .null_move = false}}};
+constexpr FeatureSet kExactFeatureSets[] = {
+    {"no features", {.pvs = false, .null_move = false, .lmr = false}},
+    {"PVS", {.pvs = true, .null_move = false, .lmr = false}}};
 
-// Null move pruning may change scores, so it is not among the sets above.
-constexpr SearchFeatures kNullMoveOff = {.pvs = true, .null_move = false};
-constexpr SearchFeatures kNullMoveOn = {.pvs = true, .null_move = true};
+// Null move pruning and late move reductions may change scores, so they are not among the sets
+// above.
+constexpr SearchFeatures kNullMoveOff = {.pvs = true, .null_move = false, .lmr = false};
+constexpr SearchFeatures kNullMoveOn = {.pvs = true, .null_move = true, .lmr = false};
+constexpr SearchFeatures kLmrOff = {.pvs = true, .null_move = false, .lmr = false};
+constexpr SearchFeatures kLmrOn = {.pvs = true, .null_move = false, .lmr = true};
+constexpr SearchFeatures kAllOn = {.pvs = true, .null_move = true, .lmr = true};
 
 // Table sizes in MiB: switched off, and the smallest.
 constexpr std::size_t kTableSizes[] = {0, 1};
@@ -497,7 +504,7 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
     const char* fen;
     int depth;
     std::uint64_t max_nodes;
-    SearchFeatures features = {.pvs = false, .null_move = false};
+    SearchFeatures features = {.pvs = false, .null_move = false, .lmr = false};
   };
   const std::vector<Case> cases = {
       {"main search", Evaluator::kMaterial,
@@ -522,7 +529,7 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
        5,
        457000,
-       {.pvs = true, .null_move = false}},
+       {.pvs = true, .null_move = false, .lmr = false}},
   };
   for (const Case& c : cases) {
     SCOPED_TRACE(std::string(c.why) + ", " + evaluator_name(c.evaluator));
@@ -583,8 +590,12 @@ TEST(SearchProperty, IsDeterministicAndRestoresThePosition) {
       SCOPED_TRACE(set.name);
       expect_deterministic(evaluator, set.features);
     }
-    SCOPED_TRACE("null move");
-    expect_deterministic(evaluator, kNullMoveOn);
+    {
+      SCOPED_TRACE("null move");
+      expect_deterministic(evaluator, kNullMoveOn);
+    }
+    SCOPED_TRACE("null move and LMR");
+    expect_deterministic(evaluator, kAllOn);
   }
 }
 
@@ -613,6 +624,8 @@ TEST(SearchProperty, TheDefaultEvaluatorIsTheHce) {
 TEST(SearchProperty, AcceptedFeaturesAreOnByDefault) {
   EXPECT_TRUE(SearchLimits{}.features.pvs);
   EXPECT_TRUE(SearchLimits{}.features.null_move);
+  // Its match has not been played yet (D-042).
+  EXPECT_FALSE(SearchLimits{}.features.lmr);
 }
 
 // PVS changes no score, so only the node count shows that the switch reaches the search.
@@ -622,8 +635,8 @@ TEST(SearchProperty, PvsChangesTheNodeCount) {
     SCOPED_TRACE(evaluator_name(evaluator));
     TranspositionTable off(0);
     const SearchResult without = search(pos, depth_limit(5, evaluator), off);
-    const SearchResult with =
-        search(pos, depth_limit(5, evaluator, {.pvs = true, .null_move = false}), off);
+    const SearchResult with = search(
+        pos, depth_limit(5, evaluator, {.pvs = true, .null_move = false, .lmr = false}), off);
     EXPECT_EQ(with.score, without.score);
     EXPECT_NE(with.nodes, without.nodes);
   }
@@ -765,6 +778,264 @@ TEST(SearchNullMove, KeepsTheDrawRulesAndEnPassant) {
   }
 }
 
+// Late move reductions (docs/decisions.md D-042).
+
+constexpr const char* kKiwipete =
+    "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+
+TEST(SearchLmr, ChangesTheNodeCount) {
+  Position pos = parse(kFourKnights);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    TranspositionTable off(0);
+    EXPECT_NE(search(pos, depth_limit(5, evaluator, kLmrOn), off).nodes,
+              search(pos, depth_limit(5, evaluator, kLmrOff), off).nodes);
+  }
+}
+
+void expect_same_search(const char* fen, int depth, SearchFeatures a, SearchFeatures b) {
+  Position pos = parse(fen);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    for (const std::size_t size : kTableSizes) {
+      SCOPED_TRACE(std::string(fen) + " depth " + std::to_string(depth) + ", " +
+                   evaluator_name(evaluator) + ", " + table_name(size));
+      TranspositionTable first_table(size);
+      TranspositionTable second_table(size);
+      const SearchResult first = search(pos, depth_limit(depth, evaluator, a), first_table);
+      const SearchResult second = search(pos, depth_limit(depth, evaluator, b), second_table);
+      EXPECT_EQ(first.nodes, second.nodes);
+      EXPECT_EQ(first.score, second.score);
+      EXPECT_EQ(first.best_move, second.best_move);
+    }
+  }
+}
+
+// The root is not reduced, and a node below it needs depth 3, so nothing can change before a root
+// depth of 4.
+TEST(SearchLmr, DoesNothingUpToRootDepthThree) {
+  for (const char* fen : {kFourKnights, kKiwipete}) {
+    for (int depth = 1; depth <= 3; ++depth) expect_same_search(fen, depth, kLmrOn, kLmrOff);
+  }
+}
+
+// Only the zero-window searches of PVS are reduced.
+TEST(SearchLmr, DoesNothingWithoutPvs) {
+  expect_same_search(kFourKnights, 5, {.pvs = false, .null_move = false, .lmr = true},
+                     {.pvs = false, .null_move = false, .lmr = false});
+}
+
+// The search with PVS and with or without late move reductions, written a second time from the
+// rules in docs/decisions.md D-042, without a table and without null move pruning. It counts nodes
+// at the caller: one for each iteration and one for each search of a child, of which a move can
+// have up to three. The engine counts in the node that is entered, so the two totals agree only if
+// no search is left out. The move order is shared with the engine, since it decides which moves are
+// late.
+class CountingSearch {
+ public:
+  CountingSearch(Position& pos, Evaluator evaluator, bool lmr)
+      : pos_(pos), evaluator_(evaluator), lmr_(lmr) {}
+
+  void run(int max_depth) {
+    for (int depth = 1; depth <= max_depth; ++depth) {
+      ++nodes;
+      score = main_search(-kInfinity, kInfinity, depth, 0);
+      // The searches compared must not end early on a mate, which is a rule of its own.
+      ASSERT_FALSE(is_mate_score(score));
+    }
+  }
+
+  int score = 0;
+  Move root_move = Move(Move::NO_MOVE);
+  std::uint64_t nodes = 0;
+  // Nodes of reduced searches whose move was then searched again, and of the searches at the normal
+  // depth with a zero window that repeated them.
+  std::uint64_t nodes_in_reduced = 0;
+  std::uint64_t nodes_in_repeated = 0;
+
+ private:
+  int child(int alpha, int beta, int depth, int ply) {
+    ++nodes;
+    return -main_search(-beta, -alpha, depth - 1, ply + 1);
+  }
+
+  int main_search(int alpha, int beta, int depth, int ply) {
+    if (depth == 0) return quiescence(alpha, beta, ply);
+    if (ply > 0 && (pos_.is_repetition(ply) || pos_.is_insufficient_material())) return kDraw;
+    MoveList moves;
+    pos_.legal_moves(moves);
+    const bool in_check = pos_.in_check();
+    if (moves.empty()) return in_check ? -(kMate - ply) : kDraw;
+    if (ply > 0 && pos_.halfmove_clock() >= 100) return kDraw;
+    Killers& killers = killers_[static_cast<std::size_t>(ply)];
+    score_moves(pos_, moves, ply == 0 ? root_move : Move(Move::NO_MOVE), killers, history_);
+    int best = -kInfinity;
+    for (int i = 0; i < moves.size(); ++i) {
+      const Move move = pick_move(moves, i);
+      const bool quiet = is_quiet(pos_, move);
+      const bool killer = move == killers.first() || move == killers.second();
+      pos_.make(move);
+      int value = 0;
+      if (i == 0) {
+        value = child(alpha, beta, depth, ply);
+      } else {
+        const bool reduce = lmr_ && ply > 0 && depth >= 3 && i >= 3 && quiet && !killer &&
+                            !in_check && !pos_.in_check();
+        bool above = true;
+        if (reduce) {
+          const int reduction = depth >= 6 && i >= 6 ? 2 : 1;
+          const std::uint64_t before = nodes;
+          value = child(alpha, alpha + 1, depth - reduction, ply);
+          above = value > alpha;
+          if (above) nodes_in_reduced += nodes - before;
+        }
+        if (above) {
+          const std::uint64_t before = nodes;
+          value = child(alpha, alpha + 1, depth, ply);
+          if (reduce) nodes_in_repeated += nodes - before;
+          if (value > alpha && value < beta) value = child(alpha, beta, depth, ply);
+        }
+      }
+      pos_.unmake();
+      if (value > best) {
+        best = value;
+        if (ply == 0) root_move = move;
+      }
+      alpha = std::max(alpha, best);
+      if (alpha >= beta) {
+        if (quiet) {
+          killers.add(move);
+          history_.add_cutoff(pos_.side_to_move(), move, depth);
+        }
+        break;
+      }
+    }
+    return best;
+  }
+
+  int quiescence(int alpha, int beta, int ply) {
+    if (pos_.is_repetition(ply) || pos_.is_insufficient_material()) return kDraw;
+    if (ply >= kMaxPly) return evaluate(pos_, evaluator_);
+    MoveList moves;
+    int best = -kInfinity;
+    if (pos_.in_check()) {
+      pos_.legal_moves(moves);
+      if (moves.empty()) return -(kMate - ply);
+    }
+    if (pos_.halfmove_clock() >= 100) return kDraw;
+    if (!pos_.in_check()) {
+      best = evaluate(pos_, evaluator_);
+      if (best >= beta) return best;
+      alpha = std::max(alpha, best);
+      pos_.legal_tactical_moves(moves);
+    }
+    score_moves(pos_, moves, Move(Move::NO_MOVE), Killers(), history_);
+    for (int i = 0; i < moves.size(); ++i) {
+      pos_.make(pick_move(moves, i));
+      ++nodes;
+      best = std::max(best, -quiescence(-beta, -alpha, ply + 1));
+      pos_.unmake();
+      alpha = std::max(alpha, best);
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  Position& pos_;
+  Evaluator evaluator_;
+  bool lmr_;
+  std::array<Killers, kMaxPly> killers_;
+  History history_;
+};
+
+// Matches are played at equal node counts, so a search that is not counted would be free work for
+// one side. The run without LMR shows that the second search agrees with the engine before
+// reductions come in.
+TEST(SearchLmr, NodesOfReducedAndRepeatedSearchesAreCounted) {
+  struct Case {
+    const char* fen;
+    int depth;
+  };
+  constexpr Case kCases[] = {
+      {kFourKnights, 6},
+      {"8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 7},
+      {"8/K6R/8/p7/8/3r2k1/7R/8 b - - 0 1", 6},
+  };
+  for (const Case& c : kCases) {
+    Position pos = parse(c.fen);
+    for (const Evaluator evaluator : kBothEvaluators) {
+      for (const bool lmr : {false, true}) {
+        SCOPED_TRACE(std::string(c.fen) + ", " + evaluator_name(evaluator) +
+                     (lmr ? ", LMR on" : ", LMR off"));
+        CountingSearch expected(pos, evaluator, lmr);
+        expected.run(c.depth);
+        if (HasFatalFailure()) return;
+        if (lmr) {
+          ASSERT_GT(expected.nodes_in_reduced, 0U) << "precondition: a reduced move is repeated";
+          ASSERT_GT(expected.nodes_in_repeated, 0U);
+        }
+        TranspositionTable off(0);
+        SearchLimits limits = depth_limit(c.depth, evaluator, lmr ? kLmrOn : kLmrOff);
+        const SearchResult result = search(pos, limits, off);
+        EXPECT_EQ(result.nodes, expected.nodes);
+        EXPECT_EQ(result.score, expected.score);
+        EXPECT_EQ(result.best_move, expected.root_move);
+        // The limit sees the same count: exactly this many nodes are enough, one fewer is not.
+        limits.nodes = expected.nodes;
+        EXPECT_EQ(search(pos, limits, off).depth, c.depth);
+        limits.nodes = expected.nodes - 1;
+        EXPECT_EQ(search(pos, limits, off).depth, c.depth - 1);
+      }
+    }
+  }
+}
+
+// A reduced move that seems to beat alpha must be searched again at the normal depth. After Kg8, or
+// b6 in the second position, White promotes on ply 5, which quiescence sees at depth 4. The search
+// of a late reply of Black, one ply shallower, ends before that, so the reply looks good and would
+// refute the best root move if its reduced score counted. The plain search has no reductions and
+// gives the true score and move. With reductions the two need not agree everywhere; here they must,
+// because the only wrong reduced scores lie above alpha, where the second search corrects them.
+TEST(SearchLmr, AReducedScoreAboveAlphaIsCorrected) {
+  constexpr int kDepth = 4;
+  for (const char* fen :
+       {"7K/8/5k1P/8/8/8/3P4/8 w - - 0 1", "6k1/8/8/1P3p2/1Q6/8/8/4K3 w - - 0 1"}) {
+    for (const Evaluator evaluator : kBothEvaluators) {
+      SCOPED_TRACE(std::string(fen) + ", " + evaluator_name(evaluator));
+      Position pos = parse(fen);
+      TranspositionTable off(0);
+      const SearchResult result = search(pos, depth_limit(kDepth, evaluator, kLmrOn), off);
+      EXPECT_NE(result.nodes, search(pos, depth_limit(kDepth, evaluator, kLmrOff), off).nodes)
+          << "precondition: a move must be reduced";
+      expect_agrees(result, PlainSearch(pos, {pos.key()}, evaluator).run(kDepth));
+    }
+  }
+}
+
+// Counts taken from this search, as in SearchNullMove.NodeCountsArePinned: they show that something
+// changed, not what is right. They are here for faults that change only which moves are reduced:
+// captures, promotions or killers, moves that give check, moves out of check, root moves, and a
+// wrong index or depth for one or two plies. With null move pruning and a table, as the engine
+// plays; material only, so that tuning the HCE leaves them alone.
+TEST(SearchLmr, NodeCountsArePinned) {
+  struct Case {
+    const char* why;
+    const char* fen;
+    int depth;
+    std::uint64_t nodes;
+  };
+  constexpr Case kCases[] = {
+      {"CPW position 3", "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 8, 13782},
+      {"CPW position 5", "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8", 7, 43453},
+      {"four knights", kFourKnights, 7, 48272},
+  };
+  for (const Case& c : kCases) {
+    SCOPED_TRACE(c.why);
+    Position pos = parse(c.fen);
+    TranspositionTable tt(1);
+    EXPECT_EQ(search(pos, depth_limit(c.depth, Evaluator::kMaterial, kAllOn), tt).nodes, c.nodes);
+  }
+}
+
 // Searches that share a table. The expected values follow from the rules, as in the exact rows.
 
 constexpr const char* kMateInTwo = "7k/8/8/8/8/8/R7/1R2K3 w - - 0 1";
@@ -848,8 +1119,9 @@ TEST(SearchTable, AScoutThatIsNotConfirmedChoosesNoMove) {
   pos.make(*blunder);
   tt.store(pos.key(), 1, 1, -600, Bound::kUpper, Move(Move::NO_MOVE));
   pos.unmake();
-  const SearchResult result =
-      search(pos, depth_limit(2, Evaluator::kMaterial, {.pvs = true, .null_move = false}), tt);
+  const SearchResult result = search(
+      pos, depth_limit(2, Evaluator::kMaterial, {.pvs = true, .null_move = false, .lmr = false}),
+      tt);
   EXPECT_EQ(result.score, 500);
   EXPECT_NE(result.best_move, *blunder);
 }

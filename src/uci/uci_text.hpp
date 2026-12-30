@@ -80,8 +80,12 @@ struct PvsOption {
 struct NullMoveOption {
   bool on;
 };
+// SearchFeatures::lmr.
+struct LmrOption {
+  bool on;
+};
 using OptionValue =
-    std::variant<HashOption, EvaluatorOption, PvsOption, NullMoveOption, ParseError>;
+    std::variant<HashOption, EvaluatorOption, PvsOption, NullMoveOption, LmrOption, ParseError>;
 
 // `args` is the rest of the line after "setoption". Option names and combo values are compared
 // without case, as UCI asks.

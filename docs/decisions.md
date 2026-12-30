@@ -657,3 +657,32 @@ Rejected: requiring the unguarded cases to pass at the full-width depth, which n
 Spec edit (2026-12-30): INV-S2 now scopes the mate distance promise to the mate suite, which runs with null move pruning off, and records that with null move pruning on a mate found below a pass is not reported as a mate score, and that the zugzwang suite measured 0, 2, 3 and 4 extra plies and one mate not found within 4. Reason: null move pruning is on by default since the verdict of D-040, and the old row did not mention null move or the zugzwang positions.
 
 Revisit when: another feature that prunes or reduces is added, or null move pruning is removed (the `NullMove/*` runs and the pinned depths then go too).
+
+## D-042 Late move reductions behind a switch, off until their match (2026-12-30)
+
+Status: match not played yet; off by default.
+
+Decision, search: with the feature on, a quiet move that comes late in the move order is first searched less deeply, at `depth - 1 - r` with the zero window of PVS (D-038). If that score beats alpha, the move is searched again at `depth - 1` with the zero window, and the rule of PVS then decides on a search with the full window. At or below alpha the reduced score is accepted as a refutation. r is 1, or 2 if the node has a depth of at least 6 and the move's index, counted from 0, is at least 6. A move is reduced only if all of these hold: PVS is on and the move is not the first; not the root; depth at least 3; index at least 3; neither a capture nor a promotion; not one of the two killers of the ply; the side to move is not in check; the move does not give check. The numbers and conditions were fixed before any match and are not tuned against its result, nor against the suites of D-043.
+
+Decision, switch: `SearchFeatures::lmr` and the UCI `check` option `LMR`, as for PVS (D-038) and null move pruning (D-040). The default is off, so `bench` keeps its total. It is turned on only if the match below accepts H1; otherwise the code is removed. Without PVS there is no zero-window search of a late move, so the option then does nothing. This is documented, not enforced.
+
+Details:
+
+- A move takes up to three searches. All of them count their nodes, and the best move, the best score and alpha see only the last one.
+- With depth at least 3 the reduced search keeps a depth of at least 1, so no reduction drops into quiescence, which does not detect stalemate.
+- A child stores its own, reduced depth in the table. The parent stores its nominal depth although some of its children were searched less deeply, which is the usual approximation. Rule B of D-018 still holds, because a reduction only shortens the reach of a score.
+- No search with a root depth of 3 or less changes, since a reduced move needs a node of depth 3 below the root.
+
+Limits:
+
+- A mate that is reported is real, but a shorter one can be missed, because one of its quiet moves was reduced. If the defender's move is reduced and the mate against it is overlooked, its score beats alpha and the second search corrects it. A reduced move of the attacker has no such correction.
+- The search stops at a mate no longer than its depth (D-015). If reductions let it find a longer mate first, it never finds the shorter one. The game is won either way, so the rule stays, as with null move pruning.
+- The move order now changes scores, not only the number of nodes, because it decides which moves are late.
+
+Decision, tests: every test that compares with a full-width search, a value worked out by hand or a pinned count states `lmr = false`. `SearchLmr.NodesOfReducedAndRepeatedSearchesAreCounted` compares the node count with a second search in the test file, written from the rules above, which counts at the caller: a node that the engine leaves out makes the totals differ. This matters because matches are played at equal node counts. Pinned counts cover faults that change only which moves are reduced; they show a change, not what is right.
+
+Decision, match: LMR on against off, with PVS and null move pruning on in both, at 100,000 nodes per move and bounds [0, 10], up to 20,000 pairs. The bounds ask for a gain, because LMR changes scores. The openings start at line 120,001 of the shuffled book, after the lines reserved by the earlier configs. Matches at fixed nodes ignore speed.
+
+Rejected: reductions that grow with depth and index by a formula, or that depend on history (more constants to choose, to be tested on their own); a condition fitted to the positions of D-043; stopping only at a mate that a search without reductions confirms (it changes the stop rule for every feature).
+
+Revisit when: the match is played.
