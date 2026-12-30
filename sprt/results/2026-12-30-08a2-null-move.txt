@@ -1,0 +1,923 @@
+# date: 2026-12-30T01:29:51-0500
+# run id: 20261230-012944-ab21930-run
+# engine commit: ab21930bad64e70e4c265689fea02e37074bb74c
+# clean tree: yes
+# branch state: main (ancestor of the local origin/main)
+# local origin/main: ab21930bad64e70e4c265689fea02e37074bb74c
+# machine: sprt/results/2026-12-23-machine.txt; Mac17,9 Apple M5 Pro; macOS 27.0 (26A428)
+# compiler: Apple clang version 21.0.0 (clang-2100.5.3.3) (/usr/bin/c++)
+# configure: cmake -S . -B build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# bench: 11455642; HEAD's Bench: line 11455642
+# binary SHA-256: 5f2a460966b4628bcb5ae3153a30713ddcd794918d3cfe93044807cb8b0ad6be
+# engine uci options: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material | option name PVS type check default true | option name NullMove type check default false
+# engine Threads option: not offered
+# compliance: pass (2026-12-30); fastchess alpha 1.8.3 20261107-d7b47e8
+# fastchess pin: v1.8.3-alpha d7b47e8dec6b564aaf4cbb2922ab37e6c6761e75
+# book: UHO_Lichess_4852_v1.epd https://github.com/official-stockfish/books/raw/37751b08db745aa02babfa74056dd1168b9da803/UHO_Lichess_4852_v1.epd.zip SHA-256 7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a, 2632036 lines
+# shuffle seed: 20261223; shuffled SHA-256 d09b06330d3adbc9b4a8388f52a5e761c9c20f7f09233fe6d9731261d3d59a2e
+# config: sprt/configs/08a2-null-move.conf
+#   test_id=08a2-null-move
+#   engine1_name=nullmove
+#   engine1_options="Evaluator=HCE Hash=16 PVS=true NullMove=true"
+#   engine2_name=base
+#   engine2_options="Evaluator=HCE Hash=16 PVS=true NullMove=false"
+#   limit="nodes=100000"
+#   tc=
+#   concurrency=4
+#   pairs_max=20000
+#   book_order=sequential
+#   book_start=100001
+#   sprt="elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic"
+#   adjudication="maxmoves=300"
+# command: ~/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=build-match/engine name=nullmove option.Evaluator=HCE option.Hash=16 option.PVS=true option.NullMove=true -engine cmd=build-match/engine name=base option.Evaluator=HCE option.Hash=16 option.PVS=true option.NullMove=false -each proto=uci nodes=100000 -openings file=~/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=100001 -games 2 -rounds 20000 -repeat -concurrency 4 -maxmoves 300 -sprt elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic -report penta=true -ratinginterval 10 -pgnout file=~/nnue-chess-runs/20261230-012944-ab21930-run/games.pgn -log file=~/nnue-chess-runs/20261230-012944-ab21930-run/engines.log level=info engine=true
+# run directory: ~/nnue-chess-runs/20261230-012944-ab21930-run
+# caffeinate: caffeinate -i -w <fastchess pid>
+# watchdog: 300 s without growth of the PGN or the runner output
+# start: 2026-12-30T01:29:52-0500
+# status: running (if this is the last line, the run was interrupted; the runner output is in the run directory)
+# end: 2026-12-30T01:31:12-0500
+# wall time: 81 s
+# runner output follows, verbatim
+Started game 4 of 40000 (base vs nullmove)
+Started game 2 of 40000 (base vs nullmove)
+Started game 1 of 40000 (nullmove vs base)
+Started game 3 of 40000 (nullmove vs base)
+Finished game 1 (nullmove vs base): 1-0 {White mates}
+Started game 5 of 40000 (nullmove vs base)
+Finished game 4 (base vs nullmove): 1/2-1/2 {Draw by insufficient mating material}
+Started game 6 of 40000 (base vs nullmove)
+Finished game 2 (base vs nullmove): 0-1 {Black mates}
+Started game 7 of 40000 (nullmove vs base)
+Finished game 5 (nullmove vs base): 0-1 {Black mates}
+Started game 8 of 40000 (base vs nullmove)
+Finished game 3 (nullmove vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 9 of 40000 (nullmove vs base)
+Finished game 6 (base vs nullmove): 0-1 {Black mates}
+Started game 10 of 40000 (base vs nullmove)
+Finished game 7 (nullmove vs base): 1-0 {White mates}
+Started game 11 of 40000 (nullmove vs base)
+Finished game 8 (base vs nullmove): 0-1 {Black mates}
+Started game 12 of 40000 (base vs nullmove)
+Finished game 11 (nullmove vs base): 0-1 {Black mates}
+Started game 13 of 40000 (nullmove vs base)
+Finished game 12 (base vs nullmove): 0-1 {Black mates}
+Started game 14 of 40000 (base vs nullmove)
+Finished game 9 (nullmove vs base): 0-1 {Black mates}
+Started game 15 of 40000 (nullmove vs base)
+Finished game 10 (base vs nullmove): 1/2-1/2 {Draw by fifty moves rule}
+Started game 16 of 40000 (base vs nullmove)
+Finished game 13 (nullmove vs base): 1-0 {White mates}
+Started game 17 of 40000 (nullmove vs base)
+Finished game 15 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 18 of 40000 (base vs nullmove)
+Finished game 14 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 19 of 40000 (nullmove vs base)
+Finished game 16 (base vs nullmove): 0-1 {Black mates}
+Started game 20 of 40000 (base vs nullmove)
+Finished game 17 (nullmove vs base): 1-0 {White mates}
+Started game 21 of 40000 (nullmove vs base)
+Finished game 19 (nullmove vs base): 1-0 {White mates}
+Started game 22 of 40000 (base vs nullmove)
+Finished game 20 (base vs nullmove): 0-1 {Black mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 142.62 +/- 150.57, nElo: 185.44 +/- 160.50
+LOS: 98.82 %, DrawRatio: 33.33 %, PairsRatio: 5.00
+Games: 18, Wins: 10, Losses: 3, Draws: 5, Points: 12.5 (69.44 %)
+Ptnml(0-2): [0, 1, 3, 2, 3], WL/DD Ratio: 2.00
+LLR: 0.26 (8.7%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 23 of 40000 (nullmove vs base)
+Finished game 23 (nullmove vs base): 0-1 {Black mates}
+Started game 24 of 40000 (base vs nullmove)
+Finished game 21 (nullmove vs base): 1-0 {White mates}
+Started game 25 of 40000 (nullmove vs base)
+Finished game 22 (base vs nullmove): 0-1 {Black mates}
+Started game 26 of 40000 (base vs nullmove)
+Finished game 26 (base vs nullmove): 0-1 {Black mates}
+Started game 27 of 40000 (nullmove vs base)
+Finished game 24 (base vs nullmove): 1-0 {White mates}
+Started game 28 of 40000 (base vs nullmove)
+Finished game 25 (nullmove vs base): 0-1 {Black mates}
+Started game 29 of 40000 (nullmove vs base)
+Finished game 18 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 30 of 40000 (base vs nullmove)
+Finished game 28 (base vs nullmove): 1-0 {White mates}
+Started game 31 of 40000 (nullmove vs base)
+Finished game 27 (nullmove vs base): 1-0 {White mates}
+Started game 32 of 40000 (base vs nullmove)
+Finished game 29 (nullmove vs base): 1-0 {White mates}
+Started game 33 of 40000 (nullmove vs base)
+Finished game 32 (base vs nullmove): 0-1 {Black mates}
+Started game 34 of 40000 (base vs nullmove)
+Finished game 30 (base vs nullmove): 0-1 {Black mates}
+Started game 35 of 40000 (nullmove vs base)
+Finished game 31 (nullmove vs base): 1-0 {White mates}
+Started game 36 of 40000 (base vs nullmove)
+Finished game 33 (nullmove vs base): 1-0 {White mates}
+Started game 37 of 40000 (nullmove vs base)
+Finished game 35 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 38 of 40000 (base vs nullmove)
+Finished game 34 (base vs nullmove): 0-1 {Black mates}
+Started game 39 of 40000 (nullmove vs base)
+Finished game 38 (base vs nullmove): 0-1 {Black mates}
+Started game 40 of 40000 (base vs nullmove)
+Finished game 37 (nullmove vs base): 1-0 {White mates}
+Started game 41 of 40000 (nullmove vs base)
+Finished game 36 (base vs nullmove): 1/2-1/2 {Draw by insufficient mating material}
+Started game 42 of 40000 (base vs nullmove)
+Finished game 39 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 43 of 40000 (nullmove vs base)
+Finished game 40 (base vs nullmove): 0-1 {Black mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 157.66 +/- 112.95, nElo: 181.24 +/- 107.67
+LOS: 99.95 %, DrawRatio: 30.00 %, PairsRatio: 6.00
+Games: 40, Wins: 24, Losses: 7, Draws: 9, Points: 28.5 (71.25 %)
+Ptnml(0-2): [1, 1, 6, 4, 8], WL/DD Ratio: 2.00
+LLR: 0.45 (15.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 44 of 40000 (base vs nullmove)
+Finished game 42 (base vs nullmove): 0-1 {Black mates}
+Started game 45 of 40000 (nullmove vs base)
+Finished game 41 (nullmove vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 46 of 40000 (base vs nullmove)
+Finished game 46 (base vs nullmove): 1-0 {White mates}
+Started game 47 of 40000 (nullmove vs base)
+Finished game 45 (nullmove vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 48 of 40000 (base vs nullmove)
+Finished game 44 (base vs nullmove): 1-0 {White mates}
+Started game 49 of 40000 (nullmove vs base)
+Finished game 43 (nullmove vs base): 0-1 {Black mates}
+Started game 50 of 40000 (base vs nullmove)
+Finished game 49 (nullmove vs base): 0-1 {Black mates}
+Started game 51 of 40000 (nullmove vs base)
+Finished game 47 (nullmove vs base): 1-0 {White mates}
+Started game 52 of 40000 (base vs nullmove)
+Finished game 48 (base vs nullmove): 0-1 {Black mates}
+Started game 53 of 40000 (nullmove vs base)
+Finished game 50 (base vs nullmove): 1-0 {White mates}
+Started game 54 of 40000 (base vs nullmove)
+Finished game 53 (nullmove vs base): 0-1 {Black mates}
+Started game 55 of 40000 (nullmove vs base)
+Finished game 51 (nullmove vs base): 1-0 {White mates}
+Started game 56 of 40000 (base vs nullmove)
+Finished game 54 (base vs nullmove): 0-1 {Black mates}
+Started game 57 of 40000 (nullmove vs base)
+Finished game 52 (base vs nullmove): 0-1 {Black mates}
+Started game 58 of 40000 (base vs nullmove)
+Finished game 55 (nullmove vs base): 0-1 {Black mates}
+Started game 59 of 40000 (nullmove vs base)
+Finished game 57 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 60 of 40000 (base vs nullmove)
+Finished game 59 (nullmove vs base): 1-0 {White mates}
+Started game 61 of 40000 (nullmove vs base)
+Finished game 56 (base vs nullmove): 0-1 {Black mates}
+Started game 62 of 40000 (base vs nullmove)
+Finished game 58 (base vs nullmove): 0-1 {Black mates}
+Started game 63 of 40000 (nullmove vs base)
+Finished game 61 (nullmove vs base): 1-0 {White mates}
+Started game 64 of 40000 (base vs nullmove)
+Finished game 63 (nullmove vs base): 1-0 {White mates}
+Started game 65 of 40000 (nullmove vs base)
+Finished game 64 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 66 of 40000 (base vs nullmove)
+Finished game 60 (base vs nullmove): 1/2-1/2 {Draw by insufficient mating material}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 116.23 +/- 88.34, nElo: 125.95 +/- 86.48
+LOS: 99.78 %, DrawRatio: 25.81 %, PairsRatio: 3.60
+Games: 62, Wins: 34, Losses: 14, Draws: 14, Points: 41.0 (66.13 %)
+Ptnml(0-2): [3, 2, 8, 8, 10], WL/DD Ratio: 3.00
+LLR: 0.53 (18.0%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 67 of 40000 (nullmove vs base)
+Finished game 62 (base vs nullmove): 1/2-1/2 {Draw by insufficient mating material}
+Started game 68 of 40000 (base vs nullmove)
+Finished game 67 (nullmove vs base): 1-0 {White mates}
+Started game 69 of 40000 (nullmove vs base)
+Finished game 68 (base vs nullmove): 1-0 {White mates}
+Started game 70 of 40000 (base vs nullmove)
+Finished game 65 (nullmove vs base): 1-0 {White mates}
+Started game 71 of 40000 (nullmove vs base)
+Finished game 66 (base vs nullmove): 1-0 {White mates}
+Started game 72 of 40000 (base vs nullmove)
+Finished game 70 (base vs nullmove): 0-1 {Black mates}
+Started game 73 of 40000 (nullmove vs base)
+Finished game 72 (base vs nullmove): 1-0 {White mates}
+Started game 74 of 40000 (base vs nullmove)
+Finished game 71 (nullmove vs base): 1-0 {White mates}
+Started game 75 of 40000 (nullmove vs base)
+Finished game 69 (nullmove vs base): 1-0 {White mates}
+Started game 76 of 40000 (base vs nullmove)
+Finished game 73 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 77 of 40000 (nullmove vs base)
+Finished game 74 (base vs nullmove): 1-0 {White mates}
+Started game 78 of 40000 (base vs nullmove)
+Finished game 76 (base vs nullmove): 1-0 {White mates}
+Started game 79 of 40000 (nullmove vs base)
+Finished game 77 (nullmove vs base): 0-1 {Black mates}
+Started game 80 of 40000 (base vs nullmove)
+Finished game 75 (nullmove vs base): 1-0 {White mates}
+Started game 81 of 40000 (nullmove vs base)
+Finished game 80 (base vs nullmove): 0-1 {Black mates}
+Started game 82 of 40000 (base vs nullmove)
+Finished game 79 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 105.58 +/- 72.50, nElo: 121.52 +/- 77.10
+LOS: 99.90 %, DrawRatio: 30.77 %, PairsRatio: 3.50
+Games: 78, Wins: 42, Losses: 19, Draws: 17, Points: 50.5 (64.74 %)
+Ptnml(0-2): [3, 3, 12, 10, 11], WL/DD Ratio: 5.00
+LLR: 0.69 (23.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 83 of 40000 (nullmove vs base)
+Finished game 78 (base vs nullmove): 0-1 {Black mates}
+Started game 84 of 40000 (base vs nullmove)
+Finished game 81 (nullmove vs base): 0-1 {Black mates}
+Started game 85 of 40000 (nullmove vs base)
+Finished game 84 (base vs nullmove): 0-1 {Black mates}
+Started game 86 of 40000 (base vs nullmove)
+Finished game 83 (nullmove vs base): 1-0 {White mates}
+Started game 87 of 40000 (nullmove vs base)
+Finished game 86 (base vs nullmove): 0-1 {Black mates}
+Started game 88 of 40000 (base vs nullmove)
+Finished game 82 (base vs nullmove): 0-1 {Black mates}
+Started game 89 of 40000 (nullmove vs base)
+Finished game 88 (base vs nullmove): 0-1 {Black mates}
+Started game 90 of 40000 (base vs nullmove)
+Finished game 85 (nullmove vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 91 of 40000 (nullmove vs base)
+Finished game 87 (nullmove vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 92 of 40000 (base vs nullmove)
+Finished game 91 (nullmove vs base): 0-1 {Black mates}
+Started game 93 of 40000 (nullmove vs base)
+Finished game 89 (nullmove vs base): 1-0 {White mates}
+Started game 94 of 40000 (base vs nullmove)
+Finished game 93 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 95 of 40000 (nullmove vs base)
+Finished game 92 (base vs nullmove): 1-0 {White mates}
+Started game 96 of 40000 (base vs nullmove)
+Finished game 94 (base vs nullmove): 0-1 {Black mates}
+Started game 97 of 40000 (nullmove vs base)
+Finished game 90 (base vs nullmove): 0-1 {Black mates}
+Started game 98 of 40000 (base vs nullmove)
+Finished game 97 (nullmove vs base): 1-0 {White mates}
+Started game 99 of 40000 (nullmove vs base)
+Finished game 95 (nullmove vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 100 of 40000 (base vs nullmove)
+Finished game 98 (base vs nullmove): 1-0 {White mates}
+Started game 101 of 40000 (nullmove vs base)
+Finished game 99 (nullmove vs base): 0-1 {Black mates}
+Started game 102 of 40000 (base vs nullmove)
+Finished game 100 (base vs nullmove): 0-1 {Black mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 102.11 +/- 63.25, nElo: 119.17 +/- 68.79
+LOS: 99.97 %, DrawRatio: 32.65 %, PairsRatio: 3.71
+Games: 98, Wins: 53, Losses: 25, Draws: 20, Points: 63.0 (64.29 %)
+Ptnml(0-2): [4, 3, 16, 13, 13], WL/DD Ratio: 7.00
+LLR: 0.85 (28.9%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 103 of 40000 (nullmove vs base)
+Finished game 101 (nullmove vs base): 1-0 {White mates}
+Started game 104 of 40000 (base vs nullmove)
+Finished game 96 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 105 of 40000 (nullmove vs base)
+Finished game 103 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 106 of 40000 (base vs nullmove)
+Finished game 102 (base vs nullmove): 0-1 {Black mates}
+Started game 107 of 40000 (nullmove vs base)
+Finished game 104 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 108 of 40000 (base vs nullmove)
+Finished game 105 (nullmove vs base): 0-1 {Black mates}
+Started game 109 of 40000 (nullmove vs base)
+Finished game 107 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 110 of 40000 (base vs nullmove)
+Finished game 109 (nullmove vs base): 1-0 {White mates}
+Started game 111 of 40000 (nullmove vs base)
+Finished game 110 (base vs nullmove): 0-1 {Black mates}
+Started game 112 of 40000 (base vs nullmove)
+Finished game 108 (base vs nullmove): 1/2-1/2 {Draw by fifty moves rule}
+Started game 113 of 40000 (nullmove vs base)
+Finished game 106 (base vs nullmove): 0-1 {Black mates}
+Started game 114 of 40000 (base vs nullmove)
+Finished game 114 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 115 of 40000 (nullmove vs base)
+Finished game 111 (nullmove vs base): 1-0 {White mates}
+Started game 116 of 40000 (base vs nullmove)
+Finished game 112 (base vs nullmove): 0-1 {Black mates}
+Started game 117 of 40000 (nullmove vs base)
+Finished game 113 (nullmove vs base): 1-0 {White mates}
+Started game 118 of 40000 (base vs nullmove)
+Finished game 116 (base vs nullmove): 0-1 {Black mates}
+Started game 119 of 40000 (nullmove vs base)
+Finished game 115 (nullmove vs base): 1-0 {White mates}
+Started game 120 of 40000 (base vs nullmove)
+Finished game 119 (nullmove vs base): 0-1 {Black mates}
+Started game 121 of 40000 (nullmove vs base)
+Finished game 118 (base vs nullmove): 0-1 {Black mates}
+Started game 122 of 40000 (base vs nullmove)
+Finished game 120 (base vs nullmove): 1-0 {White mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 106.25 +/- 58.78, nElo: 121.97 +/- 62.69
+LOS: 99.99 %, DrawRatio: 33.90 %, PairsRatio: 3.88
+Games: 118, Wins: 63, Losses: 28, Draws: 27, Points: 76.5 (64.83 %)
+Ptnml(0-2): [5, 3, 20, 14, 17], WL/DD Ratio: 3.00
+LLR: 1.03 (35.0%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 123 of 40000 (nullmove vs base)
+Finished game 117 (nullmove vs base): 0-1 {Black mates}
+Started game 124 of 40000 (base vs nullmove)
+Finished game 122 (base vs nullmove): 0-1 {Black mates}
+Started game 125 of 40000 (nullmove vs base)
+Finished game 121 (nullmove vs base): 1-0 {White mates}
+Started game 126 of 40000 (base vs nullmove)
+Finished game 124 (base vs nullmove): 0-1 {Black mates}
+Started game 127 of 40000 (nullmove vs base)
+Finished game 123 (nullmove vs base): 1-0 {White mates}
+Started game 128 of 40000 (base vs nullmove)
+Finished game 128 (base vs nullmove): 0-1 {Black mates}
+Started game 129 of 40000 (nullmove vs base)
+Finished game 126 (base vs nullmove): 0-1 {Black mates}
+Started game 130 of 40000 (base vs nullmove)
+Finished game 127 (nullmove vs base): 1-0 {White mates}
+Started game 131 of 40000 (nullmove vs base)
+Finished game 125 (nullmove vs base): 1-0 {White mates}
+Started game 132 of 40000 (base vs nullmove)
+Finished game 130 (base vs nullmove): 0-1 {Black mates}
+Started game 133 of 40000 (nullmove vs base)
+Finished game 131 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 134 of 40000 (base vs nullmove)
+Finished game 134 (base vs nullmove): 1-0 {White mates}
+Started game 135 of 40000 (nullmove vs base)
+Finished game 129 (nullmove vs base): 0-1 {Black mates}
+Started game 136 of 40000 (base vs nullmove)
+Finished game 133 (nullmove vs base): 1-0 {White mates}
+Started game 137 of 40000 (nullmove vs base)
+Finished game 135 (nullmove vs base): 1-0 {White mates}
+Started game 138 of 40000 (base vs nullmove)
+Finished game 132 (base vs nullmove): 1-0 {White mates}
+Started game 139 of 40000 (nullmove vs base)
+Finished game 136 (base vs nullmove): 0-1 {Black mates}
+Started game 140 of 40000 (base vs nullmove)
+Finished game 139 (nullmove vs base): 1-0 {White mates}
+Started game 141 of 40000 (nullmove vs base)
+Finished game 138 (base vs nullmove): 0-1 {Black mates}
+Started game 142 of 40000 (base vs nullmove)
+Finished game 140 (base vs nullmove): 0-1 {Black mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 120.41 +/- 55.97, nElo: 136.50 +/- 57.97
+LOS: 100.00 %, DrawRatio: 33.33 %, PairsRatio: 4.11
+Games: 138, Wins: 78, Losses: 32, Draws: 28, Points: 92.0 (66.67 %)
+Ptnml(0-2): [5, 4, 23, 14, 23], WL/DD Ratio: 3.60
+LLR: 1.31 (44.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 143 of 40000 (nullmove vs base)
+Finished game 137 (nullmove vs base): 1-0 {White mates}
+Started game 144 of 40000 (base vs nullmove)
+Finished game 141 (nullmove vs base): 1-0 {White mates}
+Started game 145 of 40000 (nullmove vs base)
+Finished game 142 (base vs nullmove): 0-1 {Black mates}
+Started game 146 of 40000 (base vs nullmove)
+Finished game 143 (nullmove vs base): 1-0 {White mates}
+Started game 147 of 40000 (nullmove vs base)
+Finished game 145 (nullmove vs base): 1-0 {White mates}
+Started game 148 of 40000 (base vs nullmove)
+Finished game 144 (base vs nullmove): 1-0 {White mates}
+Started game 149 of 40000 (nullmove vs base)
+Finished game 147 (nullmove vs base): 0-1 {Black mates}
+Started game 150 of 40000 (base vs nullmove)
+Finished game 146 (base vs nullmove): 0-1 {Black mates}
+Started game 151 of 40000 (nullmove vs base)
+Finished game 148 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 152 of 40000 (base vs nullmove)
+Finished game 149 (nullmove vs base): 0-1 {Black mates}
+Started game 153 of 40000 (nullmove vs base)
+Finished game 150 (base vs nullmove): 1-0 {White mates}
+Started game 154 of 40000 (base vs nullmove)
+Finished game 151 (nullmove vs base): 1-0 {White mates}
+Started game 155 of 40000 (nullmove vs base)
+Finished game 152 (base vs nullmove): 1-0 {White mates}
+Started game 156 of 40000 (base vs nullmove)
+Finished game 153 (nullmove vs base): 1-0 {White mates}
+Started game 157 of 40000 (nullmove vs base)
+Finished game 156 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 158 of 40000 (base vs nullmove)
+Finished game 155 (nullmove vs base): 0-1 {Black mates}
+Started game 159 of 40000 (nullmove vs base)
+Finished game 158 (base vs nullmove): 0-1 {Black mates}
+Started game 160 of 40000 (base vs nullmove)
+Finished game 154 (base vs nullmove): 0-1 {Black mates}
+Started game 161 of 40000 (nullmove vs base)
+Finished game 157 (nullmove vs base): 1-0 {White mates}
+Started game 162 of 40000 (base vs nullmove)
+Finished game 160 (base vs nullmove): 1-0 {White mates}
+Started game 163 of 40000 (nullmove vs base)
+Finished game 159 (nullmove vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 117.16 +/- 53.15, nElo: 129.21 +/- 53.83
+LOS: 100.00 %, DrawRatio: 32.50 %, PairsRatio: 3.50
+Games: 160, Wins: 91, Losses: 39, Draws: 30, Points: 106.0 (66.25 %)
+Ptnml(0-2): [6, 6, 26, 14, 28], WL/DD Ratio: 4.20
+LLR: 1.47 (49.8%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 164 of 40000 (base vs nullmove)
+Finished game 161 (nullmove vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 165 of 40000 (nullmove vs base)
+Finished game 162 (base vs nullmove): 0-1 {Black mates}
+Started game 166 of 40000 (base vs nullmove)
+Finished game 164 (base vs nullmove): 0-1 {Black mates}
+Started game 167 of 40000 (nullmove vs base)
+Finished game 163 (nullmove vs base): 1-0 {White mates}
+Started game 168 of 40000 (base vs nullmove)
+Finished game 167 (nullmove vs base): 0-1 {Black mates}
+Started game 169 of 40000 (nullmove vs base)
+Finished game 168 (base vs nullmove): 0-1 {Black mates}
+Started game 170 of 40000 (base vs nullmove)
+Finished game 166 (base vs nullmove): 1-0 {White mates}
+Started game 171 of 40000 (nullmove vs base)
+Finished game 165 (nullmove vs base): 0-1 {Black mates}
+Started game 172 of 40000 (base vs nullmove)
+Finished game 170 (base vs nullmove): 0-1 {Black mates}
+Started game 173 of 40000 (nullmove vs base)
+Finished game 169 (nullmove vs base): 1-0 {White mates}
+Started game 174 of 40000 (base vs nullmove)
+Finished game 172 (base vs nullmove): 0-1 {Black mates}
+Started game 175 of 40000 (nullmove vs base)
+Finished game 171 (nullmove vs base): 0-1 {Black mates}
+Started game 176 of 40000 (base vs nullmove)
+Finished game 173 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 177 of 40000 (nullmove vs base)
+Finished game 176 (base vs nullmove): 0-1 {Black mates}
+Started game 178 of 40000 (base vs nullmove)
+Finished game 175 (nullmove vs base): 1-0 {White mates}
+Started game 179 of 40000 (nullmove vs base)
+Finished game 174 (base vs nullmove): 0-1 {Black mates}
+Started game 180 of 40000 (base vs nullmove)
+Finished game 177 (nullmove vs base): 1-0 {White mates}
+Started game 181 of 40000 (nullmove vs base)
+Finished game 180 (base vs nullmove): 0-1 {Black mates}
+Started game 182 of 40000 (base vs nullmove)
+Finished game 179 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 119.68 +/- 50.57, nElo: 131.80 +/- 51.04
+LOS: 100.00 %, DrawRatio: 31.46 %, PairsRatio: 3.69
+Games: 178, Wins: 102, Losses: 43, Draws: 33, Points: 118.5 (66.57 %)
+Ptnml(0-2): [7, 6, 28, 17, 31], WL/DD Ratio: 4.60
+LLR: 1.63 (55.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 183 of 40000 (nullmove vs base)
+Finished game 181 (nullmove vs base): 1-0 {White mates}
+Started game 184 of 40000 (base vs nullmove)
+Finished game 178 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 185 of 40000 (nullmove vs base)
+Finished game 182 (base vs nullmove): 1-0 {White mates}
+Started game 186 of 40000 (base vs nullmove)
+Finished game 183 (nullmove vs base): 0-1 {Black mates}
+Started game 187 of 40000 (nullmove vs base)
+Finished game 184 (base vs nullmove): 0-1 {Black mates}
+Started game 188 of 40000 (base vs nullmove)
+Finished game 185 (nullmove vs base): 1-0 {White mates}
+Started game 189 of 40000 (nullmove vs base)
+Finished game 187 (nullmove vs base): 0-1 {Black mates}
+Started game 190 of 40000 (base vs nullmove)
+Finished game 186 (base vs nullmove): 0-1 {Black mates}
+Started game 191 of 40000 (nullmove vs base)
+Finished game 191 (nullmove vs base): 1-0 {White mates}
+Started game 192 of 40000 (base vs nullmove)
+Finished game 189 (nullmove vs base): 0-1 {Black mates}
+Started game 193 of 40000 (nullmove vs base)
+Finished game 188 (base vs nullmove): 0-1 {Black mates}
+Started game 194 of 40000 (base vs nullmove)
+Finished game 190 (base vs nullmove): 0-1 {Black mates}
+Started game 195 of 40000 (nullmove vs base)
+Finished game 194 (base vs nullmove): 1-0 {White mates}
+Started game 196 of 40000 (base vs nullmove)
+Finished game 192 (base vs nullmove): 0-1 {Black mates}
+Started game 197 of 40000 (nullmove vs base)
+Finished game 193 (nullmove vs base): 1-0 {White mates}
+Started game 198 of 40000 (base vs nullmove)
+Finished game 195 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 199 of 40000 (nullmove vs base)
+Finished game 197 (nullmove vs base): 1-0 {White mates}
+Started game 200 of 40000 (base vs nullmove)
+Finished game 196 (base vs nullmove): 1-0 {White mates}
+Started game 201 of 40000 (nullmove vs base)
+Finished game 198 (base vs nullmove): 0-1 {Black mates}
+Started game 202 of 40000 (base vs nullmove)
+Finished game 199 (nullmove vs base): 1-0 {White mates}
+Started game 203 of 40000 (nullmove vs base)
+Finished game 200 (base vs nullmove): 0-1 {Black mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 121.06 +/- 47.06, nElo: 135.25 +/- 48.15
+LOS: 100.00 %, DrawRatio: 33.00 %, PairsRatio: 3.79
+Games: 200, Wins: 116, Losses: 49, Draws: 35, Points: 133.5 (66.75 %)
+Ptnml(0-2): [7, 7, 33, 18, 35], WL/DD Ratio: 5.60
+LLR: 1.90 (64.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 204 of 40000 (base vs nullmove)
+Finished game 201 (nullmove vs base): 1-0 {White mates}
+Started game 205 of 40000 (nullmove vs base)
+Finished game 202 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 206 of 40000 (base vs nullmove)
+Finished game 205 (nullmove vs base): 0-1 {Black mates}
+Started game 207 of 40000 (nullmove vs base)
+Finished game 203 (nullmove vs base): 1-0 {White mates}
+Started game 208 of 40000 (base vs nullmove)
+Finished game 204 (base vs nullmove): 1-0 {White mates}
+Started game 209 of 40000 (nullmove vs base)
+Finished game 207 (nullmove vs base): 1-0 {White mates}
+Started game 210 of 40000 (base vs nullmove)
+Finished game 206 (base vs nullmove): 1/2-1/2 {Draw by insufficient mating material}
+Started game 211 of 40000 (nullmove vs base)
+Finished game 209 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 212 of 40000 (base vs nullmove)
+Finished game 210 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 213 of 40000 (nullmove vs base)
+Finished game 208 (base vs nullmove): 1-0 {White mates}
+Started game 214 of 40000 (base vs nullmove)
+Finished game 213 (nullmove vs base): 0-1 {Black mates}
+Started game 215 of 40000 (nullmove vs base)
+Finished game 212 (base vs nullmove): 1-0 {White mates}
+Started game 216 of 40000 (base vs nullmove)
+Finished game 211 (nullmove vs base): 1-0 {White mates}
+Started game 217 of 40000 (nullmove vs base)
+Finished game 215 (nullmove vs base): 1-0 {White mates}
+Started game 218 of 40000 (base vs nullmove)
+Finished game 217 (nullmove vs base): 1-0 {White mates}
+Started game 219 of 40000 (nullmove vs base)
+Finished game 214 (base vs nullmove): 1-0 {White mates}
+Started game 220 of 40000 (base vs nullmove)
+Finished game 216 (base vs nullmove): 0-1 {Black mates}
+Started game 221 of 40000 (nullmove vs base)
+Finished game 218 (base vs nullmove): 0-1 {Black mates}
+Started game 222 of 40000 (base vs nullmove)
+Finished game 219 (nullmove vs base): 0-1 {Black mates}
+Started game 223 of 40000 (nullmove vs base)
+Finished game 221 (nullmove vs base): 1-0 {White mates}
+Started game 224 of 40000 (base vs nullmove)
+Finished game 224 (base vs nullmove): 1-0 {White mates}
+Started game 225 of 40000 (nullmove vs base)
+Finished game 223 (nullmove vs base): 1-0 {White mates}
+Started game 226 of 40000 (base vs nullmove)
+Finished game 222 (base vs nullmove): 1-0 {White mates}
+Started game 227 of 40000 (nullmove vs base)
+Finished game 220 (base vs nullmove): 1/2-1/2 {Draw by insufficient mating material}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 108.90 +/- 43.53, nElo: 122.26 +/- 45.50
+LOS: 100.00 %, DrawRatio: 34.82 %, PairsRatio: 3.29
+Games: 224, Wins: 126, Losses: 58, Draws: 40, Points: 146.0 (65.18 %)
+Ptnml(0-2): [8, 9, 39, 19, 37], WL/DD Ratio: 5.50
+LLR: 2.02 (68.5%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 228 of 40000 (base vs nullmove)
+Finished game 227 (nullmove vs base): 0-1 {Black mates}
+Started game 229 of 40000 (nullmove vs base)
+Finished game 226 (base vs nullmove): 0-1 {Black mates}
+Started game 230 of 40000 (base vs nullmove)
+Finished game 225 (nullmove vs base): 1-0 {White mates}
+Started game 231 of 40000 (nullmove vs base)
+Finished game 230 (base vs nullmove): 1-0 {White mates}
+Started game 232 of 40000 (base vs nullmove)
+Finished game 231 (nullmove vs base): 0-1 {Black mates}
+Started game 233 of 40000 (nullmove vs base)
+Finished game 229 (nullmove vs base): 1-0 {White mates}
+Started game 234 of 40000 (base vs nullmove)
+Finished game 228 (base vs nullmove): 1-0 {White mates}
+Started game 235 of 40000 (nullmove vs base)
+Finished game 233 (nullmove vs base): 0-1 {Black mates}
+Started game 236 of 40000 (base vs nullmove)
+Finished game 234 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 237 of 40000 (nullmove vs base)
+Finished game 232 (base vs nullmove): 1-0 {White mates}
+Started game 238 of 40000 (base vs nullmove)
+Finished game 238 (base vs nullmove): 1-0 {White mates}
+Started game 239 of 40000 (nullmove vs base)
+Finished game 235 (nullmove vs base): 1-0 {White mates}
+Started game 240 of 40000 (base vs nullmove)
+Finished game 236 (base vs nullmove): 1-0 {White mates}
+Started game 241 of 40000 (nullmove vs base)
+Finished game 237 (nullmove vs base): 1-0 {White mates}
+Started game 242 of 40000 (base vs nullmove)
+Finished game 240 (base vs nullmove): 0-1 {Black mates}
+Started game 243 of 40000 (nullmove vs base)
+Finished game 242 (base vs nullmove): 0-1 {Black mates}
+Started game 244 of 40000 (base vs nullmove)
+Finished game 239 (nullmove vs base): 0-1 {Black mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 96.50 +/- 41.98, nElo: 106.95 +/- 43.96
+LOS: 100.00 %, DrawRatio: 35.83 %, PairsRatio: 2.85
+Games: 240, Wins: 132, Losses: 67, Draws: 41, Points: 152.5 (63.54 %)
+Ptnml(0-2): [10, 10, 43, 19, 38], WL/DD Ratio: 6.17
+LLR: 1.94 (65.7%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 245 of 40000 (nullmove vs base)
+Finished game 243 (nullmove vs base): 1-0 {White mates}
+Started game 246 of 40000 (base vs nullmove)
+Finished game 244 (base vs nullmove): 0-1 {Black mates}
+Started game 247 of 40000 (nullmove vs base)
+Finished game 245 (nullmove vs base): 1-0 {White mates}
+Started game 248 of 40000 (base vs nullmove)
+Finished game 241 (nullmove vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 249 of 40000 (nullmove vs base)
+Finished game 246 (base vs nullmove): 0-1 {Black mates}
+Started game 250 of 40000 (base vs nullmove)
+Finished game 247 (nullmove vs base): 1-0 {White mates}
+Started game 251 of 40000 (nullmove vs base)
+Finished game 249 (nullmove vs base): 1-0 {White mates}
+Started game 252 of 40000 (base vs nullmove)
+Finished game 248 (base vs nullmove): 0-1 {Black mates}
+Started game 253 of 40000 (nullmove vs base)
+Finished game 252 (base vs nullmove): 0-1 {Black mates}
+Started game 254 of 40000 (base vs nullmove)
+Finished game 250 (base vs nullmove): 1-0 {White mates}
+Started game 255 of 40000 (nullmove vs base)
+Finished game 251 (nullmove vs base): 1-0 {White mates}
+Started game 256 of 40000 (base vs nullmove)
+Finished game 253 (nullmove vs base): 1-0 {White mates}
+Started game 257 of 40000 (nullmove vs base)
+Finished game 255 (nullmove vs base): 1-0 {White mates}
+Started game 258 of 40000 (base vs nullmove)
+Finished game 254 (base vs nullmove): 0-1 {Black mates}
+Started game 259 of 40000 (nullmove vs base)
+Finished game 257 (nullmove vs base): 1-0 {White mates}
+Started game 260 of 40000 (base vs nullmove)
+Finished game 258 (base vs nullmove): 0-1 {Black mates}
+Started game 261 of 40000 (nullmove vs base)
+Finished game 256 (base vs nullmove): 0-1 {Black mates}
+Started game 262 of 40000 (base vs nullmove)
+Finished game 260 (base vs nullmove): 1-0 {White mates}
+Started game 263 of 40000 (nullmove vs base)
+Finished game 261 (nullmove vs base): 1-0 {White mates}
+Started game 264 of 40000 (base vs nullmove)
+Finished game 259 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 109.01 +/- 41.36, nElo: 119.47 +/- 42.23
+LOS: 100.00 %, DrawRatio: 33.85 %, PairsRatio: 3.10
+Games: 260, Wins: 148, Losses: 69, Draws: 43, Points: 169.5 (65.19 %)
+Ptnml(0-2): [10, 11, 44, 20, 45], WL/DD Ratio: 6.33
+LLR: 2.27 (77.1%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 265 of 40000 (nullmove vs base)
+Finished game 263 (nullmove vs base): 1-0 {White mates}
+Started game 266 of 40000 (base vs nullmove)
+Finished game 264 (base vs nullmove): 0-1 {Black mates}
+Started game 267 of 40000 (nullmove vs base)
+Finished game 266 (base vs nullmove): 0-1 {Black mates}
+Started game 268 of 40000 (base vs nullmove)
+Finished game 267 (nullmove vs base): 1-0 {White mates}
+Started game 269 of 40000 (nullmove vs base)
+Finished game 265 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 270 of 40000 (base vs nullmove)
+Finished game 270 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 271 of 40000 (nullmove vs base)
+Finished game 268 (base vs nullmove): 0-1 {Black mates}
+Started game 272 of 40000 (base vs nullmove)
+Finished game 262 (base vs nullmove): 1/2-1/2 {Draw by fifty moves rule}
+Started game 273 of 40000 (nullmove vs base)
+Finished game 272 (base vs nullmove): 0-1 {Black mates}
+Started game 274 of 40000 (base vs nullmove)
+Finished game 269 (nullmove vs base): 1-0 {White mates}
+Started game 275 of 40000 (nullmove vs base)
+Finished game 273 (nullmove vs base): 1-0 {White mates}
+Started game 276 of 40000 (base vs nullmove)
+Finished game 274 (base vs nullmove): 1-0 {White mates}
+Started game 277 of 40000 (nullmove vs base)
+Finished game 275 (nullmove vs base): 1-0 {White mates}
+Started game 278 of 40000 (base vs nullmove)
+Finished game 271 (nullmove vs base): 1-0 {White mates}
+Started game 279 of 40000 (nullmove vs base)
+Finished game 278 (base vs nullmove): 0-1 {Black mates}
+Started game 280 of 40000 (base vs nullmove)
+Finished game 276 (base vs nullmove): 1/2-1/2 {Draw by insufficient mating material}
+Started game 281 of 40000 (nullmove vs base)
+Finished game 277 (nullmove vs base): 0-1 {Black mates}
+Started game 282 of 40000 (base vs nullmove)
+Finished game 279 (nullmove vs base): 1-0 {White mates}
+Started game 283 of 40000 (nullmove vs base)
+Finished game 281 (nullmove vs base): 0-1 {Black mates}
+Started game 284 of 40000 (base vs nullmove)
+Finished game 280 (base vs nullmove): 0-1 {Black mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 117.16 +/- 39.81, nElo: 129.81 +/- 40.70
+LOS: 100.00 %, DrawRatio: 32.86 %, PairsRatio: 3.48
+Games: 280, Wins: 162, Losses: 71, Draws: 47, Points: 185.5 (66.25 %)
+Ptnml(0-2): [10, 11, 46, 24, 49], WL/DD Ratio: 6.67
+LLR: 2.60 (88.1%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 285 of 40000 (nullmove vs base)
+Finished game 283 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 286 of 40000 (base vs nullmove)
+Finished game 284 (base vs nullmove): 0-1 {Black mates}
+Started game 287 of 40000 (nullmove vs base)
+Finished game 286 (base vs nullmove): 1-0 {White mates}
+Started game 288 of 40000 (base vs nullmove)
+Finished game 282 (base vs nullmove): 1-0 {White mates}
+Started game 289 of 40000 (nullmove vs base)
+Finished game 285 (nullmove vs base): 1-0 {White mates}
+Started game 290 of 40000 (base vs nullmove)
+Finished game 288 (base vs nullmove): 0-1 {Black mates}
+Started game 291 of 40000 (nullmove vs base)
+Finished game 287 (nullmove vs base): 1-0 {White mates}
+Started game 292 of 40000 (base vs nullmove)
+Finished game 292 (base vs nullmove): 1-0 {White mates}
+Started game 293 of 40000 (nullmove vs base)
+Finished game 291 (nullmove vs base): 1-0 {White mates}
+Started game 294 of 40000 (base vs nullmove)
+Finished game 289 (nullmove vs base): 1-0 {White mates}
+Started game 295 of 40000 (nullmove vs base)
+Finished game 293 (nullmove vs base): 1-0 {White mates}
+Started game 296 of 40000 (base vs nullmove)
+Finished game 290 (base vs nullmove): 1/2-1/2 {Draw by fifty moves rule}
+Started game 297 of 40000 (nullmove vs base)
+Finished game 296 (base vs nullmove): 0-1 {Black mates}
+Started game 298 of 40000 (base vs nullmove)
+Finished game 295 (nullmove vs base): 1-0 {White mates}
+Started game 299 of 40000 (nullmove vs base)
+Finished game 294 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 300 of 40000 (base vs nullmove)
+Finished game 297 (nullmove vs base): 0-1 {Black mates}
+Started game 301 of 40000 (nullmove vs base)
+Finished game 299 (nullmove vs base): 1-0 {White mates}
+Started game 302 of 40000 (base vs nullmove)
+Finished game 298 (base vs nullmove): 1-0 {White mates}
+Started game 303 of 40000 (nullmove vs base)
+Finished game 300 (base vs nullmove): 1-0 {White mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 112.65 +/- 38.47, nElo: 124.04 +/- 39.32
+LOS: 100.00 %, DrawRatio: 32.67 %, PairsRatio: 3.39
+Games: 300, Wins: 172, Losses: 78, Draws: 50, Points: 197.0 (65.67 %)
+Ptnml(0-2): [12, 11, 49, 27, 51], WL/DD Ratio: 7.17
+LLR: 2.66 (90.2%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 304 of 40000 (base vs nullmove)
+Finished game 301 (nullmove vs base): 1-0 {White mates}
+Started game 305 of 40000 (nullmove vs base)
+Finished game 303 (nullmove vs base): 1-0 {White mates}
+Started game 306 of 40000 (base vs nullmove)
+Finished game 304 (base vs nullmove): 0-1 {Black mates}
+Started game 307 of 40000 (nullmove vs base)
+Finished game 306 (base vs nullmove): 1-0 {White mates}
+Started game 308 of 40000 (base vs nullmove)
+Finished game 305 (nullmove vs base): 1-0 {White mates}
+Started game 309 of 40000 (nullmove vs base)
+Finished game 302 (base vs nullmove): 1/2-1/2 {Draw by fifty moves rule}
+Started game 310 of 40000 (base vs nullmove)
+Finished game 307 (nullmove vs base): 0-1 {Black mates}
+Started game 311 of 40000 (nullmove vs base)
+Finished game 308 (base vs nullmove): 1-0 {White mates}
+Started game 312 of 40000 (base vs nullmove)
+Finished game 310 (base vs nullmove): 0-1 {Black mates}
+Started game 313 of 40000 (nullmove vs base)
+Finished game 311 (nullmove vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 314 of 40000 (base vs nullmove)
+Finished game 309 (nullmove vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 315 of 40000 (nullmove vs base)
+Finished game 312 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 316 of 40000 (base vs nullmove)
+Finished game 316 (base vs nullmove): 0-1 {Black mates}
+Started game 317 of 40000 (nullmove vs base)
+Finished game 314 (base vs nullmove): 1-0 {White mates}
+Started game 318 of 40000 (base vs nullmove)
+Finished game 315 (nullmove vs base): 1-0 {White mates}
+Started game 319 of 40000 (nullmove vs base)
+Finished game 317 (nullmove vs base): 1-0 {White mates}
+Started game 320 of 40000 (base vs nullmove)
+Finished game 313 (nullmove vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 321 of 40000 (nullmove vs base)
+Finished game 320 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 322 of 40000 (base vs nullmove)
+Finished game 321 (nullmove vs base): 1-0 {White mates}
+Started game 323 of 40000 (nullmove vs base)
+Finished game 318 (base vs nullmove): 0-1 {Black mates}
+Started game 324 of 40000 (base vs nullmove)
+Finished game 319 (nullmove vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 112.33 +/- 37.29, nElo: 123.46 +/- 38.07
+LOS: 100.00 %, DrawRatio: 31.87 %, PairsRatio: 3.36
+Games: 320, Wins: 182, Losses: 82, Draws: 56, Points: 210.0 (65.62 %)
+Ptnml(0-2): [13, 12, 51, 30, 54], WL/DD Ratio: 6.29
+LLR: 2.81 (95.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 325 of 40000 (nullmove vs base)
+Finished game 322 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 326 of 40000 (base vs nullmove)
+Finished game 324 (base vs nullmove): 1-0 {White mates}
+Started game 327 of 40000 (nullmove vs base)
+Finished game 323 (nullmove vs base): 0-1 {Black mates}
+Started game 328 of 40000 (base vs nullmove)
+Finished game 325 (nullmove vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 329 of 40000 (nullmove vs base)
+Finished game 326 (base vs nullmove): 0-1 {Black mates}
+Started game 330 of 40000 (base vs nullmove)
+Finished game 329 (nullmove vs base): 1-0 {White mates}
+Started game 331 of 40000 (nullmove vs base)
+Finished game 328 (base vs nullmove): 1-0 {White mates}
+Started game 332 of 40000 (base vs nullmove)
+Finished game 327 (nullmove vs base): 0-1 {Black mates}
+Started game 333 of 40000 (nullmove vs base)
+Finished game 330 (base vs nullmove): 1-0 {White mates}
+Started game 334 of 40000 (base vs nullmove)
+Finished game 331 (nullmove vs base): 1-0 {White mates}
+Started game 335 of 40000 (nullmove vs base)
+Finished game 332 (base vs nullmove): 0-1 {Black mates}
+Started game 336 of 40000 (base vs nullmove)
+Finished game 335 (nullmove vs base): 1-0 {White mates}
+Started game 337 of 40000 (nullmove vs base)
+Finished game 334 (base vs nullmove): 0-1 {Black mates}
+Started game 338 of 40000 (base vs nullmove)
+Finished game 333 (nullmove vs base): 0-1 {Black mates}
+Started game 339 of 40000 (nullmove vs base)
+Finished game 337 (nullmove vs base): 0-1 {Black mates}
+Started game 340 of 40000 (base vs nullmove)
+Finished game 339 (nullmove vs base): 1-0 {White mates}
+Started game 341 of 40000 (nullmove vs base)
+Finished game 336 (base vs nullmove): 1/2-1/2 {Draw by fifty moves rule}
+Started game 342 of 40000 (base vs nullmove)
+Finished game 338 (base vs nullmove): 0-1 {Black mates}
+Started game 343 of 40000 (nullmove vs base)
+Finished game 340 (base vs nullmove): 1/2-1/2 {Draw by 3-fold repetition}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 107.54 +/- 35.98, nElo: 118.11 +/- 36.93
+LOS: 100.00 %, DrawRatio: 31.76 %, PairsRatio: 3.30
+Games: 340, Wins: 191, Losses: 89, Draws: 60, Points: 221.0 (65.00 %)
+Ptnml(0-2): [15, 12, 54, 34, 55], WL/DD Ratio: 6.71
+LLR: 2.87 (97.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 344 of 40000 (base vs nullmove)
+Finished game 342 (base vs nullmove): 0-1 {Black mates}
+Started game 345 of 40000 (nullmove vs base)
+Finished game 341 (nullmove vs base): 1-0 {White mates}
+Started game 346 of 40000 (base vs nullmove)
+Finished game 344 (base vs nullmove): 0-1 {Black mates}
+Started game 347 of 40000 (nullmove vs base)
+Finished game 343 (nullmove vs base): 0-1 {Black mates}
+Started game 348 of 40000 (base vs nullmove)
+Finished game 345 (nullmove vs base): 1-0 {White mates}
+Started game 349 of 40000 (nullmove vs base)
+Finished game 348 (base vs nullmove): 0-1 {Black mates}
+Started game 350 of 40000 (base vs nullmove)
+Finished game 347 (nullmove vs base): 0-1 {Black mates}
+Started game 351 of 40000 (nullmove vs base)
+Finished game 346 (base vs nullmove): 0-1 {Black mates}
+--------------------------------------------------
+Results of nullmove vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 109.30 +/- 35.56, nElo: 120.27 +/- 36.50
+LOS: 100.00 %, DrawRatio: 32.18 %, PairsRatio: 3.37
+Games: 348, Wins: 197, Losses: 91, Draws: 60, Points: 227.0 (65.23 %)
+Ptnml(0-2): [15, 12, 56, 34, 57], WL/DD Ratio: 7.00
+LLR: 2.98 (101.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+SPRT ([0.00, 10.00]) completed - H1 was accepted
+Finished match
+Total Time: 00:01:18 (hours:minutes:seconds)
+
+# runner output ends
+# note: any Elo figure above is printed by the runner, biased by early stopping, and not an estimate
+# note: the runner prints 'H1 was accepted' whenever the last scheduled game ends inside the bounds; the verdict below comes from the LLR and the bounds
+# footer games in PGN: 348
+# footer terminations: normal 348
+# footer time forfeits: 0
+# footer illegal moves: 0
+# footer abandoned (disconnect or stall; fastchess counts crashes here): 0
+# footer unterminated in the PGN: 0
+# footer cap hits (maxmoves draws): 0
+# footer duplicate openings: 0
+# footer round to book line check: pass
+# footer population: first 174 complete pairs in completion order
+# footer pentanomial recount (LL, LD, WL, DD, WD, WW): 15, 12, 49, 7, 34, 57
+# footer pentanomial recount as Ptnml(0-2): [15, 12, 56, 34, 57]
+# footer runner Ptnml(0-2): [15, 12, 56, 34, 57]
+# footer recount equals runner counts: yes
+# footer complete pairs beyond the population: 0
+# footer complete games whose pair is incomplete, not counted: 0
+# footer games started but not finished at the stop (not in the PGN): 3
+# footer   game 349 (nullmove vs base), round 175
+# footer   game 350 (base vs nullmove), round 175
+# footer   game 351 (nullmove vs base), round 176
+# footer Finished game lines equal games in PGN: yes (348)
+# footer LLR bounds: (-2.9444, 2.9444)
+# footer independent LLR from runner counts: 2.983867
+# footer independent LLR from recount: 2.983867
+# footer LLR with theta solved exactly (information): 2.983859
+# footer runner LLR (printed): 2.98
+# footer uci options (engine log): base: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material | option name PVS type check default true | option name NullMove type check default false; nullmove: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material | option name PVS type check default true | option name NullMove type check default false
+# footer options sent (engine log): base: setoption name Evaluator value HCE x351, setoption name Hash value 16 x351, setoption name NullMove value false x351, setoption name PVS value true x351; nullmove: setoption name Evaluator value HCE x351, setoption name Hash value 16 x351, setoption name NullMove value true x351, setoption name PVS value true x351
+# footer Threads sent: none
+# footer PGN SHA-256: 3aa292897c3bcc2a2d049ba4dc0b16d83cb11ae3efdd37b453592b593a229754
+# footer engine log SHA-256: e3dc176e1a5c331b886b8bd32c2a6af3d5239155bbf92d7edf3bd7960dc14bac
+# footer verdict (from LLR and bounds): H1 accepted
+# footer status: valid
