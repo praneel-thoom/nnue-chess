@@ -677,6 +677,7 @@ Limits:
 
 - A mate that is reported is real, but a shorter one can be missed, because one of its quiet moves was reduced. If the defender's move is reduced and the mate against it is overlooked, its score beats alpha and the second search corrects it. A reduced move of the attacker has no such correction.
 - The search stops at a mate no longer than its depth (D-015). If reductions let it find a longer mate first, it never finds the shorter one. The game is won either way, so the rule stays, as with null move pruning.
+- Measured case of that: `mate4_rook_cut` in the mate suite, a mate in four that the search without reductions finds at depth 7 in every configuration. With PVS, null move pruning and late move reductions on it needs 2 extra plies by material with the table off, 1 by the HCE with the table off and 2 by the HCE with a table. By material with a table it is not found: a mate in five ends the search at depth 9. This is accepted as a known limit and pinned as such (D-043, `bench/results/2026-12-30-lmr-suites.txt`).
 - The move order now changes scores, not only the number of nodes, because it decides which moves are late.
 
 Decision, tests: every test that compares with a full-width search, a value worked out by hand or a pinned count states `lmr = false`. `SearchLmr.NodesOfReducedAndRepeatedSearchesAreCounted` compares the node count with a second search in the test file, written from the rules above, which counts at the caller: a node that the engine leaves out makes the totals differ. This matters because matches are played at equal node counts. Pinned counts cover faults that change only which moves are reduced; they show a change, not what is right.
@@ -686,3 +687,23 @@ Decision, match: LMR on against off, with PVS and null move pruning on in both, 
 Rejected: reductions that grow with depth and index by a formula, or that depend on history (more constants to choose, to be tested on their own); a condition fitted to the positions of D-043; stopping only at a mate that a search without reductions confirms (it changes the stop rule for every feature).
 
 Revisit when: the match is played.
+
+## D-043 Mate and zugzwang suites with late move reductions, and a late quiet move suite (2026-12-30)
+
+Measured numbers, commands and raw output: `bench/results/2026-12-30-lmr-suites.txt`. Below, "extra plies" are those beyond the depth at which the full-width search must find the mate; each case is measured by material and by the HCE, with the table off and on, and the limit is 4, set before measuring (D-041).
+
+Decision, existing suites: `Suite/*` and `NullMove/*` of the mate suite, and both tests of the zugzwang suite, state late move reductions as off. Cases, depths, pins and expected results are unchanged.
+
+Decision, third mate suite (`Lmr/*` in `tests/oracle/mate_suite_test.cpp`): the same cases and runs with PVS, null move pruning and late move reductions on. The extra plies are pinned exactly, one per configuration, and also for the run of the child, which starts from a filled table. 10 of the 15 cases with a mate need none in any configuration. `mate3_quiet_rook`, `mate3_black`, `mate4_promotion` and `mated3` need 1 in all or some.
+
+Known limit, over the limit of 4: `mate4_rook_cut` needs 1 or 2 extra plies in three configurations, but by material with a table it is not found. At depth 9 the search finds a mate in five, which ends it by the stop rule of D-015, so the mate in four is never found, at any depth limit. By the HCE, which the engine plays with, it needs 2 with a table. The case is pinned as not found, and that run checks that the score is still a win by mate. Neither the limit nor the conditions of D-042 were changed.
+
+Decision, zugzwang suite: a second pin per case with late move reductions on as well. Three cases keep their number, `knight_rook_knight` stays not found, and three get worse: `pawns_blocked` needs 1 instead of 0, `bishop_rook` 4 instead of 3 in three configurations, and `knight_queen` is not found within 4 by the HCE with the table off. With late move reductions alone the largest number is 1, so null move pruning causes most of the delay. That run is printed, not pinned.
+
+Decision, late quiet move suite (`tests/oracle/late_quiet_suite_test.cpp`): three mates in three. In the mate suite a defender who answers a quiet move has a bare king, and in the zugzwang suite a delay mixes null move pruning and reductions, so no oracle isolated a late quiet move of the attacker among many moves, where reductions are most likely to be wrong. After a longest defence the attacker has at least 20 legal moves, every move that still mates in time is quiet and gives no check, and the defender has a piece and is not in zugzwang. The prover rechecks all of this (label `mate_proof`). The positions come from a seeded random search filtered by the prover: the first three accepted, in the order of the generator's index, with no choice by hand. Each also had to be found at depth 5 with null move pruning off and on. They were fixed before late move reductions were written, and are not replaced because of what the reductions do. The results file holds the seed, the criteria, the counts of rejected positions and the searches without reductions.
+
+With null move pruning alone the three need no extra plies, by selection: four candidates that did were rejected. With late move reductions alone 1 in every configuration (printed, not pinned). With both, `queen_rooks_knight` needs 1, `queen_rook_knight` 1 with the table off and 4 with it on, and `three_rooks_bishop` 2. So the reductions cost one ply here, and anything above that appears only when both features are on. Whether this pays off in games is for the match of D-042 to decide.
+
+Rejected: raising the limit of 4; conditions fitted to these positions; leaving out the runs that show a cost.
+
+Revisit when: late move reductions are removed (the runs and pins with them on then go too, and the three positions stay and run without them), or another feature that prunes or reduces is added.
