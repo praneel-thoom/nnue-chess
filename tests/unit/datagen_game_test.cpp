@@ -513,7 +513,7 @@ TEST(DatagenGame, GoldenHashOfAFourGameRun) {
   const std::uint64_t hash = fnv1a(text);
   std::printf("depth-1 fallbacks in the four games: %d\n", fallbacks);
   std::printf("datagen golden hash: %016llx\n", static_cast<unsigned long long>(hash));
-  EXPECT_EQ(hash, 0xc9ae8e3cae0580a5ULL);
+  EXPECT_EQ(hash, 0x74f23d3eb1dea44eULL);
 }
 
 }  // namespace

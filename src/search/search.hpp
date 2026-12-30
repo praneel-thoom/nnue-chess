@@ -38,7 +38,7 @@ struct SearchFeatures {
   // Null move pruning: a node with a zero window that still scores at least beta after passing the
   // turn is cut off without searching a move. It can change scores. It acts on zero windows only,
   // so without PVS it does next to nothing.
-  bool null_move = false;
+  bool null_move = true;
 };
 
 // The limits of one search, and the settings that are chosen per search: the evaluation and the
