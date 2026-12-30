@@ -3,6 +3,8 @@
 // number for every position (docs/decisions.md D-041, D-043).
 #pragma once
 
+#include <gtest/gtest.h>
+
 #include <cstddef>
 #include <iostream>
 #include <ostream>
@@ -19,6 +21,10 @@ namespace engine::testing {
 // raise.
 inline constexpr int kMaxExtraDepth = 4;
 inline constexpr int kNotFound = kMaxExtraDepth + 1;
+
+// A missed mate must still be scored as clearly won, by at least about a rook. Otherwise a search
+// that misjudges the position would match a pinned kNotFound as well.
+inline constexpr int kStillWinning = 500;
 
 // The smallest extra depth, from 0, at which a search of `pos` with an empty table scores exactly
 // `score`; kNotFound if there is none up to kMaxExtraDepth. In that case it also prints the last
@@ -38,6 +44,7 @@ inline int extra_depth(const std::string& label, Position& pos, int depth, int s
   }
   std::cout << "not found " << label << " depth limit " << depth + kMaxExtraDepth
             << " completed depth " << last.depth << " score " << last.score << '\n';
+  EXPECT_GE(score > 0 ? last.score : -last.score, kStillWinning) << label;
   return kNotFound;
 }
 
