@@ -1,6 +1,6 @@
 // How much deeper than necessary a search must go before it reports a known mate exactly. Null move
-// pruning can delay a mate, so its suites pin this number for every position (docs/decisions.md
-// D-041).
+// pruning and late move reductions can delay a mate, so the suites that switch them on pin this
+// number for every position (docs/decisions.md D-041).
 #pragma once
 
 #include <cstddef>
@@ -21,17 +21,23 @@ inline constexpr int kMaxExtraDepth = 4;
 inline constexpr int kNotFound = kMaxExtraDepth + 1;
 
 // The smallest extra depth, from 0, at which a search of `pos` with an empty table scores exactly
-// `score`; kNotFound if there is none up to kMaxExtraDepth.
-inline int extra_depth(Position& pos, int depth, int score, Evaluator evaluator,
-                       SearchFeatures features, std::size_t table_mebibytes) {
+// `score`; kNotFound if there is none up to kMaxExtraDepth. In that case it also prints the last
+// search. A completed depth below the limit then means that a longer mate ended the search (the
+// stop rule of D-015); the full depth means that no mate that short was seen.
+inline int extra_depth(const std::string& label, Position& pos, int depth, int score,
+                       Evaluator evaluator, SearchFeatures features, std::size_t table_mebibytes) {
+  SearchResult last;
   for (int extra = 0; extra <= kMaxExtraDepth; ++extra) {
     SearchLimits limits;
     limits.depth = depth + extra;
     limits.evaluator = evaluator;
     limits.features = features;
     TranspositionTable tt(table_mebibytes);
-    if (search(pos, limits, tt).score == score) return extra;
+    last = search(pos, limits, tt);
+    if (last.score == score) return extra;
   }
+  std::cout << "not found " << label << " depth limit " << depth + kMaxExtraDepth
+            << " completed depth " << last.depth << " score " << last.score << '\n';
   return kNotFound;
 }
 
@@ -58,10 +64,10 @@ inline std::ostream& operator<<(std::ostream& out, const ExtraDepths& e) {
 inline ExtraDepths extra_depths(const std::string& name, Position& pos, int depth, int score,
                                 SearchFeatures features) {
   const ExtraDepths result = {
-      extra_depth(pos, depth, score, Evaluator::kMaterial, features, 0),
-      extra_depth(pos, depth, score, Evaluator::kMaterial, features, 16),
-      extra_depth(pos, depth, score, Evaluator::kHce, features, 0),
-      extra_depth(pos, depth, score, Evaluator::kHce, features, 16),
+      extra_depth(name + " material/off", pos, depth, score, Evaluator::kMaterial, features, 0),
+      extra_depth(name + " material/table", pos, depth, score, Evaluator::kMaterial, features, 16),
+      extra_depth(name + " hce/off", pos, depth, score, Evaluator::kHce, features, 0),
+      extra_depth(name + " hce/table", pos, depth, score, Evaluator::kHce, features, 16),
   };
   std::cout << "extra depth " << name << " base " << depth << " " << result << '\n';
   return result;
