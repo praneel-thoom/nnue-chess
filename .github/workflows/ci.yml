@@ -15,7 +15,7 @@ jobs:
   format:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Pinned to the version in .pre-commit-config.yaml. The hook installs the PyPI clang-format
       # wheel, so CI installs the same wheel; the Ubuntu package is a different release whose line
       # breaking can differ.
@@ -30,7 +30,7 @@ jobs:
   linux-gcc-avx2:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: deps
         run: sudo apt-get update && sudo apt-get install -y ninja-build g++
       - name: configure
@@ -43,7 +43,7 @@ jobs:
   linux-clang-asan-ubsan:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: deps
         run: sudo apt-get update && sudo apt-get install -y ninja-build clang
       - name: configure
@@ -56,7 +56,7 @@ jobs:
   macos-arm64-neon:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: deps
         run: brew install ninja
       - name: configure
@@ -95,7 +95,7 @@ jobs:
     name: bench-signature (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # On a pull request the default checkout is a merge commit of the head into the base,
           # whose message is not the head commit's. The head commit is the one that must carry the
@@ -123,7 +123,7 @@ jobs:
         run: |
           build/engine bench > bench-${{ matrix.name }}.txt
           cat bench-${{ matrix.name }}.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-${{ matrix.name }}
           path: bench-${{ matrix.name }}.txt
@@ -155,7 +155,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: bench-*
           merge-multiple: true
@@ -180,8 +180,8 @@ jobs:
       run:
         working-directory: train
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync
       - run: uv run ruff check .
       - run: uv run pytest -q
@@ -192,9 +192,9 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
