@@ -747,3 +747,36 @@ Decision, match: `sprt/configs/08a4-aspiration.conf` plays aspiration on against
 Rejected: windows that grow by a formula (more constants to choose, to be tested on their own); widening both sides after a failure (the side that did not fail is still a valid guess); returning the move that failed high from an interrupted iteration (a second feature, to be tested on its own); printing `lowerbound` and `upperbound` lines (nothing reads them).
 
 Revisit when: the match is decided, or the constants or the rule for interrupted iterations are to change, which needs a match of its own.
+
+## D-045 Mate, zugzwang and late quiet move suites with aspiration windows (2026-12-30)
+
+Measured numbers, commands and raw output: `bench/results/2026-12-30-aspiration-suites.txt`. "Extra plies", the four configurations and the limit of 4 are those of D-043. No position was added, and neither the limit nor the constants of D-044 were changed because of a result.
+
+Decision, existing runs: every feature set in the three suites states aspiration windows as off. Cases, depths, pins and expected results are unchanged.
+
+Decision, windows without pruning: with null move pruning and late move reductions off, and PVS off and on, every case of the three suites must be found exactly at the usual depth with aspiration windows on. All are. So the promise of INV-S2, which covers the mate suite with null move pruning and late move reductions off, also holds with the windows on.
+
+Decision, everything on: the search that the match of D-044 tests gets pins of its own, beside those without the windows, also where the two are equal (`Aspiration/*` in `tests/oracle/mate_suite_test.cpp`, `ExtraDepthWithEverythingOn` in the other two). The windows prune nothing themselves, but they change the bounds that decide where null move pruning and late move reductions act, so the numbers can move in either direction. Compared with the default search:
+
+- Mate suite: `mate4_rook_cut` needs 1 instead of 2 extra plies by the HCE with a table. By material with a table it is still not found, as in D-043. Every other number is the same, those of the child runs included.
+- Zugzwang suite: every number is the same.
+- Late quiet move suite: `queen_rook_knight` needs 3 instead of 1 with the table off, by both evaluators, and still 4 with it on. `three_rooks_bishop` by material needs 4 instead of 2 with a table, and is not found with the table off; by the HCE it still needs 2. `queen_rooks_knight` is the same.
+
+Known limit, new: `three_rooks_bishop` by material with the table off. At depth 7 the search finds a mate in four, which ends it by the stop rule of D-015, so the mate in three is not found with any limit up to the 9 that was run, and by the stop rule not with a higher one either. The stop rule ends `mate4_rook_cut` in the same way (D-043). The game is won either way, and by the HCE, which the engine plays with, the mate is found. It is pinned as not found, and like every such pin it also requires a score that is clearly won.
+
+Cause, measured by a traced copy of the search (part 3 of the results file), except where a sentence says that it follows from the code. The full window for mate scores does not help here, because by the code it depends on the score of the previous iteration, which is an ordinary 1280, or on a mate already returned by a search of this one.
+
+- Depth 7 starts with the window (1250, 1310) and fails high twice, each time by `g5h5`. That move then goes first in the third search, as D-044 decides, and scores 1430.
+- The key move `f6f2` is therefore tested against 1430. The defender's null move cutoff rejects it. Only after that does `a6a2` score a mate in four, and the iteration ends.
+- Without the windows `a6a2` goes first, so `f6f2` is tested against a mate score, and the mate in three is found. That null move pruning is not tried there follows from the code (D-040); the trace only shows no cutoff.
+- The order of the root moves is needed for the loss: with the windows on, putting the previous best move first in the repeated searches finds the mate at depth 7. Without the windows, putting `g5h5` first at depth 7 loses the mate too, at depth 8 instead of 7. The bounds of the third search are not the cause: opening its window completely gives the same score, move and depth.
+- With the windows on, the order alone is not enough. It also takes the killers that the failed searches leave. With those of the start of the iteration, `f6f2` is still rejected at depth 7, but `a6a2` does not find the mate in four there, so the search goes on and finds the mate in three at depth 8. Restoring the history instead does not help.
+- Below `f6f2` it takes null move pruning and late move reductions together: with either one off there, the mate is found.
+
+The rule of D-044 that the move that failed high goes first is kept: it was fixed before these measurements, and one position is no reason to change it.
+
+These positions were chosen for late quiet moves, so they say nothing about how often a delay matters in games. The match of D-044 covers that.
+
+Rejected: raising the limit of 4; other constants because of these numbers; leaving out the runs that show a cost.
+
+Revisit when: the match of D-044 is decided. If aspiration windows become the default, the numbers in INV-S2 are those of this entry; if they are removed, the runs and pins with them on go too. Also when another feature that prunes, reduces or changes the windows is added.
