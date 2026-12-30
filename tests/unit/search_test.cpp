@@ -948,11 +948,10 @@ TEST(SearchLmr, DoesNothingWithoutPvs) {
 
 // The search with PVS, and with or without late move reductions and aspiration windows, written a
 // second time from the rules in docs/decisions.md D-042 and D-044, without a table and without null
-// move pruning. It counts nodes
-// at the caller: one for each iteration and one for each search of a child, of which a move can
-// have up to three. The engine counts in the node that is entered, so the two totals agree only if
-// no search is left out. The move order is shared with the engine, since it decides which moves are
-// late.
+// move pruning. It counts nodes at the caller: one for each search of the root and one for each
+// search of a child, of which a move can have up to three. The engine counts in the node that is
+// entered, so the two totals agree only if no search is left out. The move order is shared with the
+// engine, since it decides which moves are late.
 class CountingSearch {
  public:
   CountingSearch(Position& pos, Evaluator evaluator, bool lmr, bool aspiration = false)
