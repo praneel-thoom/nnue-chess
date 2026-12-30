@@ -113,7 +113,7 @@ Each invariant names the test that enforces it. Tests under `tests/oracle/` are 
 | ID | Invariant | Enforced by |
 | :- | :- | :- |
 | INV-S1 | Determinism: single thread, fixed nodes, cleared TT gives identical best move and node count across runs, and the `bench` signature is identical on macOS arm64 and Linux x86 for the same commit. | `bench` signature check in CI: Linux GCC and clang on every PR that can change the engine, macOS arm64 on pushes to `main`; the ctest `bench_signature` on a local Mac before each push (D-039) |
-| INV-S2 | Mate-in-N suite: correct mate distance found for every position, with TT on and with TT off. | `tests/oracle/mate_suite_test.cpp` |
+| INV-S2 | Mate-in-N suite: correct mate distance found for every position of the suite, with TT on and with TT off, and with null move pruning off (the suite sets it explicitly). With null move pruning on, a mate found below a pass is not reported as a mate score. In the zugzwang suite, finding a mate with null move pruning on can need extra plies: 0 where the defender has only king and pawns, 2, 3 and 4 where it also has a piece, and one mate not found within 4 extra plies (D-041). | `tests/oracle/mate_suite_test.cpp`, `tests/oracle/zugzwang_suite_test.cpp`, `SearchNullMove.AMateAfterAPassIsNotClaimed` in `tests/unit/search_test.cpp` |
 | INV-S3 | Search returns a legal move whenever one exists, including at `go nodes 1` and under `stop` at any time. | `tests/unit/search_legal_test.cpp` |
 | INV-S4 | Mate scores are ply-adjusted on TT store and probe (covered by INV-S2 with TT on vs off). | same as INV-S2 |
 | INV-S5 | Eval color symmetry: `eval(pos) == eval(colorflip(pos))` from the side to move, exactly, for both HCE and NNUE. | `tests/oracle/symmetry_test.cpp` |
