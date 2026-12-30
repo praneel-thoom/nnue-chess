@@ -1,4 +1,4 @@
-// Late quiet move suite oracle (docs/decisions.md D-043). Protected.
+// Late quiet move suite oracle (docs/decisions.md D-043, D-045). Protected.
 //
 // Late move reductions search a quiet move less deeply when it comes late in the move order. They
 // are most likely to be wrong where the attacker has many moves and the one that wins is quiet.
@@ -13,7 +13,8 @@
 // move reductions existed, so they were not chosen by what the reductions do to them.
 //
 // Suite/*: without late move reductions, the exact mate and the key move at depth 5, with null move
-// pruning off and on. With them, the extra depth that the case pins. A pinned kNotFound is a known
+// pruning off and on, and with aspiration windows alone. With the reductions, the extra depth that
+// the case pins, and a second pin with aspiration windows on as well. A pinned kNotFound is a known
 // limit of the engine, not a goal.
 // Proof/* (local label mate_proof): the prover recomputes every property named above.
 #include <gtest/gtest.h>
@@ -49,6 +50,7 @@ struct LateQuietCase {
   const char* defence;  // a longest defence, after which the winning moves are all quiet
   std::vector<const char*> second;  // those moves, sorted
   testing::ExtraDepths extra;       // with null move pruning and LMR on, pinned exactly
+  testing::ExtraDepths extra_all;   // with aspiration windows on as well, pinned exactly
 };
 
 const std::vector<LateQuietCase>& cases() {
@@ -58,19 +60,28 @@ const std::vector<LateQuietCase>& cases() {
        "f8f2",
        "c4e6",
        {"b1c1"},
+       {1, 1, 1, 1},
        {1, 1, 1, 1}},
       {"queen_rook_knight",
        "5N2/5b2/7p/1Q3p1p/2p5/5PKr/2P1R3/6k1 w - - 0 1",
        "g3h3",
        "g1f1",
        {"e2g2", "e2h2"},
-       {1, 4, 1, 4}},
+       {1, 4, 1, 4},
+       {3, 4, 3, 4}},
       {"three_rooks_bishop",
        "n7/5R2/R1b1PR2/2pP2Kb/4P3/3p3k/7B/8 w - - 0 1",
        "f6f2",
        "a8b6",
        {"h2b8", "h2c7", "h2d6", "h2e5", "h2f4"},
-       {2, 2, 2, 2}},
+       {2, 2, 2, 2},
+       // Known limit with aspiration windows: by material with the table off, a mate in four is
+       // found at depth 7 and ends the search (the stop rule of D-015), so the mate in three is
+       // not found at any depth limit. The move that failed high goes first in the last search of
+       // that depth, so the key move is tested against an ordinary score, where a null move
+       // cutoff rejects it, and not against a mate score, where none is tried (D-045). An
+       // expectation like the others, not a skip.
+       {testing::kNotFound, 4, 2, 2}},
   };
   return kCases;
 }
@@ -90,8 +101,14 @@ class Suite : public ::testing::TestWithParam<LateQuietCase> {};
 TEST_P(Suite, FoundWithoutReductions) {
   const LateQuietCase& c = GetParam();
   Position pos = parse(c.fen);
-  for (const bool null_move : {false, true}) {
-    SCOPED_TRACE(null_move ? "null move on" : "null move off");
+  for (const SearchFeatures features :
+       {SearchFeatures{.pvs = true, .null_move = false, .lmr = false, .aspiration = false},
+        SearchFeatures{.pvs = true, .null_move = true, .lmr = false, .aspiration = false},
+        SearchFeatures{.pvs = false, .null_move = false, .lmr = false, .aspiration = true},
+        SearchFeatures{.pvs = true, .null_move = false, .lmr = false, .aspiration = true}}) {
+    SCOPED_TRACE(features.pvs ? "PVS on" : "PVS off");
+    SCOPED_TRACE(features.null_move ? "null move on" : "null move off");
+    SCOPED_TRACE(features.aspiration ? "aspiration on" : "aspiration off");
     for (const Evaluator evaluator : {Evaluator::kMaterial, Evaluator::kHce}) {
       SCOPED_TRACE(evaluator == Evaluator::kHce ? "HCE" : "material");
       for (const std::size_t size : {std::size_t{0}, std::size_t{16}}) {
@@ -99,7 +116,7 @@ TEST_P(Suite, FoundWithoutReductions) {
         SearchLimits limits;
         limits.depth = kDepth;
         limits.evaluator = evaluator;
-        limits.features = {.pvs = true, .null_move = null_move, .lmr = false};
+        limits.features = features;
         TranspositionTable tt(size);
         const SearchResult r = search(pos, limits, tt);
         EXPECT_EQ(r.score, kScore);
@@ -112,11 +129,20 @@ TEST_P(Suite, FoundWithoutReductions) {
 TEST_P(Suite, ExtraDepthWithReductions) {
   const LateQuietCase& c = GetParam();
   Position pos = parse(c.fen);
-  constexpr SearchFeatures kBoth = {.pvs = true, .null_move = true, .lmr = true};
-  constexpr SearchFeatures kLmrAlone = {.pvs = true, .null_move = false, .lmr = true};
+  constexpr SearchFeatures kBoth = {
+      .pvs = true, .null_move = true, .lmr = true, .aspiration = false};
+  constexpr SearchFeatures kLmrAlone = {
+      .pvs = true, .null_move = false, .lmr = true, .aspiration = false};
   const std::string name = c.name;
   EXPECT_EQ(testing::extra_depths(name + " both", pos, kDepth, kScore, kBoth), c.extra);
   testing::extra_depths(name + " lmr_alone", pos, kDepth, kScore, kLmrAlone);
+}
+
+TEST_P(Suite, ExtraDepthWithEverythingOn) {
+  const LateQuietCase& c = GetParam();
+  Position pos = parse(c.fen);
+  constexpr SearchFeatures kAll = {.pvs = true, .null_move = true, .lmr = true, .aspiration = true};
+  EXPECT_EQ(testing::extra_depths(c.name, pos, kDepth, kScore, kAll), c.extra_all);
 }
 
 INSTANTIATE_TEST_SUITE_P(Suite, Suite, ::testing::ValuesIn(cases()), case_name);

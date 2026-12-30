@@ -5,8 +5,8 @@
 // which uses only the board wrapper and reruns on every case under the local label mate_proof.
 // No expected value was taken from the search.
 //
-// Suite/*: every case under both evaluators, with PVS off and on (D-038), and null move pruning and
-// late move reductions off, each run four ways:
+// Suite/*: every case under both evaluators, with PVS off and on (D-038), and null move pruning,
+// late move reductions and aspiration windows off, each run four ways:
 //   1. table off, at the depth that a mate in N needs (2N - 1; 2N when mated in N);
 //   2. a new 16 MiB table, the same search;
 //   3. the same table again, so that stored mate scores are cut off below the root and pass
@@ -15,6 +15,9 @@
 //      defence at depth 2N - 3: entries stored two plies from the old root are probed at the root.
 // NullMove/*: every case again with null move pruning on, the same four runs (D-041).
 // Lmr/*: the same with late move reductions on as well, at the depths that they need (D-043).
+// Aspiration/*: the runs of Suite/* again with aspiration windows on, at the same depths, since the
+// windows prune nothing; and those of Lmr/* with everything on, at the depths that they need
+// (D-045).
 // Proof/* (local label mate_proof): the prover recomputes every distance and key move set, for
 // these cases and for proof_only_cases(), whose searches are too slow for the sanitizer build.
 #include <gtest/gtest.h>
@@ -307,8 +310,8 @@ void check_suite_case(const MateCase& c, SearchFeatures features, RunExtra mater
 
 TEST_P(Suite, FoundWithTheTableOffOnAndRepeated) {
   for (const SearchFeatures features :
-       {SearchFeatures{.pvs = false, .null_move = false, .lmr = false},
-        SearchFeatures{.pvs = true, .null_move = false, .lmr = false}}) {
+       {SearchFeatures{.pvs = false, .null_move = false, .lmr = false, .aspiration = false},
+        SearchFeatures{.pvs = true, .null_move = false, .lmr = false, .aspiration = false}}) {
     SCOPED_TRACE(features.pvs ? "PVS on" : "PVS off");
     check_suite_case(GetParam(), features);
   }
@@ -323,7 +326,8 @@ class NullMoveSuite : public ::testing::TestWithParam<MateCase> {};
 
 TEST_P(NullMoveSuite, FoundAtTheSameDepth) {
   const MateCase& c = GetParam();
-  constexpr SearchFeatures kOn = {.pvs = true, .null_move = true, .lmr = false};
+  constexpr SearchFeatures kOn = {
+      .pvs = true, .null_move = true, .lmr = false, .aspiration = false};
   if (has_mate(c)) {
     Position pos = parse(c.fen);
     EXPECT_EQ(testing::extra_depths(c.name, pos, depths(c)[0], expected_score(c), kOn),
@@ -337,14 +341,14 @@ INSTANTIATE_TEST_SUITE_P(NullMove, NullMoveSuite, ::testing::ValuesIn(cases()), 
 // The third suite: with late move reductions as well. They delay some of these mates, because a
 // quiet attacking move below the root is reduced. The extra depths were measured, one per
 // configuration, and are pinned exactly (D-043). A case that is not listed needs none.
-struct LmrPin {
+struct Pin {
   RunExtra material;
   RunExtra hce;
 };
 
-const std::map<std::string, LmrPin>& lmr_pins() {
+const std::map<std::string, Pin>& lmr_pins() {
   // The order is off, table, child.
-  static const std::map<std::string, LmrPin> kPins = {
+  static const std::map<std::string, Pin> kPins = {
       {"mate3_quiet_rook", {{1, 1, 0}, {1, 1, 0}}},
       {"mate3_black", {{1, 1, 0}, {0, 0, 0}}},
       {"mate4_promotion", {{1, 1, 0}, {1, 0, 0}}},
@@ -378,31 +382,72 @@ int child_extra(const MateCase& c, Evaluator e, SearchFeatures features, int tab
   return testing::kNotFound;
 }
 
-class LmrSuite : public ::testing::TestWithParam<MateCase> {};
-
-TEST_P(LmrSuite, FoundAtThePinnedDepth) {
-  const MateCase& c = GetParam();
-  constexpr SearchFeatures kOn = {.pvs = true, .null_move = true, .lmr = true};
-  const auto found = lmr_pins().find(c.name);
-  const LmrPin pin = found == lmr_pins().end() ? LmrPin{} : found->second;
+// Measures the extra depths of a case, compares them with its pin, and makes all four runs at the
+// pinned depths.
+void check_pinned_case(const MateCase& c, SearchFeatures features,
+                       const std::map<std::string, Pin>& pins) {
+  const auto found = pins.find(c.name);
+  const Pin pin = found == pins.end() ? Pin{} : found->second;
   if (has_mate(c)) {
     Position pos = parse(c.fen);
     EXPECT_EQ(
-        testing::extra_depths(c.name, pos, depths(c)[0], expected_score(c), kOn),
+        testing::extra_depths(c.name, pos, depths(c)[0], expected_score(c), features),
         (testing::ExtraDepths{pin.material.off, pin.material.table, pin.hce.off, pin.hce.table}));
   }
   if (!c.child_line.empty()) {
-    const int material = child_extra(c, Evaluator::kMaterial, kOn, pin.material.table);
-    const int hce = child_extra(c, Evaluator::kHce, kOn, pin.hce.table);
+    const int material = child_extra(c, Evaluator::kMaterial, features, pin.material.table);
+    const int hce = child_extra(c, Evaluator::kHce, features, pin.hce.table);
     std::cout << "extra depth of the child " << c.name << " base " << 2 * c.n - 3
               << " material/filled table " << material << " hce/filled table " << hce << '\n';
     EXPECT_EQ(material, pin.material.child);
     EXPECT_EQ(hce, pin.hce.child);
   }
-  check_suite_case(c, kOn, pin.material, pin.hce);
+  check_suite_case(c, features, pin.material, pin.hce);
+}
+
+class LmrSuite : public ::testing::TestWithParam<MateCase> {};
+
+TEST_P(LmrSuite, FoundAtThePinnedDepth) {
+  check_pinned_case(GetParam(), {.pvs = true, .null_move = true, .lmr = true, .aspiration = false},
+                    lmr_pins());
 }
 
 INSTANTIATE_TEST_SUITE_P(Lmr, LmrSuite, ::testing::ValuesIn(cases()), case_name);
+
+// The fourth suite: with aspiration windows. Alone they prune nothing, so every case must be found
+// at the depths of the first suite. With null move pruning and late move reductions they change the
+// bounds that decide where those two act, so the extra depths were measured again and have pins of
+// their own, even where they equal those of the third suite (D-045).
+const std::map<std::string, Pin>& everything_on_pins() {
+  // The order is off, table, child.
+  static const std::map<std::string, Pin> kPins = {
+      {"mate3_quiet_rook", {{1, 1, 0}, {1, 1, 0}}},
+      {"mate3_black", {{1, 1, 0}, {0, 0, 0}}},
+      {"mate4_promotion", {{1, 1, 0}, {1, 0, 0}}},
+      // Known limit, as without the windows: by material with a table, a mate in five ends the
+      // search.
+      {"mate4_rook_cut", {{2, testing::kNotFound, 1}, {1, 1, 0}}},
+      {"mated3", {{1, 1, 0}, {1, 1, 0}}},
+  };
+  return kPins;
+}
+
+class AspirationSuite : public ::testing::TestWithParam<MateCase> {};
+
+TEST_P(AspirationSuite, FoundAtTheUsualDepthWithoutPruning) {
+  for (const bool pvs : {false, true}) {
+    SCOPED_TRACE(pvs ? "PVS on" : "PVS off");
+    check_suite_case(GetParam(),
+                     {.pvs = pvs, .null_move = false, .lmr = false, .aspiration = true});
+  }
+}
+
+TEST_P(AspirationSuite, FoundAtThePinnedDepthWithEverythingOn) {
+  check_pinned_case(GetParam(), {.pvs = true, .null_move = true, .lmr = true, .aspiration = true},
+                    everything_on_pins());
+}
+
+INSTANTIATE_TEST_SUITE_P(Aspiration, AspirationSuite, ::testing::ValuesIn(cases()), case_name);
 
 // The prover needs a halfmove clock of 0; the child positions have the clock of their moves.
 Position with_clock_zero(const Position& pos) {
