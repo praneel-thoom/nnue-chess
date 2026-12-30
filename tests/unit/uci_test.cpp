@@ -229,7 +229,7 @@ TEST(UciLoop, UciListsTheOptions) {
     session.sync();
   });
   const std::vector<std::string> out = s.out();
-  ASSERT_GE(out.size(), 8U);
+  ASSERT_GE(out.size(), 9U);
   EXPECT_EQ(out[0], "id name nnue-chess");
   EXPECT_TRUE(starts_with(out[1], "id author "));
   EXPECT_EQ(out[2], "option name Hash type spin default 16 min 1 max 1024");
@@ -237,7 +237,8 @@ TEST(UciLoop, UciListsTheOptions) {
   EXPECT_EQ(out[4], "option name PVS type check default true");
   EXPECT_EQ(out[5], "option name NullMove type check default true");
   EXPECT_EQ(out[6], "option name LMR type check default true");
-  EXPECT_EQ(out[7], "uciok");
+  EXPECT_EQ(out[7], "option name Aspiration type check default false");
+  EXPECT_EQ(out[8], "uciok");
   EXPECT_EQ(out.back(), "readyok");
 }
 
@@ -618,6 +619,32 @@ TEST(UciLoop, LmrOptionSwitchesTheSearch) {
   EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(on.nodes));
   EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
   EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
+}
+
+// By default, on, and off again: this feature is still off for an engine that is told nothing.
+// Not the start position, where the windows make no difference up to this depth.
+TEST(UciLoop, AspirationOptionSwitchesTheSearch) {
+  constexpr const char* kFen =
+      "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+  const SearchResult off = direct_search(kFen, 5, Evaluator::kHce, 16, {.aspiration = false});
+  const SearchResult on = direct_search(kFen, 5, Evaluator::kHce, 16, {.aspiration = true});
+  ASSERT_NE(off.nodes, on.nodes) << "precondition: aspiration must change the tree here";
+
+  Session s;
+  GoOutput by_default, switched_on, switched_off;
+  s.play([&](Session& session) {
+    session.send(std::string("position fen ") + kFen);
+    by_default = go_and_wait(session, "go depth 5");
+    session.send("ucinewgame");
+    session.send("setoption name Aspiration value true");
+    switched_on = go_and_wait(session, "go depth 5");
+    session.send("ucinewgame");
+    session.send("setoption name Aspiration value false");
+    switched_off = go_and_wait(session, "go depth 5");
+  });
+  EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(off.nodes));
+  EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
+  EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
 }
 
 TEST(UciLoop, UnknownOptionIsAnError) {

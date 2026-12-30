@@ -27,7 +27,7 @@ namespace {
 // its expected value was worked out for.
 SearchLimits depth_limit(int depth, Evaluator evaluator,
                          SearchFeatures features = {
-                             .pvs = false, .null_move = false, .lmr = false}) {
+                             .pvs = false, .null_move = false, .lmr = false, .aspiration = false}) {
   SearchLimits limits;
   limits.depth = depth;
   limits.evaluator = evaluator;
@@ -63,16 +63,25 @@ struct FeatureSet {
   SearchFeatures features;
 };
 constexpr FeatureSet kExactFeatureSets[] = {
-    {"no features", {.pvs = false, .null_move = false, .lmr = false}},
-    {"PVS", {.pvs = true, .null_move = false, .lmr = false}}};
+    {"no features", {.pvs = false, .null_move = false, .lmr = false, .aspiration = false}},
+    {"PVS", {.pvs = true, .null_move = false, .lmr = false, .aspiration = false}},
+    {"aspiration", {.pvs = false, .null_move = false, .lmr = false, .aspiration = true}},
+    {"PVS and aspiration", {.pvs = true, .null_move = false, .lmr = false, .aspiration = true}}};
 
 // Null move pruning and late move reductions may change scores, so they are not among the sets
 // above.
-constexpr SearchFeatures kNullMoveOff = {.pvs = true, .null_move = false, .lmr = false};
-constexpr SearchFeatures kNullMoveOn = {.pvs = true, .null_move = true, .lmr = false};
-constexpr SearchFeatures kLmrOff = {.pvs = true, .null_move = false, .lmr = false};
-constexpr SearchFeatures kLmrOn = {.pvs = true, .null_move = false, .lmr = true};
-constexpr SearchFeatures kAllOn = {.pvs = true, .null_move = true, .lmr = true};
+constexpr SearchFeatures kNullMoveOff = {
+    .pvs = true, .null_move = false, .lmr = false, .aspiration = false};
+constexpr SearchFeatures kNullMoveOn = {
+    .pvs = true, .null_move = true, .lmr = false, .aspiration = false};
+constexpr SearchFeatures kLmrOff = {
+    .pvs = true, .null_move = false, .lmr = false, .aspiration = false};
+constexpr SearchFeatures kLmrOn = {
+    .pvs = true, .null_move = false, .lmr = true, .aspiration = false};
+constexpr SearchFeatures kNullMoveAndLmrOn = {
+    .pvs = true, .null_move = true, .lmr = true, .aspiration = false};
+constexpr SearchFeatures kEverythingOn = {
+    .pvs = true, .null_move = true, .lmr = true, .aspiration = true};
 
 // Table sizes in MiB: switched off, and the smallest.
 constexpr std::size_t kTableSizes[] = {0, 1};
@@ -608,7 +617,7 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
     const char* fen;
     int depth;
     std::uint64_t max_nodes;
-    SearchFeatures features = {.pvs = false, .null_move = false, .lmr = false};
+    SearchFeatures features = {.pvs = false, .null_move = false, .lmr = false, .aspiration = false};
   };
   const std::vector<Case> cases = {
       {"main search", Evaluator::kMaterial,
@@ -633,7 +642,7 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
        5,
        457000,
-       {.pvs = true, .null_move = false, .lmr = false}},
+       {.pvs = true, .null_move = false, .lmr = false, .aspiration = false}},
   };
   for (const Case& c : cases) {
     SCOPED_TRACE(std::string(c.why) + ", " + evaluator_name(c.evaluator));
@@ -698,8 +707,12 @@ TEST(SearchProperty, IsDeterministicAndRestoresThePosition) {
       SCOPED_TRACE("null move");
       expect_deterministic(evaluator, kNullMoveOn);
     }
-    SCOPED_TRACE("null move and LMR");
-    expect_deterministic(evaluator, kAllOn);
+    {
+      SCOPED_TRACE("null move and LMR");
+      expect_deterministic(evaluator, kNullMoveAndLmrOn);
+    }
+    SCOPED_TRACE("everything on");
+    expect_deterministic(evaluator, kEverythingOn);
   }
 }
 
@@ -724,11 +737,13 @@ TEST(SearchProperty, TheDefaultEvaluatorIsTheHce) {
   EXPECT_EQ(SearchLimits{}.evaluator, Evaluator::kHce);
 }
 
-// A feature becomes a default only after its match (docs/decisions.md D-038).
+// A feature becomes a default only after its match (docs/decisions.md D-038). Aspiration windows
+// have not had theirs (D-044).
 TEST(SearchProperty, AcceptedFeaturesAreOnByDefault) {
   EXPECT_TRUE(SearchLimits{}.features.pvs);
   EXPECT_TRUE(SearchLimits{}.features.null_move);
   EXPECT_TRUE(SearchLimits{}.features.lmr);
+  EXPECT_FALSE(SearchLimits{}.features.aspiration);
 }
 
 // PVS changes no score, so only the node count shows that the switch reaches the search.
@@ -738,8 +753,11 @@ TEST(SearchProperty, PvsChangesTheNodeCount) {
     SCOPED_TRACE(evaluator_name(evaluator));
     TranspositionTable off(0);
     const SearchResult without = search(pos, depth_limit(5, evaluator), off);
-    const SearchResult with = search(
-        pos, depth_limit(5, evaluator, {.pvs = true, .null_move = false, .lmr = false}), off);
+    const SearchResult with =
+        search(pos,
+               depth_limit(5, evaluator,
+                           {.pvs = true, .null_move = false, .lmr = false, .aspiration = false}),
+               off);
     EXPECT_EQ(with.score, without.score);
     EXPECT_NE(with.nodes, without.nodes);
   }
@@ -923,29 +941,60 @@ TEST(SearchLmr, DoesNothingUpToRootDepthThree) {
 
 // Only the zero-window searches of PVS are reduced.
 TEST(SearchLmr, DoesNothingWithoutPvs) {
-  expect_same_search(kFourKnights, 5, {.pvs = false, .null_move = false, .lmr = true},
-                     {.pvs = false, .null_move = false, .lmr = false});
+  expect_same_search(kFourKnights, 5,
+                     {.pvs = false, .null_move = false, .lmr = true, .aspiration = false},
+                     {.pvs = false, .null_move = false, .lmr = false, .aspiration = false});
 }
 
-// The search with PVS and with or without late move reductions, written a second time from the
-// rules in docs/decisions.md D-042, without a table and without null move pruning. It counts nodes
+// The search with PVS, and with or without late move reductions and aspiration windows, written a
+// second time from the rules in docs/decisions.md D-042 and D-044, without a table and without null
+// move pruning. It counts nodes
 // at the caller: one for each iteration and one for each search of a child, of which a move can
 // have up to three. The engine counts in the node that is entered, so the two totals agree only if
 // no search is left out. The move order is shared with the engine, since it decides which moves are
 // late.
 class CountingSearch {
  public:
-  CountingSearch(Position& pos, Evaluator evaluator, bool lmr)
-      : pos_(pos), evaluator_(evaluator), lmr_(lmr) {}
+  CountingSearch(Position& pos, Evaluator evaluator, bool lmr, bool aspiration = false)
+      : pos_(pos), evaluator_(evaluator), lmr_(lmr), aspiration_(aspiration) {}
+
+  // A search of the root whose score was not inside its window. The counts are those of the whole
+  // run, before its first and after its last node.
+  struct FailedSearch {
+    int depth;
+    bool high;
+    std::uint64_t begin;
+    std::uint64_t end;
+    Move move;  // the best move when it ended
+  };
+
+  // What an iteration leaves once a score lies inside the window.
+  struct Iteration {
+    int score;
+    Move move;
+    std::uint64_t nodes;  // of the whole run up to here
+  };
 
   void run(int max_depth) {
     for (int depth = 1; depth <= max_depth; ++depth) {
-      ++nodes;
-      score = main_search(-kInfinity, kInfinity, depth, 0);
-      // The searches compared must not end early on a mate, which is a rule of its own.
-      ASSERT_FALSE(is_mate_score(score));
+      if (aspiration_ && depth >= 4 && !is_mate_score(score)) {
+        aspire(depth);
+      } else {
+        full_window(depth);
+      }
+      iterations.push_back({score, root_move, nodes});
+      if (aspiration_) {
+        if (kMate - std::abs(score) <= depth) return;
+      } else {
+        // The searches compared must not end early on a mate, which is a rule of its own.
+        ASSERT_FALSE(is_mate_score(score));
+      }
     }
   }
+
+  // One for each depth from 1.
+  std::vector<Iteration> iterations;
+  std::vector<FailedSearch> failed;
 
   int score = 0;
   Move root_move = Move(Move::NO_MOVE);
@@ -956,6 +1005,32 @@ class CountingSearch {
   std::uint64_t nodes_in_repeated = 0;
 
  private:
+  void full_window(int depth) {
+    ++nodes;
+    score = main_search(-kInfinity, kInfinity, depth, 0);
+  }
+
+  void aspire(int depth) {
+    constexpr int kOpen = 3 * kMate;  // so far away that no score reaches the bound
+    constexpr int kDistances[] = {30, 120, kOpen};
+    const int centre = score;
+    const Move move_before = root_move;
+    int below = 0;
+    int above = 0;
+    while (true) {
+      const int alpha = std::max(centre - kDistances[below], -kInfinity);
+      const int beta = std::min(centre + kDistances[above], kInfinity);
+      const std::uint64_t begin = nodes++;
+      score = main_search(alpha, beta, depth, 0);
+      if (score > alpha && score < beta) return;
+      const bool high = score >= beta;
+      failed.push_back({depth, high, begin, nodes, root_move});
+      ++(high ? above : below);
+      if (!high) root_move = move_before;
+      if (is_mate_score(score)) below = above = 2;
+    }
+  }
+
   int child(int alpha, int beta, int depth, int ply) {
     ++nodes;
     return -main_search(-beta, -alpha, depth - 1, ply + 1);
@@ -1046,6 +1121,7 @@ class CountingSearch {
   Position& pos_;
   Evaluator evaluator_;
   bool lmr_;
+  bool aspiration_;
   std::array<Killers, kMaxPly> killers_;
   History history_;
 };
@@ -1136,8 +1212,244 @@ TEST(SearchLmr, NodeCountsArePinned) {
     SCOPED_TRACE(c.why);
     Position pos = parse(c.fen);
     TranspositionTable tt(1);
-    EXPECT_EQ(search(pos, depth_limit(c.depth, Evaluator::kMaterial, kAllOn), tt).nodes, c.nodes);
+    EXPECT_EQ(search(pos, depth_limit(c.depth, Evaluator::kMaterial, kNullMoveAndLmrOn), tt).nodes,
+              c.nodes);
   }
+}
+
+// Aspiration windows (docs/decisions.md D-044). The positions whose score leaves the window are in
+// score_changes(), and every comparison with the plain search above runs on them with this feature.
+
+constexpr SearchFeatures kAspirationOff = {
+    .pvs = true, .null_move = false, .lmr = false, .aspiration = false};
+constexpr SearchFeatures kAspirationOn = {
+    .pvs = true, .null_move = false, .lmr = false, .aspiration = true};
+
+TEST(SearchAspiration, ChangesTheNodeCount) {
+  Position pos = parse(kFourKnights);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    TranspositionTable off(0);
+    EXPECT_NE(search(pos, depth_limit(5, evaluator, kAspirationOn), off).nodes,
+              search(pos, depth_limit(5, evaluator, kAspirationOff), off).nodes);
+  }
+}
+
+// The scores of the first depths say little about the next ones, so those start without a window.
+TEST(SearchAspiration, DoesNothingUpToDepthThree) {
+  for (const char* fen : {kFourKnights, kKiwipete}) {
+    for (int depth = 1; depth <= 3; ++depth) {
+      expect_same_search(fen, depth, kAspirationOn, kAspirationOff);
+      expect_same_search(fen, depth, kEverythingOn, kNullMoveAndLmrOn);
+    }
+  }
+}
+
+// Each completed depth is reported once, with the score of a search with the full window. A search
+// that failed has only a bound, which must not be shown as a score.
+TEST(SearchAspiration, ReportsOnlyScoresInsideTheWindow) {
+  for (const ScoreChange& c : score_changes()) {
+    for (const Evaluator evaluator : kBothEvaluators) {
+      for (const bool pvs : {false, true}) {
+        SCOPED_TRACE(std::string(c.why) + ": " + c.fen + ", " + evaluator_name(evaluator) +
+                     (pvs ? ", PVS on" : ", PVS off"));
+        Position pos = parse(c.fen);
+        SearchLimits limits = depth_limit(
+            c.depth, evaluator, {.pvs = pvs, .null_move = false, .lmr = false, .aspiration = true});
+        std::vector<SearchResult> calls;
+        limits.on_iteration = [&calls](const SearchResult& r) { calls.push_back(r); };
+        TranspositionTable off(0);
+        search(pos, limits, off);
+        ASSERT_EQ(calls.size(), static_cast<std::size_t>(c.depth));
+        PlainSearch plain(pos, {pos.key()}, evaluator);
+        for (int depth = 1; depth <= c.depth; ++depth) {
+          SCOPED_TRACE("depth " + std::to_string(depth));
+          const SearchResult& call = calls[static_cast<std::size_t>(depth - 1)];
+          EXPECT_EQ(call.depth, depth);
+          expect_agrees(call, plain.run(depth));
+        }
+      }
+    }
+  }
+}
+
+// As for reductions, a search that is not counted would be free work in a match. The count also
+// shows the exact windows, since a different one cuts off elsewhere: the first depth, the steps,
+// their centre, a side that widens although only the other one failed, and the order of the root
+// moves after a fail.
+TEST(SearchAspiration, NodesOfFailedSearchesAreCounted) {
+  struct Case {
+    std::string why;
+    const char* fen;
+    int depth;
+  };
+  std::vector<Case> cases = {
+      {"four knights", kFourKnights, 6},
+      {"CPW position 3", "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 7},
+      {"rook ending with a pawn", "8/K6R/8/p7/8/3r2k1/7R/8 b - - 0 1", 7},
+      // With LMR the scores depend on the window here: by the HCE, depth 5 fails high twice, then
+      // low twice, and the fifth search has the full window. Found by a random search with
+      // CountingSearch.
+      {"fails on both sides", "5n2/P7/B5n1/8/K7/6P1/2k5/8 b - - 0 1", 6},
+  };
+  // One depth more than the change, so that the next iteration has to start with a new window.
+  for (const ScoreChange& c : score_changes()) cases.push_back({c.why, c.fen, c.depth + 1});
+  int failed_low = 0;
+  int failed_high = 0;
+  int both = 0;
+  int after_a_mate = 0;
+  for (const Case& c : cases) {
+    Position pos = parse(c.fen);
+    for (const Evaluator evaluator : kBothEvaluators) {
+      for (const bool lmr : {false, true}) {
+        SCOPED_TRACE(c.why + ": " + c.fen + ", " + evaluator_name(evaluator) +
+                     (lmr ? ", LMR on" : ", LMR off"));
+        CountingSearch expected(pos, evaluator, lmr, true);
+        expected.run(c.depth);
+        for (std::size_t i = 0; i < expected.failed.size(); ++i) {
+          ++(expected.failed[i].high ? failed_high : failed_low);
+          if (i == 0) continue;
+          const CountingSearch::FailedSearch& before = expected.failed[i - 1];
+          both +=
+              before.depth == expected.failed[i].depth && before.high != expected.failed[i].high;
+        }
+        for (std::size_t i = 3; i + 1 < expected.iterations.size(); ++i) {
+          after_a_mate += is_mate_score(expected.iterations[i].score);
+        }
+        const int depth = static_cast<int>(expected.iterations.size());
+        SearchLimits limits = depth_limit(c.depth, evaluator, lmr ? kLmrOn : kAspirationOn);
+        limits.features.aspiration = true;
+        TranspositionTable off(0);
+        const SearchResult result = search(pos, limits, off);
+        EXPECT_EQ(result.nodes, expected.nodes);
+        EXPECT_EQ(result.score, expected.score);
+        EXPECT_EQ(result.best_move, expected.root_move);
+        EXPECT_EQ(result.depth, depth);
+        // The limit sees the same count: exactly this many nodes are enough, one fewer is not.
+        limits.nodes = expected.nodes;
+        EXPECT_EQ(search(pos, limits, off).depth, depth);
+        limits.nodes = expected.nodes - 1;
+        EXPECT_EQ(search(pos, limits, off).depth, depth - 1);
+      }
+    }
+  }
+  EXPECT_GT(failed_low, 0) << "precondition";
+  EXPECT_GT(failed_high, 0) << "precondition";
+  EXPECT_GT(both, 0) << "precondition: an iteration fails on both sides";
+  EXPECT_GT(after_a_mate, 0) << "precondition: an iteration starts from a mate score";
+}
+
+// Positions in which the iteration at `depth` has to be repeated and then ends with another move
+// than the iteration before.
+struct RepeatedIteration {
+  const ScoreChange* change;
+  Evaluator evaluator;
+};
+
+std::vector<RepeatedIteration> repeated_iterations() {
+  std::vector<RepeatedIteration> all;
+  for (const ScoreChange& c : score_changes()) {
+    if (c.best_move != BestMove::kChanges) continue;
+    for (const Evaluator evaluator : kBothEvaluators) {
+      if (c.material_only && evaluator != Evaluator::kMaterial) continue;
+      all.push_back({&c, evaluator});
+    }
+  }
+  return all;
+}
+
+// If the node limit stops a repeated search, the answer is that of the last completed iteration:
+// its move, its score and its depth (D-044). After a fail high the move that failed high is known
+// and probably better, but it belongs to an iteration that was not completed (D-018). After a fail
+// low the score is known to be too high, and no better move is known. The limits come from
+// CountingSearch: from the end of the first failed search, where the repeated one has no node left,
+// to the last node but one of the iteration.
+TEST(SearchAspiration, AnInterruptedRepeatedSearchLeavesTheLastCompletedIteration) {
+  int high = 0;
+  int low = 0;
+  for (const RepeatedIteration& c : repeated_iterations()) {
+    const int depth = c.change->depth;
+    SCOPED_TRACE(std::string(c.change->why) + ": " + c.change->fen + ", " +
+                 evaluator_name(c.evaluator));
+    Position pos = parse(c.change->fen);
+    CountingSearch counted(pos, c.evaluator, false, true);
+    counted.run(depth);
+    ASSERT_EQ(counted.iterations.size(), static_cast<std::size_t>(depth));
+    const CountingSearch::Iteration& last = counted.iterations[static_cast<std::size_t>(depth - 2)];
+    const auto failed = std::find_if(counted.failed.begin(), counted.failed.end(),
+                                     [depth](const auto& f) { return f.depth == depth; });
+    ASSERT_NE(failed, counted.failed.end()) << "precondition: the iteration is repeated";
+    ASSERT_NE(counted.root_move, last.move) << "precondition: the iteration changes the move";
+    if (failed->high) {
+      ++high;
+      ASSERT_NE(failed->move, last.move) << "precondition: another move failed high";
+    } else {
+      ++low;
+    }
+    const std::uint64_t end = counted.nodes - 1;
+    ASSERT_GT(end, failed->end) << "precondition: the repeated search has nodes";
+    const std::uint64_t step = std::max<std::uint64_t>(1, (end - failed->end) / 40);
+    std::vector<std::uint64_t> node_limits = {end};
+    for (std::uint64_t n = failed->end; n < end; n += step) node_limits.push_back(n);
+    for (const std::uint64_t nodes : node_limits) {
+      SCOPED_TRACE("node limit " + std::to_string(nodes));
+      SearchLimits limits = depth_limit(depth, c.evaluator, kAspirationOn);
+      limits.nodes = nodes;
+      TranspositionTable off(0);
+      const SearchResult result = search(pos, limits, off);
+      EXPECT_EQ(result.best_move, last.move);
+      EXPECT_EQ(result.score, last.score);
+      EXPECT_EQ(result.depth, depth - 1);
+      EXPECT_EQ(result.nodes, nodes);
+    }
+    // The last completed iteration is that of the plain search too.
+    TranspositionTable off(0);
+    expect_agrees(search(pos, depth_limit(depth - 1, c.evaluator, kAspirationOn), off),
+                  PlainSearch(pos, {pos.key()}, c.evaluator).run(depth - 1));
+  }
+  EXPECT_GT(high, 0);
+  EXPECT_GT(low, 0);
+}
+
+// The nodes of a failed search are spent, whatever the search was worth. With just enough of them
+// for the failed searches the iteration is not completed and all of them are reported; once it is
+// completed, its count holds them as well.
+TEST(SearchAspiration, FailedSearchesCountTowardsTheNodeLimit) {
+  int high = 0;
+  int low = 0;
+  for (const RepeatedIteration& c : repeated_iterations()) {
+    const int depth = c.change->depth;
+    SCOPED_TRACE(std::string(c.change->why) + ": " + c.change->fen + ", " +
+                 evaluator_name(c.evaluator));
+    Position pos = parse(c.change->fen);
+    CountingSearch counted(pos, c.evaluator, false, true);
+    counted.run(depth);
+    std::uint64_t failed_nodes = 0;
+    TranspositionTable off(0);
+    for (const CountingSearch::FailedSearch& failed : counted.failed) {
+      if (failed.depth != depth) continue;
+      ++(failed.high ? high : low);
+      ASSERT_GT(failed.end, failed.begin);
+      failed_nodes += failed.end - failed.begin;
+      SearchLimits limits = depth_limit(depth, c.evaluator, kAspirationOn);
+      limits.nodes = failed.end;
+      const SearchResult result = search(pos, limits, off);
+      EXPECT_EQ(result.depth, depth - 1);
+      EXPECT_EQ(result.nodes, failed.end);
+    }
+    ASSERT_GT(failed_nodes, 0U) << "precondition: the iteration is repeated";
+    std::vector<std::uint64_t> reported;
+    SearchLimits limits = depth_limit(depth, c.evaluator, kAspirationOn);
+    limits.on_iteration = [&reported](const SearchResult& r) { reported.push_back(r.nodes); };
+    const SearchResult result = search(pos, limits, off);
+    ASSERT_EQ(reported.size(), static_cast<std::size_t>(depth));
+    EXPECT_EQ(reported.back(), counted.nodes);
+    EXPECT_EQ(reported.back(), result.nodes);
+    // More than the failed searches alone, since one search has to succeed.
+    EXPECT_GT(reported.back() - reported[reported.size() - 2], failed_nodes);
+  }
+  EXPECT_GT(high, 0);
+  EXPECT_GT(low, 0);
 }
 
 // Searches that share a table. The expected values follow from the rules, as in the exact rows.
@@ -1223,9 +1535,11 @@ TEST(SearchTable, AScoutThatIsNotConfirmedChoosesNoMove) {
   pos.make(*blunder);
   tt.store(pos.key(), 1, 1, -600, Bound::kUpper, Move(Move::NO_MOVE));
   pos.unmake();
-  const SearchResult result = search(
-      pos, depth_limit(2, Evaluator::kMaterial, {.pvs = true, .null_move = false, .lmr = false}),
-      tt);
+  const SearchResult result =
+      search(pos,
+             depth_limit(2, Evaluator::kMaterial,
+                         {.pvs = true, .null_move = false, .lmr = false, .aspiration = false}),
+             tt);
   EXPECT_EQ(result.score, 500);
   EXPECT_NE(result.best_move, *blunder);
 }

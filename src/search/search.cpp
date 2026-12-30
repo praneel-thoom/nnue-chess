@@ -29,6 +29,14 @@ constexpr int kLmrMinIndex = 3;
 constexpr int kLmrTwoPlyMinDepth = 6;
 constexpr int kLmrTwoPlyMinIndex = 6;
 
+// Aspiration windows. The first iterations are cheap and their scores still move a lot, so only
+// those from kAspirationMinDepth on start with a window: the score of the iteration before, plus
+// and minus the first distance in centipawns. A side that fails moves on to the next distance, and
+// after the last one to infinity. All fixed before the match and not tuned against it
+// (docs/decisions.md D-044).
+constexpr int kAspirationMinDepth = 4;
+constexpr std::array<int, 2> kAspirationDistances = {30, 120};
+
 // The state of one call to search(). Only the table outlives the call, so equal calls with equal
 // tables give equal results.
 class Searcher {
@@ -40,6 +48,7 @@ class Searcher {
 
  private:
   int evaluate() const;
+  int search_root(int depth, int previous_score);
   int negamax(int alpha, int beta, int depth, int ply, bool null_allowed);
   bool may_try_null_move(int alpha, int beta, int depth, int ply) const;
   int quiescence(int alpha, int beta, int ply);
@@ -52,8 +61,9 @@ class Searcher {
   TranspositionTable& tt_;
   std::uint64_t nodes_ = 0;
   bool aborted_ = false;
-  // Best move of the current iteration. Until its first root move is searched, it is still the best
-  // move of the previous iteration, or NO_MOVE in the first one.
+  // Best move of the current search of the root, and the first one to be tried in the next. Until
+  // the first root move is searched, it is still that of the search before: the best move of the
+  // previous iteration, or the move that failed high in this one, or NO_MOVE at the very start.
   Move root_move_ = Move(Move::NO_MOVE);
   // One pair for each ply of the main search. They start empty at every call, as does the history,
   // so that a result does not depend on earlier searches.
@@ -74,10 +84,13 @@ SearchResult Searcher::run() {
   result.best_move = moves[0];
 
   for (int depth = 1; depth <= limits_.depth; ++depth) {
-    const int score = negamax(-kInfinity, kInfinity, depth, 0, false);
+    const int score = search_root(depth, result.score);
     // An interrupted iteration is thrown away, which makes the answer exactly that of the last
-    // completed depth. Its best move would be usable, since the previous best move is searched
-    // first and only a better one replaces it, but the gain has to be measured (D-018).
+    // completed depth: its move, its score and its depth. That includes a repeated search: a move
+    // that has already failed high is not returned, although it is probably better, and after a
+    // fail low the previous move is, although its score is known to have dropped (D-044). Using
+    // the move that failed high, or the best move so far of a search in which the previous one went
+    // first and gave an exact score, might be a gain, but it has to be measured (D-018).
     if (aborted_) break;
     result.best_move = root_move_;
     result.score = score;
@@ -103,6 +116,56 @@ SearchResult Searcher::run() {
   }
   result.nodes = nodes_;
   return result;
+}
+
+// Searches the root to `depth` until the score is exact, and returns it. The score of the previous
+// iteration is the best guess, and a narrow window around it cuts off more than the full one. If
+// the score is not inside, it is only a bound, and the root is searched again with that side
+// widened.
+//
+// A side is widened once for each distance at most, the last time to infinity, where nothing can
+// fail. So there are at most five searches: two that fail low, two that fail high, and one that
+// succeeds. Both sides can fail in one iteration, because the table, null move pruning and late
+// move reductions let a score depend on the window; each side therefore keeps its own count.
+//
+// All of these searches count their nodes. Killers, history and table entries of a failed one stay,
+// which is part of what makes the next one cheaper.
+int Searcher::search_root(int depth, int previous_score) {
+  // A mate score says nothing about how far the next score can be from it.
+  if (!limits_.features.aspiration || depth < kAspirationMinDepth ||
+      is_mate_score(previous_score)) {
+    return negamax(-kInfinity, kInfinity, depth, 0, false);
+  }
+  const Move previous_move = root_move_;
+  // How often each side has failed. At the end of the distances it is open.
+  std::size_t failed_low = 0;
+  std::size_t failed_high = 0;
+  while (true) {
+    const int alpha = failed_low < kAspirationDistances.size()
+                          ? previous_score - kAspirationDistances[failed_low]
+                          : -kInfinity;
+    const int beta = failed_high < kAspirationDistances.size()
+                         ? previous_score + kAspirationDistances[failed_high]
+                         : kInfinity;
+    const int score = negamax(alpha, beta, depth, 0, false);
+    // Before the score is used: the dummy one of an interrupted search means nothing.
+    if (aborted_) return score;
+    // Equal to a bound is a failure too: at alpha the score is only an upper bound, and another
+    // move may be the best one; at beta it is only a lower bound.
+    if (score > alpha && score < beta) return score;
+    if (score <= alpha) {
+      ++failed_low;
+      // Every move got only an upper bound, and the highest of those does not tell which move is
+      // best, so the best move of the previous iteration goes first again. This is for the move
+      // order only: the next search sets root_move_ at its first move, and an interrupted one does
+      // not read it. After a fail high it stays the move that failed high, the likeliest best one.
+      root_move_ = previous_move;
+    } else {
+      ++failed_high;
+    }
+    // Between an ordinary score and a mate there is no distance that a small step could cover.
+    if (is_mate_score(score)) failed_low = failed_high = kAspirationDistances.size();
+  }
 }
 
 // The only place that calls an evaluation, the one chosen in the limits.
@@ -233,7 +296,8 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply, bool null_allowed
 
   // The best move of an earlier search of this position goes first. It is most likely still the
   // best one, and a high alpha from the start cuts off more in the other moves. At the root the
-  // previous iteration gives it, which also works without a table; the first iteration has none.
+  // previous iteration gives it, or the search of this one that failed high (see search_root),
+  // which also works without a table; the first iteration has none.
   //
   // A move from the table is never made as such. It only raises the rank of an equal move in the
   // list of legal moves, so a move that is illegal here, after a key collision, does nothing.
