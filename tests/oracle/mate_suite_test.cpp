@@ -256,8 +256,9 @@ int depth_for(int base, int extra) {
   return base + std::min(extra, testing::kMaxExtraDepth);
 }
 
-// The exact mate, or, where the pin says that it is not found, a longer one: the shorter mate was
-// missed and the longer one ended the search (the stop rule of D-015). The game is still won.
+// The exact mate, or, where the pin says that it is not found, the mate one move longer: the
+// shorter mate was missed and the longer one ended the search (the stop rule of D-015). The game is
+// still won. Pinned exactly, so that a still longer mate fails too.
 void check_pinned(const MateCase& c, const SearchResult& r, int depth, int extra,
                   const std::string& run) {
   if (extra != testing::kNotFound) {
@@ -265,9 +266,7 @@ void check_pinned(const MateCase& c, const SearchResult& r, int depth, int extra
     return;
   }
   SCOPED_TRACE(run + ", pinned as not found");
-  EXPECT_TRUE(is_mate_score(r.score)) << r.score;
-  EXPECT_GT(r.score, 0);
-  EXPECT_LT(r.score, expected_score(c));
+  EXPECT_EQ(r.score, expected_score(c) - 2);
 }
 
 class Suite : public ::testing::TestWithParam<MateCase> {};
