@@ -93,8 +93,8 @@ add_executable(mate_suite_test oracle/mate_suite_test.cpp)
 target_include_directories(mate_suite_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(mate_suite_test PRIVATE engine_core GTest::gtest_main)
 nnue_set_warnings(mate_suite_test)
-gtest_discover_tests(mate_suite_test TEST_FILTER "Suite/*:NullMove/*:Lmr/*" NO_PRETTY_VALUES
-                     PROPERTIES LABELS oracle)
+gtest_discover_tests(mate_suite_test TEST_FILTER "Suite/*:NullMove/*:Lmr/*:Aspiration/*"
+                     NO_PRETTY_VALUES PROPERTIES LABELS oracle)
 # Local only, like perft_full: the prover recheck, including cases too slow for the search runs.
 gtest_discover_tests(mate_suite_test TEST_FILTER "Proof/*" NO_PRETTY_VALUES PROPERTIES LABELS
                      mate_proof)

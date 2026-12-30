@@ -1,6 +1,8 @@
 // How much deeper than necessary a search must go before it reports a known mate exactly. Null move
 // pruning and late move reductions can delay a mate, so the suites that switch them on pin this
-// number for every position (docs/decisions.md D-041, D-043).
+// number for every position (docs/decisions.md D-041, D-043). Aspiration windows prune nothing by
+// themselves, but they change the bounds that decide where the other two act, so the number is
+// pinned with them on as well (D-045).
 #pragma once
 
 #include <gtest/gtest.h>
