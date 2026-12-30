@@ -660,7 +660,7 @@ Revisit when: another feature that prunes or reduces is added, or null move prun
 
 ## D-042 Late move reductions behind a switch, off until their match (2026-12-30)
 
-Status: match not played yet; off by default.
+Status: match accepted H1 on 2026-12-30 (see Verdict).
 
 Decision, search: with the feature on, a quiet move that comes late in the move order is first searched less deeply, at `depth - 1 - r` with the zero window of PVS (D-038). If that score beats alpha, the move is searched again at `depth - 1` with the zero window, and the rule of PVS then decides on a search with the full window. At or below alpha the reduced score is accepted as a refutation. r is 1, or 2 if the node has a depth of at least 6 and the move's index, counted from 0, is at least 6. A move is reduced only if all of these hold: PVS is on and the move is not the first; not the root; depth at least 3; index at least 3; neither a capture nor a promotion; not one of the two killers of the ply; the side to move is not in check; the move does not give check. The numbers and conditions were fixed before any match and are not tuned against its result, nor against the suites of D-043.
 
@@ -686,7 +686,9 @@ Decision, match: LMR on against off, with PVS and null move pruning on in both, 
 
 Rejected: reductions that grow with depth and index by a formula, or that depend on history (more constants to choose, to be tested on their own); a condition fitted to the positions of D-043; stopping only at a mate that a search without reductions confirms (it changes the stop rule for every feature).
 
-Revisit when: the match is played.
+Verdict (2026-12-30): H1 accepted at bounds [0, 10], LLR 2.98 over 217 complete pairs, footer valid (`sprt/results/2026-12-30-08a3-lmr.txt`), so late move reductions become the default. The result says that the data favour +10 over 0 Elo at equal nodes; it is not an estimate of a gain, and it says nothing about late move reductions without null move pruning. Datagen output changes with the default, so shards generated before it can be replayed only with the binary named in their run file.
+
+Revisit when: another feature that prunes or reduces is added, or the constants or conditions of the reductions are to change, which needs a match of its own.
 
 ## D-043 Mate and zugzwang suites with late move reductions, and a late quiet move suite (2026-12-30)
 

@@ -1,0 +1,1127 @@
+# date: 2026-12-30T15:09:19-0500
+# run id: 20261230-150912-5a730dc-run
+# engine commit: 5a730dc7d6e5bf1241956ef8fa9d29fe00c682a3
+# clean tree: yes
+# branch state: main (ancestor of the local origin/main)
+# local origin/main: 5a730dc7d6e5bf1241956ef8fa9d29fe00c682a3
+# machine: sprt/results/2026-12-23-machine.txt; Mac17,9 Apple M5 Pro; macOS 27.0 (26A428)
+# compiler: Apple clang version 21.0.0 (clang-2100.5.3.3) (/usr/bin/c++)
+# configure: cmake -S . -B build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# bench: 6168076; HEAD's Bench: line 6168076
+# binary SHA-256: 44433fd0d14c62aa9b6d0bf32e38d6ffce3bd7787a8a37ba65f0854c413cca34
+# engine uci options: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material | option name PVS type check default true | option name NullMove type check default true | option name LMR type check default false
+# engine Threads option: not offered
+# compliance: pass (2026-12-30); fastchess alpha 1.8.3 20261107-d7b47e8
+# fastchess pin: v1.8.3-alpha d7b47e8dec6b564aaf4cbb2922ab37e6c6761e75
+# book: UHO_Lichess_4852_v1.epd https://github.com/official-stockfish/books/raw/37751b08db745aa02babfa74056dd1168b9da803/UHO_Lichess_4852_v1.epd.zip SHA-256 7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a, 2632036 lines
+# shuffle seed: 20261223; shuffled SHA-256 d09b06330d3adbc9b4a8388f52a5e761c9c20f7f09233fe6d9731261d3d59a2e
+# config: sprt/configs/08a3-lmr.conf
+#   test_id=08a3-lmr
+#   engine1_name=lmr
+#   engine1_options="Evaluator=HCE Hash=16 PVS=true NullMove=true LMR=true"
+#   engine2_name=base
+#   engine2_options="Evaluator=HCE Hash=16 PVS=true NullMove=true LMR=false"
+#   limit="nodes=100000"
+#   tc=
+#   concurrency=4
+#   pairs_max=20000
+#   book_order=sequential
+#   book_start=120001
+#   sprt="elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic"
+#   adjudication="maxmoves=300"
+# command: ~/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=build-match/engine name=lmr option.Evaluator=HCE option.Hash=16 option.PVS=true option.NullMove=true option.LMR=true -engine cmd=build-match/engine name=base option.Evaluator=HCE option.Hash=16 option.PVS=true option.NullMove=true option.LMR=false -each proto=uci nodes=100000 -openings file=~/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=120001 -games 2 -rounds 20000 -repeat -concurrency 4 -maxmoves 300 -sprt elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic -report penta=true -ratinginterval 10 -pgnout file=~/nnue-chess-runs/20261230-150912-5a730dc-run/games.pgn -log file=~/nnue-chess-runs/20261230-150912-5a730dc-run/engines.log level=info engine=true
+# run directory: ~/nnue-chess-runs/20261230-150912-5a730dc-run
+# caffeinate: caffeinate -i -w <fastchess pid>
+# watchdog: 300 s without growth of the PGN or the runner output
+# start: 2026-12-30T15:09:19-0500
+# status: running (if this is the last line, the run was interrupted; the runner output is in the run directory)
+# end: 2026-12-30T15:11:00-0500
+# wall time: 101 s
+# runner output follows, verbatim
+Started game 1 of 40000 (lmr vs base)
+Started game 3 of 40000 (lmr vs base)
+Started game 2 of 40000 (base vs lmr)
+Started game 4 of 40000 (base vs lmr)
+Finished game 4 (base vs lmr): 0-1 {Black mates}
+Started game 5 of 40000 (lmr vs base)
+Finished game 2 (base vs lmr): 0-1 {Black mates}
+Started game 6 of 40000 (base vs lmr)
+Finished game 3 (lmr vs base): 1-0 {White mates}
+Started game 7 of 40000 (lmr vs base)
+Finished game 1 (lmr vs base): 1-0 {White mates}
+Started game 8 of 40000 (base vs lmr)
+Finished game 5 (lmr vs base): 1-0 {White mates}
+Started game 9 of 40000 (lmr vs base)
+Finished game 7 (lmr vs base): 1-0 {White mates}
+Started game 10 of 40000 (base vs lmr)
+Finished game 6 (base vs lmr): 0-1 {Black mates}
+Started game 11 of 40000 (lmr vs base)
+Finished game 9 (lmr vs base): 1-0 {White mates}
+Started game 12 of 40000 (base vs lmr)
+Finished game 8 (base vs lmr): 0-1 {Black mates}
+Started game 13 of 40000 (lmr vs base)
+Finished game 10 (base vs lmr): 0-1 {Black mates}
+Started game 14 of 40000 (base vs lmr)
+Finished game 11 (lmr vs base): 0-1 {Black mates}
+Started game 15 of 40000 (lmr vs base)
+Finished game 12 (base vs lmr): 0-1 {Black mates}
+Started game 16 of 40000 (base vs lmr)
+Finished game 13 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 17 of 40000 (lmr vs base)
+Finished game 17 (lmr vs base): 1-0 {White mates}
+Started game 18 of 40000 (base vs lmr)
+Finished game 16 (base vs lmr): 0-1 {Black mates}
+Started game 19 of 40000 (lmr vs base)
+Finished game 14 (base vs lmr): 0-1 {Black mates}
+Started game 20 of 40000 (base vs lmr)
+Finished game 15 (lmr vs base): 0-1 {Black mates}
+Started game 21 of 40000 (lmr vs base)
+Finished game 21 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 22 of 40000 (base vs lmr)
+Finished game 20 (base vs lmr): 0-1 {Black mates}
+Started game 23 of 40000 (lmr vs base)
+Finished game 18 (base vs lmr): 1-0 {White mates}
+Started game 24 of 40000 (base vs lmr)
+Finished game 19 (lmr vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 269.37 +/- 219.00, nElo: 354.86 +/- 152.27
+LOS: 100.00 %, DrawRatio: 30.00 %, PairsRatio: inf
+Games: 20, Wins: 16, Losses: 3, Draws: 1, Points: 16.5 (82.50 %)
+Ptnml(0-2): [0, 0, 3, 1, 6], WL/DD Ratio: inf
+LLR: 0.28 (9.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 25 of 40000 (lmr vs base)
+Finished game 22 (base vs lmr): 1-0 {White mates}
+Started game 26 of 40000 (base vs lmr)
+Finished game 25 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 27 of 40000 (lmr vs base)
+Finished game 24 (base vs lmr): 0-1 {Black mates}
+Started game 28 of 40000 (base vs lmr)
+Finished game 23 (lmr vs base): 1-0 {White mates}
+Started game 29 of 40000 (lmr vs base)
+Finished game 27 (lmr vs base): 0-1 {Black mates}
+Started game 30 of 40000 (base vs lmr)
+Finished game 26 (base vs lmr): 1-0 {White mates}
+Started game 31 of 40000 (lmr vs base)
+Finished game 29 (lmr vs base): 0-1 {Black mates}
+Started game 32 of 40000 (base vs lmr)
+Finished game 28 (base vs lmr): 0-1 {Black mates}
+Started game 33 of 40000 (lmr vs base)
+Finished game 31 (lmr vs base): 1-0 {White mates}
+Started game 34 of 40000 (base vs lmr)
+Finished game 32 (base vs lmr): 0-1 {Black mates}
+Started game 35 of 40000 (lmr vs base)
+Finished game 33 (lmr vs base): 1-0 {White mates}
+Started game 36 of 40000 (base vs lmr)
+Finished game 35 (lmr vs base): 1-0 {White mates}
+Started game 37 of 40000 (lmr vs base)
+Finished game 34 (base vs lmr): 0-1 {Black mates}
+Started game 38 of 40000 (base vs lmr)
+Finished game 36 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 39 of 40000 (lmr vs base)
+Finished game 30 (base vs lmr): 0-1 {Black mates}
+Started game 40 of 40000 (base vs lmr)
+Finished game 39 (lmr vs base): 0-1 {Black mates}
+Started game 41 of 40000 (lmr vs base)
+Finished game 37 (lmr vs base): 1-0 {White mates}
+Started game 42 of 40000 (base vs lmr)
+Finished game 38 (base vs lmr): 1-0 {White mates}
+Started game 43 of 40000 (lmr vs base)
+Finished game 41 (lmr vs base): 0-1 {Black mates}
+Started game 44 of 40000 (base vs lmr)
+Finished game 40 (base vs lmr): 0-1 {Black mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 168.40 +/- 109.78, nElo: 202.69 +/- 107.67
+LOS: 99.99 %, DrawRatio: 35.00 %, PairsRatio: 5.50
+Games: 40, Wins: 27, Losses: 9, Draws: 4, Points: 29.0 (72.50 %)
+Ptnml(0-2): [0, 2, 7, 2, 9], WL/DD Ratio: inf
+LLR: 0.57 (19.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 45 of 40000 (lmr vs base)
+Finished game 45 (lmr vs base): 0-1 {Black mates}
+Started game 46 of 40000 (base vs lmr)
+Finished game 43 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 47 of 40000 (lmr vs base)
+Finished game 42 (base vs lmr): 1-0 {White mates}
+Started game 48 of 40000 (base vs lmr)
+Finished game 44 (base vs lmr): 1-0 {White mates}
+Started game 49 of 40000 (lmr vs base)
+Finished game 46 (base vs lmr): 0-1 {Black mates}
+Started game 50 of 40000 (base vs lmr)
+Finished game 47 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 51 of 40000 (lmr vs base)
+Finished game 50 (base vs lmr): 0-1 {Black mates}
+Started game 52 of 40000 (base vs lmr)
+Finished game 48 (base vs lmr): 0-1 {Black mates}
+Started game 53 of 40000 (lmr vs base)
+Finished game 52 (base vs lmr): 1-0 {White mates}
+Started game 54 of 40000 (base vs lmr)
+Finished game 49 (lmr vs base): 0-1 {Black mates}
+Started game 55 of 40000 (lmr vs base)
+Finished game 51 (lmr vs base): 1-0 {White mates}
+Started game 56 of 40000 (base vs lmr)
+Finished game 56 (base vs lmr): 1-0 {White mates}
+Started game 57 of 40000 (lmr vs base)
+Finished game 53 (lmr vs base): 1-0 {White mates}
+Started game 58 of 40000 (base vs lmr)
+Finished game 55 (lmr vs base): 1-0 {White mates}
+Started game 59 of 40000 (lmr vs base)
+Finished game 59 (lmr vs base): 0-1 {Black mates}
+Started game 60 of 40000 (base vs lmr)
+Finished game 54 (base vs lmr): 1-0 {White mates}
+Started game 61 of 40000 (lmr vs base)
+Finished game 58 (base vs lmr): 1-0 {White mates}
+Started game 62 of 40000 (base vs lmr)
+Finished game 62 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 63 of 40000 (lmr vs base)
+Finished game 61 (lmr vs base): 0-1 {Black mates}
+Started game 64 of 40000 (base vs lmr)
+Finished game 57 (lmr vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 65 of 40000 (lmr vs base)
+Finished game 60 (base vs lmr): 1/2-1/2 {Draw by fifty moves rule}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 73.95 +/- 77.23, nElo: 86.92 +/- 86.48
+LOS: 97.56 %, DrawRatio: 38.71 %, PairsRatio: 1.71
+Games: 62, Wins: 33, Losses: 20, Draws: 9, Points: 37.5 (60.48 %)
+Ptnml(0-2): [1, 6, 12, 3, 9], WL/DD Ratio: inf
+LLR: 0.50 (17.0%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 66 of 40000 (base vs lmr)
+Finished game 64 (base vs lmr): 0-1 {Black mates}
+Started game 67 of 40000 (lmr vs base)
+Finished game 65 (lmr vs base): 0-1 {Black mates}
+Started game 68 of 40000 (base vs lmr)
+Finished game 66 (base vs lmr): 0-1 {Black mates}
+Started game 69 of 40000 (lmr vs base)
+Finished game 68 (base vs lmr): 0-1 {Black mates}
+Started game 70 of 40000 (base vs lmr)
+Finished game 67 (lmr vs base): 0-1 {Black mates}
+Started game 71 of 40000 (lmr vs base)
+Finished game 69 (lmr vs base): 0-1 {Black mates}
+Started game 72 of 40000 (base vs lmr)
+Finished game 63 (lmr vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 73 of 40000 (lmr vs base)
+Finished game 71 (lmr vs base): 1-0 {White mates}
+Started game 74 of 40000 (base vs lmr)
+Finished game 70 (base vs lmr): 0-1 {Black mates}
+Started game 75 of 40000 (lmr vs base)
+Finished game 72 (base vs lmr): 1-0 {White mates}
+Started game 76 of 40000 (base vs lmr)
+Finished game 73 (lmr vs base): 0-1 {Black mates}
+Started game 77 of 40000 (lmr vs base)
+Finished game 77 (lmr vs base): 0-1 {Black mates}
+Started game 78 of 40000 (base vs lmr)
+Finished game 76 (base vs lmr): 0-1 {Black mates}
+Started game 79 of 40000 (lmr vs base)
+Finished game 74 (base vs lmr): 1/2-1/2 {Draw by insufficient mating material}
+Started game 80 of 40000 (base vs lmr)
+Finished game 75 (lmr vs base): 0-1 {Black mates}
+Started game 81 of 40000 (lmr vs base)
+Finished game 78 (base vs lmr): 1-0 {White mates}
+Started game 82 of 40000 (base vs lmr)
+Finished game 79 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 83 of 40000 (lmr vs base)
+Finished game 82 (base vs lmr): 0-1 {Black mates}
+Started game 84 of 40000 (base vs lmr)
+Finished game 80 (base vs lmr): 1-0 {White mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 43.66 +/- 64.00, nElo: 53.11 +/- 76.13
+LOS: 91.42 %, DrawRatio: 42.50 %, PairsRatio: 1.30
+Games: 80, Wins: 39, Losses: 29, Draws: 12, Points: 45.0 (56.25 %)
+Ptnml(0-2): [2, 8, 17, 4, 9], WL/DD Ratio: inf
+LLR: 0.39 (13.2%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 85 of 40000 (lmr vs base)
+Finished game 83 (lmr vs base): 1-0 {White mates}
+Started game 86 of 40000 (base vs lmr)
+Finished game 81 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 87 of 40000 (lmr vs base)
+Finished game 84 (base vs lmr): 0-1 {Black mates}
+Started game 88 of 40000 (base vs lmr)
+Finished game 85 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 89 of 40000 (lmr vs base)
+Finished game 89 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 90 of 40000 (base vs lmr)
+Finished game 87 (lmr vs base): 1-0 {White mates}
+Started game 91 of 40000 (lmr vs base)
+Finished game 88 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 92 of 40000 (base vs lmr)
+Finished game 86 (base vs lmr): 0-1 {Black mates}
+Started game 93 of 40000 (lmr vs base)
+Finished game 91 (lmr vs base): 1-0 {White mates}
+Started game 94 of 40000 (base vs lmr)
+Finished game 92 (base vs lmr): 1-0 {White mates}
+Started game 95 of 40000 (lmr vs base)
+Finished game 90 (base vs lmr): 1-0 {White mates}
+Started game 96 of 40000 (base vs lmr)
+Finished game 93 (lmr vs base): 0-1 {Black mates}
+Started game 97 of 40000 (lmr vs base)
+Finished game 95 (lmr vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 98 of 40000 (base vs lmr)
+Finished game 97 (lmr vs base): 1-0 {White mates}
+Started game 99 of 40000 (lmr vs base)
+Finished game 94 (base vs lmr): 1/2-1/2 {Draw by fifty moves rule}
+Started game 100 of 40000 (base vs lmr)
+Finished game 96 (base vs lmr): 0-1 {Black mates}
+Started game 101 of 40000 (lmr vs base)
+Finished game 98 (base vs lmr): 1-0 {White mates}
+Started game 102 of 40000 (base vs lmr)
+Finished game 99 (lmr vs base): 0-1 {Black mates}
+Started game 103 of 40000 (lmr vs base)
+Finished game 100 (base vs lmr): 1-0 {White mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 41.89 +/- 57.14, nElo: 50.89 +/- 68.10
+LOS: 92.85 %, DrawRatio: 38.00 %, PairsRatio: 1.38
+Games: 100, Wins: 47, Losses: 35, Draws: 18, Points: 56.0 (56.00 %)
+Ptnml(0-2): [3, 10, 19, 8, 10], WL/DD Ratio: inf
+LLR: 0.45 (15.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 104 of 40000 (base vs lmr)
+Finished game 103 (lmr vs base): 1-0 {White mates}
+Started game 105 of 40000 (lmr vs base)
+Finished game 102 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 106 of 40000 (base vs lmr)
+Finished game 106 (base vs lmr): 0-1 {Black mates}
+Started game 107 of 40000 (lmr vs base)
+Finished game 101 (lmr vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 108 of 40000 (base vs lmr)
+Finished game 105 (lmr vs base): 0-1 {Black mates}
+Started game 109 of 40000 (lmr vs base)
+Finished game 107 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 110 of 40000 (base vs lmr)
+Finished game 104 (base vs lmr): 1/2-1/2 {Draw by fifty moves rule}
+Started game 111 of 40000 (lmr vs base)
+Finished game 108 (base vs lmr): 0-1 {Black mates}
+Started game 112 of 40000 (base vs lmr)
+Finished game 110 (base vs lmr): 0-1 {Black mates}
+Started game 113 of 40000 (lmr vs base)
+Finished game 109 (lmr vs base): 1-0 {White mates}
+Started game 114 of 40000 (base vs lmr)
+Finished game 112 (base vs lmr): 0-1 {Black mates}
+Started game 115 of 40000 (lmr vs base)
+Finished game 111 (lmr vs base): 0-1 {Black mates}
+Started game 116 of 40000 (base vs lmr)
+Finished game 115 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 117 of 40000 (lmr vs base)
+Finished game 114 (base vs lmr): 0-1 {Black mates}
+Started game 118 of 40000 (base vs lmr)
+Finished game 113 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 119 of 40000 (lmr vs base)
+Finished game 117 (lmr vs base): 0-1 {Black mates}
+Started game 120 of 40000 (base vs lmr)
+Finished game 120 (base vs lmr): 0-1 {Black mates}
+Started game 121 of 40000 (lmr vs base)
+Finished game 116 (base vs lmr): 1-0 {White mates}
+Started game 122 of 40000 (base vs lmr)
+Finished game 119 (lmr vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 53.42 +/- 52.09, nElo: 65.82 +/- 62.69
+LOS: 98.02 %, DrawRatio: 37.29 %, PairsRatio: 1.64
+Games: 118, Wins: 56, Losses: 38, Draws: 24, Points: 68.0 (57.63 %)
+Ptnml(0-2): [3, 11, 22, 11, 12], WL/DD Ratio: 21.00
+LLR: 0.71 (24.1%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 123 of 40000 (lmr vs base)
+Finished game 122 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 124 of 40000 (base vs lmr)
+Finished game 118 (base vs lmr): 0-1 {Black mates}
+Started game 125 of 40000 (lmr vs base)
+Finished game 121 (lmr vs base): 1-0 {White mates}
+Started game 126 of 40000 (base vs lmr)
+Finished game 123 (lmr vs base): 0-1 {Black mates}
+Started game 127 of 40000 (lmr vs base)
+Finished game 125 (lmr vs base): 1-0 {White mates}
+Started game 128 of 40000 (base vs lmr)
+Finished game 124 (base vs lmr): 1-0 {White mates}
+Started game 129 of 40000 (lmr vs base)
+Finished game 126 (base vs lmr): 0-1 {Black mates}
+Started game 130 of 40000 (base vs lmr)
+Finished game 127 (lmr vs base): 1-0 {White mates}
+Started game 131 of 40000 (lmr vs base)
+Finished game 128 (base vs lmr): 0-1 {Black mates}
+Started game 132 of 40000 (base vs lmr)
+Finished game 130 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 133 of 40000 (lmr vs base)
+Finished game 129 (lmr vs base): 1-0 {White mates}
+Started game 134 of 40000 (base vs lmr)
+Finished game 133 (lmr vs base): 1-0 {White mates}
+Started game 135 of 40000 (lmr vs base)
+Finished game 131 (lmr vs base): 1-0 {White mates}
+Started game 136 of 40000 (base vs lmr)
+Finished game 132 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 137 of 40000 (lmr vs base)
+Finished game 134 (base vs lmr): 0-1 {Black mates}
+Started game 138 of 40000 (base vs lmr)
+Finished game 137 (lmr vs base): 1-0 {White mates}
+Started game 139 of 40000 (lmr vs base)
+Finished game 135 (lmr vs base): 0-1 {Black mates}
+Started game 140 of 40000 (base vs lmr)
+Finished game 138 (base vs lmr): 1-0 {White mates}
+Started game 141 of 40000 (lmr vs base)
+Finished game 136 (base vs lmr): 1-0 {White mates}
+Started game 142 of 40000 (base vs lmr)
+Finished game 139 (lmr vs base): 1-0 {White mates}
+Started game 143 of 40000 (lmr vs base)
+Finished game 142 (base vs lmr): 0-1 {Black mates}
+Started game 144 of 40000 (base vs lmr)
+Finished game 140 (base vs lmr): 0-1 {Black mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 62.71 +/- 50.65, nElo: 73.38 +/- 57.55
+LOS: 99.38 %, DrawRatio: 34.29 %, PairsRatio: 1.88
+Games: 140, Wins: 69, Losses: 44, Draws: 27, Points: 82.5 (58.93 %)
+Ptnml(0-2): [5, 11, 24, 14, 16], WL/DD Ratio: 23.00
+LLR: 0.87 (29.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 145 of 40000 (lmr vs base)
+Finished game 144 (base vs lmr): 1-0 {White mates}
+Started game 146 of 40000 (base vs lmr)
+Finished game 141 (lmr vs base): 0-1 {Black mates}
+Started game 147 of 40000 (lmr vs base)
+Finished game 146 (base vs lmr): 0-1 {Black mates}
+Started game 148 of 40000 (base vs lmr)
+Finished game 145 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 149 of 40000 (lmr vs base)
+Finished game 143 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 150 of 40000 (base vs lmr)
+Finished game 147 (lmr vs base): 1-0 {White mates}
+Started game 151 of 40000 (lmr vs base)
+Finished game 150 (base vs lmr): 0-1 {Black mates}
+Started game 152 of 40000 (base vs lmr)
+Finished game 148 (base vs lmr): 0-1 {Black mates}
+Started game 153 of 40000 (lmr vs base)
+Finished game 151 (lmr vs base): 1-0 {White mates}
+Started game 154 of 40000 (base vs lmr)
+Finished game 149 (lmr vs base): 1-0 {White mates}
+Started game 155 of 40000 (lmr vs base)
+Finished game 154 (base vs lmr): 0-1 {Black mates}
+Started game 156 of 40000 (base vs lmr)
+Finished game 153 (lmr vs base): 1-0 {White mates}
+Started game 157 of 40000 (lmr vs base)
+Finished game 152 (base vs lmr): 0-1 {Black mates}
+Started game 158 of 40000 (base vs lmr)
+Finished game 156 (base vs lmr): 0-1 {Black mates}
+Started game 159 of 40000 (lmr vs base)
+Finished game 155 (lmr vs base): 1-0 {White mates}
+Started game 160 of 40000 (base vs lmr)
+Finished game 158 (base vs lmr): 1-0 {White mates}
+Started game 161 of 40000 (lmr vs base)
+Finished game 159 (lmr vs base): 0-1 {Black mates}
+Started game 162 of 40000 (base vs lmr)
+Finished game 157 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 163 of 40000 (lmr vs base)
+Finished game 160 (base vs lmr): 1-0 {White mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 70.44 +/- 49.58, nElo: 79.19 +/- 53.83
+LOS: 99.80 %, DrawRatio: 31.25 %, PairsRatio: 1.89
+Games: 160, Wins: 81, Losses: 49, Draws: 30, Points: 96.0 (60.00 %)
+Ptnml(0-2): [6, 13, 25, 15, 21], WL/DD Ratio: 24.00
+LLR: 1.04 (35.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 164 of 40000 (base vs lmr)
+Finished game 162 (base vs lmr): 0-1 {Black mates}
+Started game 165 of 40000 (lmr vs base)
+Finished game 161 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 166 of 40000 (base vs lmr)
+Finished game 163 (lmr vs base): 1-0 {White mates}
+Started game 167 of 40000 (lmr vs base)
+Finished game 164 (base vs lmr): 0-1 {Black mates}
+Started game 168 of 40000 (base vs lmr)
+Finished game 165 (lmr vs base): 1-0 {White mates}
+Started game 169 of 40000 (lmr vs base)
+Finished game 166 (base vs lmr): 1-0 {White mates}
+Started game 170 of 40000 (base vs lmr)
+Finished game 167 (lmr vs base): 1-0 {White mates}
+Started game 171 of 40000 (lmr vs base)
+Finished game 168 (base vs lmr): 1-0 {White mates}
+Started game 172 of 40000 (base vs lmr)
+Finished game 169 (lmr vs base): 0-1 {Black mates}
+Started game 173 of 40000 (lmr vs base)
+Finished game 171 (lmr vs base): 0-1 {Black mates}
+Started game 174 of 40000 (base vs lmr)
+Finished game 170 (base vs lmr): 0-1 {Black mates}
+Started game 175 of 40000 (lmr vs base)
+Finished game 172 (base vs lmr): 0-1 {Black mates}
+Started game 176 of 40000 (base vs lmr)
+Finished game 174 (base vs lmr): 0-1 {Black mates}
+Started game 177 of 40000 (lmr vs base)
+Finished game 176 (base vs lmr): 0-1 {Black mates}
+Started game 178 of 40000 (base vs lmr)
+Finished game 175 (lmr vs base): 1-0 {White mates}
+Started game 179 of 40000 (lmr vs base)
+Finished game 173 (lmr vs base): 1-0 {White mates}
+Started game 180 of 40000 (base vs lmr)
+Finished game 177 (lmr vs base): 1-0 {White mates}
+Started game 181 of 40000 (lmr vs base)
+Finished game 179 (lmr vs base): 1-0 {White mates}
+Started game 182 of 40000 (base vs lmr)
+Finished game 180 (base vs lmr): 0-1 {Black mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 81.49 +/- 47.12, nElo: 92.20 +/- 51.04
+LOS: 99.98 %, DrawRatio: 32.58 %, PairsRatio: 2.16
+Games: 178, Wins: 94, Losses: 53, Draws: 31, Points: 109.5 (61.52 %)
+Ptnml(0-2): [6, 13, 29, 16, 25], WL/DD Ratio: 28.00
+LLR: 1.33 (45.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 183 of 40000 (lmr vs base)
+Finished game 178 (base vs lmr): 0-1 {Black mates}
+Started game 184 of 40000 (base vs lmr)
+Finished game 182 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 185 of 40000 (lmr vs base)
+Finished game 184 (base vs lmr): 0-1 {Black mates}
+Started game 186 of 40000 (base vs lmr)
+Finished game 185 (lmr vs base): 0-1 {Black mates}
+Started game 187 of 40000 (lmr vs base)
+Finished game 183 (lmr vs base): 1-0 {White mates}
+Started game 188 of 40000 (base vs lmr)
+Finished game 181 (lmr vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 189 of 40000 (lmr vs base)
+Finished game 186 (base vs lmr): 0-1 {Black mates}
+Started game 190 of 40000 (base vs lmr)
+Finished game 189 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 191 of 40000 (lmr vs base)
+Finished game 188 (base vs lmr): 1-0 {White mates}
+Started game 192 of 40000 (base vs lmr)
+Finished game 190 (base vs lmr): 0-1 {Black mates}
+Started game 193 of 40000 (lmr vs base)
+Finished game 191 (lmr vs base): 1-0 {White mates}
+Started game 194 of 40000 (base vs lmr)
+Finished game 193 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 195 of 40000 (lmr vs base)
+Finished game 187 (lmr vs base): 0-1 {Black mates}
+Started game 196 of 40000 (base vs lmr)
+Finished game 195 (lmr vs base): 0-1 {Black mates}
+Started game 197 of 40000 (lmr vs base)
+Finished game 196 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 198 of 40000 (base vs lmr)
+Finished game 194 (base vs lmr): 0-1 {Black mates}
+Started game 199 of 40000 (lmr vs base)
+Finished game 197 (lmr vs base): 1-0 {White mates}
+Started game 200 of 40000 (base vs lmr)
+Finished game 192 (base vs lmr): 1/2-1/2 {Draw by fifty moves rule}
+Started game 201 of 40000 (lmr vs base)
+Finished game 199 (lmr vs base): 1-0 {White mates}
+Started game 202 of 40000 (base vs lmr)
+Finished game 201 (lmr vs base): 0-1 {Black mates}
+Started game 203 of 40000 (lmr vs base)
+Finished game 198 (base vs lmr): 0-1 {Black mates}
+Started game 204 of 40000 (base vs lmr)
+Finished game 200 (base vs lmr): 1-0 {White mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 83.20 +/- 44.55, nElo: 93.99 +/- 48.15
+LOS: 99.99 %, DrawRatio: 32.00 %, PairsRatio: 2.24
+Games: 200, Wins: 105, Losses: 58, Draws: 37, Points: 123.5 (61.75 %)
+Ptnml(0-2): [7, 14, 32, 19, 28], WL/DD Ratio: 15.00
+LLR: 1.51 (51.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 205 of 40000 (lmr vs base)
+Finished game 202 (base vs lmr): 1-0 {White mates}
+Started game 206 of 40000 (base vs lmr)
+Finished game 203 (lmr vs base): 1-0 {White mates}
+Started game 207 of 40000 (lmr vs base)
+Finished game 205 (lmr vs base): 0-1 {Black mates}
+Started game 208 of 40000 (base vs lmr)
+Finished game 206 (base vs lmr): 0-1 {Black mates}
+Started game 209 of 40000 (lmr vs base)
+Finished game 204 (base vs lmr): 1-0 {White mates}
+Started game 210 of 40000 (base vs lmr)
+Finished game 208 (base vs lmr): 1-0 {White mates}
+Started game 211 of 40000 (lmr vs base)
+Finished game 210 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 212 of 40000 (base vs lmr)
+Finished game 209 (lmr vs base): 0-1 {Black mates}
+Started game 213 of 40000 (lmr vs base)
+Finished game 207 (lmr vs base): 0-1 {Black mates}
+Started game 214 of 40000 (base vs lmr)
+Finished game 213 (lmr vs base): 1-0 {White mates}
+Started game 215 of 40000 (lmr vs base)
+Finished game 214 (base vs lmr): 1-0 {White mates}
+Started game 216 of 40000 (base vs lmr)
+Finished game 212 (base vs lmr): 1/2-1/2 {Draw by insufficient mating material}
+Started game 217 of 40000 (lmr vs base)
+Finished game 211 (lmr vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 218 of 40000 (base vs lmr)
+Finished game 218 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 219 of 40000 (lmr vs base)
+Finished game 216 (base vs lmr): 1/2-1/2 {Draw by insufficient mating material}
+Started game 220 of 40000 (base vs lmr)
+Finished game 215 (lmr vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 221 of 40000 (lmr vs base)
+Finished game 217 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 222 of 40000 (base vs lmr)
+Finished game 219 (lmr vs base): 0-1 {Black mates}
+Started game 223 of 40000 (lmr vs base)
+Finished game 222 (base vs lmr): 1-0 {White mates}
+Started game 224 of 40000 (base vs lmr)
+Finished game 223 (lmr vs base): 1-0 {White mates}
+Started game 225 of 40000 (lmr vs base)
+Finished game 221 (lmr vs base): 0-1 {Black mates}
+Started game 226 of 40000 (base vs lmr)
+Finished game 224 (base vs lmr): 0-1 {Black mates}
+Started game 227 of 40000 (lmr vs base)
+Finished game 225 (lmr vs base): 1-0 {White mates}
+Started game 228 of 40000 (base vs lmr)
+Finished game 227 (lmr vs base): 1-0 {White mates}
+Started game 229 of 40000 (lmr vs base)
+Finished game 220 (base vs lmr): 1/2-1/2 {Draw by fifty moves rule}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 64.32 +/- 41.95, nElo: 71.74 +/- 45.50
+LOS: 99.90 %, DrawRatio: 33.93 %, PairsRatio: 1.85
+Games: 224, Wins: 110, Losses: 69, Draws: 45, Points: 132.5 (59.15 %)
+Ptnml(0-2): [10, 16, 38, 19, 29], WL/DD Ratio: 6.60
+LLR: 1.30 (44.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 230 of 40000 (base vs lmr)
+Finished game 226 (base vs lmr): 0-1 {Black mates}
+Started game 231 of 40000 (lmr vs base)
+Finished game 229 (lmr vs base): 1-0 {White mates}
+Started game 232 of 40000 (base vs lmr)
+Finished game 228 (base vs lmr): 1-0 {White mates}
+Started game 233 of 40000 (lmr vs base)
+Finished game 231 (lmr vs base): 0-1 {Black mates}
+Started game 234 of 40000 (base vs lmr)
+Finished game 230 (base vs lmr): 0-1 {Black mates}
+Started game 235 of 40000 (lmr vs base)
+Finished game 232 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 236 of 40000 (base vs lmr)
+Finished game 234 (base vs lmr): 1-0 {White mates}
+Started game 237 of 40000 (lmr vs base)
+Finished game 233 (lmr vs base): 1-0 {White mates}
+Started game 238 of 40000 (base vs lmr)
+Finished game 236 (base vs lmr): 0-1 {Black mates}
+Started game 239 of 40000 (lmr vs base)
+Finished game 235 (lmr vs base): 0-1 {Black mates}
+Started game 240 of 40000 (base vs lmr)
+Finished game 237 (lmr vs base): 1-0 {White mates}
+Started game 241 of 40000 (lmr vs base)
+Finished game 238 (base vs lmr): 0-1 {Black mates}
+Started game 242 of 40000 (base vs lmr)
+Finished game 240 (base vs lmr): 1-0 {White mates}
+Started game 243 of 40000 (lmr vs base)
+Finished game 239 (lmr vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 67.43 +/- 40.41, nElo: 75.57 +/- 43.96
+LOS: 99.96 %, DrawRatio: 35.00 %, PairsRatio: 1.89
+Games: 240, Wins: 120, Losses: 74, Draws: 46, Points: 143.0 (59.58 %)
+Ptnml(0-2): [10, 17, 42, 19, 32], WL/DD Ratio: 7.40
+LLR: 1.48 (50.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 244 of 40000 (base vs lmr)
+Finished game 241 (lmr vs base): 1-0 {White mates}
+Started game 245 of 40000 (lmr vs base)
+Finished game 243 (lmr vs base): 1-0 {White mates}
+Started game 246 of 40000 (base vs lmr)
+Finished game 242 (base vs lmr): 1-0 {White mates}
+Started game 247 of 40000 (lmr vs base)
+Finished game 246 (base vs lmr): 0-1 {Black mates}
+Started game 248 of 40000 (base vs lmr)
+Finished game 245 (lmr vs base): 0-1 {Black mates}
+Started game 249 of 40000 (lmr vs base)
+Finished game 244 (base vs lmr): 0-1 {Black mates}
+Started game 250 of 40000 (base vs lmr)
+Finished game 247 (lmr vs base): 1-0 {White mates}
+Started game 251 of 40000 (lmr vs base)
+Finished game 249 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 252 of 40000 (base vs lmr)
+Finished game 252 (base vs lmr): 0-1 {Black mates}
+Started game 253 of 40000 (lmr vs base)
+Finished game 250 (base vs lmr): 1-0 {White mates}
+Started game 254 of 40000 (base vs lmr)
+Finished game 251 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 255 of 40000 (lmr vs base)
+Finished game 248 (base vs lmr): 1-0 {White mates}
+Started game 256 of 40000 (base vs lmr)
+Finished game 256 (base vs lmr): 0-1 {Black mates}
+Started game 257 of 40000 (lmr vs base)
+Finished game 253 (lmr vs base): 1-0 {White mates}
+Started game 258 of 40000 (base vs lmr)
+Finished game 255 (lmr vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 259 of 40000 (lmr vs base)
+Finished game 254 (base vs lmr): 1/2-1/2 {Draw by insufficient mating material}
+Started game 260 of 40000 (base vs lmr)
+Finished game 258 (base vs lmr): 0-1 {Black mates}
+Started game 261 of 40000 (lmr vs base)
+Finished game 257 (lmr vs base): 0-1 {Black mates}
+Started game 262 of 40000 (base vs lmr)
+Finished game 259 (lmr vs base): 0-1 {Black mates}
+Started game 263 of 40000 (lmr vs base)
+Finished game 260 (base vs lmr): 1/2-1/2 {Draw by insufficient mating material}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 66.27 +/- 38.04, nElo: 75.70 +/- 42.23
+LOS: 99.98 %, DrawRatio: 35.38 %, PairsRatio: 1.90
+Games: 260, Wins: 129, Losses: 80, Draws: 51, Points: 154.5 (59.42 %)
+Ptnml(0-2): [10, 19, 46, 22, 33], WL/DD Ratio: 8.20
+LLR: 1.64 (55.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 264 of 40000 (base vs lmr)
+Finished game 262 (base vs lmr): 1-0 {White mates}
+Started game 265 of 40000 (lmr vs base)
+Finished game 261 (lmr vs base): 0-1 {Black mates}
+Started game 266 of 40000 (base vs lmr)
+Finished game 263 (lmr vs base): 1-0 {White mates}
+Started game 267 of 40000 (lmr vs base)
+Finished game 265 (lmr vs base): 0-1 {Black mates}
+Started game 268 of 40000 (base vs lmr)
+Finished game 264 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 269 of 40000 (lmr vs base)
+Finished game 266 (base vs lmr): 0-1 {Black mates}
+Started game 270 of 40000 (base vs lmr)
+Finished game 267 (lmr vs base): 1-0 {White mates}
+Started game 271 of 40000 (lmr vs base)
+Finished game 268 (base vs lmr): 1-0 {White mates}
+Started game 272 of 40000 (base vs lmr)
+Finished game 270 (base vs lmr): 1-0 {White mates}
+Started game 273 of 40000 (lmr vs base)
+Finished game 269 (lmr vs base): 1-0 {White mates}
+Started game 274 of 40000 (base vs lmr)
+Finished game 271 (lmr vs base): 0-1 {Black mates}
+Started game 275 of 40000 (lmr vs base)
+Finished game 273 (lmr vs base): 1-0 {White mates}
+Started game 276 of 40000 (base vs lmr)
+Finished game 274 (base vs lmr): 0-1 {Black mates}
+Started game 277 of 40000 (lmr vs base)
+Finished game 272 (base vs lmr): 0-1 {Black mates}
+Started game 278 of 40000 (base vs lmr)
+Finished game 275 (lmr vs base): 0-1 {Black mates}
+Started game 279 of 40000 (lmr vs base)
+Finished game 276 (base vs lmr): 0-1 {Black mates}
+Started game 280 of 40000 (base vs lmr)
+Finished game 280 (base vs lmr): 1-0 {White mates}
+Started game 281 of 40000 (lmr vs base)
+Finished game 277 (lmr vs base): 1-0 {White mates}
+Started game 282 of 40000 (base vs lmr)
+Finished game 279 (lmr vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 63.18 +/- 36.30, nElo: 72.94 +/- 40.84
+LOS: 99.98 %, DrawRatio: 37.41 %, PairsRatio: 1.90
+Games: 278, Wins: 138, Losses: 88, Draws: 52, Points: 164.0 (58.99 %)
+Ptnml(0-2): [11, 19, 52, 23, 34], WL/DD Ratio: 9.40
+LLR: 1.70 (57.7%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 283 of 40000 (lmr vs base)
+Finished game 281 (lmr vs base): 1-0 {White mates}
+Started game 284 of 40000 (base vs lmr)
+Finished game 278 (base vs lmr): 1-0 {White mates}
+Started game 285 of 40000 (lmr vs base)
+Finished game 282 (base vs lmr): 1-0 {White mates}
+Started game 286 of 40000 (base vs lmr)
+Finished game 284 (base vs lmr): 0-1 {Black mates}
+Started game 287 of 40000 (lmr vs base)
+Finished game 286 (base vs lmr): 1-0 {White mates}
+Started game 288 of 40000 (base vs lmr)
+Finished game 287 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 289 of 40000 (lmr vs base)
+Finished game 285 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 290 of 40000 (base vs lmr)
+Finished game 283 (lmr vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 291 of 40000 (lmr vs base)
+Finished game 288 (base vs lmr): 0-1 {Black mates}
+Started game 292 of 40000 (base vs lmr)
+Finished game 291 (lmr vs base): 1-0 {White mates}
+Started game 293 of 40000 (lmr vs base)
+Finished game 289 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 294 of 40000 (base vs lmr)
+Finished game 292 (base vs lmr): 0-1 {Black mates}
+Started game 295 of 40000 (lmr vs base)
+Finished game 290 (base vs lmr): 0-1 {Black mates}
+Started game 296 of 40000 (base vs lmr)
+Finished game 294 (base vs lmr): 0-1 {Black mates}
+Started game 297 of 40000 (lmr vs base)
+Finished game 296 (base vs lmr): 1-0 {White mates}
+Started game 298 of 40000 (base vs lmr)
+Finished game 293 (lmr vs base): 1-0 {White mates}
+Started game 299 of 40000 (lmr vs base)
+Finished game 295 (lmr vs base): 1-0 {White mates}
+Started game 300 of 40000 (base vs lmr)
+Finished game 299 (lmr vs base): 1-0 {White mates}
+Started game 301 of 40000 (lmr vs base)
+Finished game 300 (base vs lmr): 1-0 {White mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 66.08 +/- 34.69, nElo: 77.23 +/- 39.45
+LOS: 99.99 %, DrawRatio: 37.58 %, PairsRatio: 2.00
+Games: 298, Wins: 149, Losses: 93, Draws: 56, Points: 177.0 (59.40 %)
+Ptnml(0-2): [11, 20, 56, 26, 36], WL/DD Ratio: 10.20
+LLR: 1.94 (66.0%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 302 of 40000 (base vs lmr)
+Finished game 297 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 303 of 40000 (lmr vs base)
+Finished game 298 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 304 of 40000 (base vs lmr)
+Finished game 301 (lmr vs base): 1-0 {White mates}
+Started game 305 of 40000 (lmr vs base)
+Finished game 303 (lmr vs base): 0-1 {Black mates}
+Started game 306 of 40000 (base vs lmr)
+Finished game 304 (base vs lmr): 1-0 {White mates}
+Started game 307 of 40000 (lmr vs base)
+Finished game 305 (lmr vs base): 1-0 {White mates}
+Started game 308 of 40000 (base vs lmr)
+Finished game 306 (base vs lmr): 0-1 {Black mates}
+Started game 309 of 40000 (lmr vs base)
+Finished game 302 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 310 of 40000 (base vs lmr)
+Finished game 307 (lmr vs base): 0-1 {Black mates}
+Started game 311 of 40000 (lmr vs base)
+Finished game 308 (base vs lmr): 0-1 {Black mates}
+Started game 312 of 40000 (base vs lmr)
+Finished game 310 (base vs lmr): 0-1 {Black mates}
+Started game 313 of 40000 (lmr vs base)
+Finished game 313 (lmr vs base): 1-0 {White mates}
+Started game 314 of 40000 (base vs lmr)
+Finished game 309 (lmr vs base): 0-1 {Black mates}
+Started game 315 of 40000 (lmr vs base)
+Finished game 312 (base vs lmr): 0-1 {Black mates}
+Started game 316 of 40000 (base vs lmr)
+Finished game 314 (base vs lmr): 1-0 {White mates}
+Started game 317 of 40000 (lmr vs base)
+Finished game 311 (lmr vs base): 0-1 {Black mates}
+Started game 318 of 40000 (base vs lmr)
+Finished game 315 (lmr vs base): 1-0 {White mates}
+Started game 319 of 40000 (lmr vs base)
+Finished game 317 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 320 of 40000 (base vs lmr)
+Finished game 316 (base vs lmr): 0-1 {Black mates}
+Started game 321 of 40000 (lmr vs base)
+Finished game 319 (lmr vs base): 1-0 {White mates}
+Started game 322 of 40000 (base vs lmr)
+Finished game 318 (base vs lmr): 1-0 {White mates}
+Started game 323 of 40000 (lmr vs base)
+Finished game 323 (lmr vs base): 1-0 {White mates}
+Started game 324 of 40000 (base vs lmr)
+Finished game 322 (base vs lmr): 0-1 {Black mates}
+Started game 325 of 40000 (lmr vs base)
+Finished game 320 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 64.80 +/- 33.32, nElo: 76.02 +/- 38.07
+LOS: 100.00 %, DrawRatio: 38.12 %, PairsRatio: 2.00
+Games: 320, Wins: 159, Losses: 100, Draws: 61, Points: 189.5 (59.22 %)
+Ptnml(0-2): [12, 21, 61, 28, 38], WL/DD Ratio: 9.17
+LLR: 2.06 (69.9%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 326 of 40000 (base vs lmr)
+Finished game 321 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 327 of 40000 (lmr vs base)
+Finished game 325 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 328 of 40000 (base vs lmr)
+Finished game 324 (base vs lmr): 0-1 {Black mates}
+Started game 329 of 40000 (lmr vs base)
+Finished game 328 (base vs lmr): 1-0 {White mates}
+Started game 330 of 40000 (base vs lmr)
+Finished game 326 (base vs lmr): 0-1 {Black mates}
+Started game 331 of 40000 (lmr vs base)
+Finished game 327 (lmr vs base): 0-1 {Black mates}
+Started game 332 of 40000 (base vs lmr)
+Finished game 331 (lmr vs base): 1-0 {White mates}
+Started game 333 of 40000 (lmr vs base)
+Finished game 329 (lmr vs base): 1-0 {White mates}
+Started game 334 of 40000 (base vs lmr)
+Finished game 330 (base vs lmr): 0-1 {Black mates}
+Started game 335 of 40000 (lmr vs base)
+Finished game 335 (lmr vs base): 1-0 {White mates}
+Started game 336 of 40000 (base vs lmr)
+Finished game 334 (base vs lmr): 0-1 {Black mates}
+Started game 337 of 40000 (lmr vs base)
+Finished game 332 (base vs lmr): 0-1 {Black mates}
+Started game 338 of 40000 (base vs lmr)
+Finished game 333 (lmr vs base): 0-1 {Black mates}
+Started game 339 of 40000 (lmr vs base)
+Finished game 337 (lmr vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 340 of 40000 (base vs lmr)
+Finished game 338 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 341 of 40000 (lmr vs base)
+Finished game 336 (base vs lmr): 0-1 {Black mates}
+Started game 342 of 40000 (base vs lmr)
+Finished game 339 (lmr vs base): 0-1 {Black mates}
+Started game 343 of 40000 (lmr vs base)
+Finished game 340 (base vs lmr): 0-1 {Black mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 69.37 +/- 32.70, nElo: 80.72 +/- 36.93
+LOS: 100.00 %, DrawRatio: 37.65 %, PairsRatio: 2.12
+Games: 340, Wins: 171, Losses: 104, Draws: 65, Points: 203.5 (59.85 %)
+Ptnml(0-2): [13, 21, 64, 30, 42], WL/DD Ratio: 8.14
+LLR: 2.29 (77.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 344 of 40000 (base vs lmr)
+Finished game 343 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 345 of 40000 (lmr vs base)
+Finished game 342 (base vs lmr): 0-1 {Black mates}
+Started game 346 of 40000 (base vs lmr)
+Finished game 341 (lmr vs base): 1-0 {White mates}
+Started game 347 of 40000 (lmr vs base)
+Finished game 346 (base vs lmr): 0-1 {Black mates}
+Started game 348 of 40000 (base vs lmr)
+Finished game 345 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 349 of 40000 (lmr vs base)
+Finished game 347 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 350 of 40000 (base vs lmr)
+Finished game 348 (base vs lmr): 0-1 {Black mates}
+Started game 351 of 40000 (lmr vs base)
+Finished game 344 (base vs lmr): 0-1 {Black mates}
+Started game 352 of 40000 (base vs lmr)
+Finished game 351 (lmr vs base): 0-1 {Black mates}
+Started game 353 of 40000 (lmr vs base)
+Finished game 350 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 354 of 40000 (base vs lmr)
+Finished game 349 (lmr vs base): 1-0 {White mates}
+Started game 355 of 40000 (lmr vs base)
+Finished game 353 (lmr vs base): 0-1 {Black mates}
+Started game 356 of 40000 (base vs lmr)
+Finished game 352 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 357 of 40000 (lmr vs base)
+Finished game 355 (lmr vs base): 1-0 {White mates}
+Started game 358 of 40000 (base vs lmr)
+Finished game 356 (base vs lmr): 0-1 {Black mates}
+Started game 359 of 40000 (lmr vs base)
+Finished game 354 (base vs lmr): 1/2-1/2 {Draw by insufficient mating material}
+Started game 360 of 40000 (base vs lmr)
+Finished game 357 (lmr vs base): 0-1 {Black mates}
+Started game 361 of 40000 (lmr vs base)
+Finished game 359 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 362 of 40000 (base vs lmr)
+Finished game 358 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 363 of 40000 (lmr vs base)
+Finished game 360 (base vs lmr): 0-1 {Black mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 71.44 +/- 31.75, nElo: 83.32 +/- 35.89
+LOS: 100.00 %, DrawRatio: 35.56 %, PairsRatio: 2.14
+Games: 360, Wins: 180, Losses: 107, Draws: 73, Points: 216.5 (60.14 %)
+Ptnml(0-2): [13, 24, 64, 35, 44], WL/DD Ratio: 8.14
+LLR: 2.50 (84.8%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 364 of 40000 (base vs lmr)
+Finished game 364 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 365 of 40000 (lmr vs base)
+Finished game 362 (base vs lmr): 0-1 {Black mates}
+Started game 366 of 40000 (base vs lmr)
+Finished game 363 (lmr vs base): 1-0 {White mates}
+Started game 367 of 40000 (lmr vs base)
+Finished game 361 (lmr vs base): 0-1 {Black mates}
+Started game 368 of 40000 (base vs lmr)
+Finished game 366 (base vs lmr): 0-1 {Black mates}
+Started game 369 of 40000 (lmr vs base)
+Finished game 367 (lmr vs base): 1-0 {White mates}
+Started game 370 of 40000 (base vs lmr)
+Finished game 368 (base vs lmr): 0-1 {Black mates}
+Started game 371 of 40000 (lmr vs base)
+Finished game 369 (lmr vs base): 0-1 {Black mates}
+Started game 372 of 40000 (base vs lmr)
+Finished game 370 (base vs lmr): 1-0 {White mates}
+Started game 373 of 40000 (lmr vs base)
+Finished game 365 (lmr vs base): 1-0 {White mates}
+Started game 374 of 40000 (base vs lmr)
+Finished game 371 (lmr vs base): 1-0 {White mates}
+Started game 375 of 40000 (lmr vs base)
+Finished game 373 (lmr vs base): 0-1 {Black mates}
+Started game 376 of 40000 (base vs lmr)
+Finished game 372 (base vs lmr): 0-1 {Black mates}
+Started game 377 of 40000 (lmr vs base)
+Finished game 376 (base vs lmr): 1-0 {White mates}
+Started game 378 of 40000 (base vs lmr)
+Finished game 377 (lmr vs base): 1-0 {White mates}
+Started game 379 of 40000 (lmr vs base)
+Finished game 378 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 380 of 40000 (base vs lmr)
+Finished game 375 (lmr vs base): 1-0 {White mates}
+Started game 381 of 40000 (lmr vs base)
+Finished game 374 (base vs lmr): 1/2-1/2 {Draw by fifty moves rule}
+Started game 382 of 40000 (base vs lmr)
+Finished game 380 (base vs lmr): 1-0 {White mates}
+Started game 383 of 40000 (lmr vs base)
+Finished game 382 (base vs lmr): 0-1 {Black mates}
+Started game 384 of 40000 (base vs lmr)
+Finished game 381 (lmr vs base): 1-0 {White mates}
+Started game 385 of 40000 (lmr vs base)
+Finished game 379 (lmr vs base): 0-1 {Black mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 71.95 +/- 31.34, nElo: 82.55 +/- 34.84
+LOS: 100.00 %, DrawRatio: 34.55 %, PairsRatio: 2.12
+Games: 382, Wins: 192, Losses: 114, Draws: 76, Points: 230.0 (60.21 %)
+Ptnml(0-2): [15, 25, 66, 37, 48], WL/DD Ratio: 8.43
+LLR: 2.58 (87.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 386 of 40000 (base vs lmr)
+Finished game 386 (base vs lmr): 1-0 {White mates}
+Started game 387 of 40000 (lmr vs base)
+Finished game 383 (lmr vs base): 0-1 {Black mates}
+Started game 388 of 40000 (base vs lmr)
+Finished game 384 (base vs lmr): 1/2-1/2 {Draw by insufficient mating material}
+Started game 389 of 40000 (lmr vs base)
+Finished game 385 (lmr vs base): 1-0 {White mates}
+Started game 390 of 40000 (base vs lmr)
+Finished game 387 (lmr vs base): 1-0 {White mates}
+Started game 391 of 40000 (lmr vs base)
+Finished game 389 (lmr vs base): 1-0 {White mates}
+Started game 392 of 40000 (base vs lmr)
+Finished game 388 (base vs lmr): 1-0 {White mates}
+Started game 393 of 40000 (lmr vs base)
+Finished game 392 (base vs lmr): 1-0 {White mates}
+Started game 394 of 40000 (base vs lmr)
+Finished game 390 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 395 of 40000 (lmr vs base)
+Finished game 393 (lmr vs base): 1-0 {White mates}
+Started game 396 of 40000 (base vs lmr)
+Finished game 391 (lmr vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 397 of 40000 (lmr vs base)
+Finished game 396 (base vs lmr): 0-1 {Black mates}
+Started game 398 of 40000 (base vs lmr)
+Finished game 395 (lmr vs base): 0-1 {Black mates}
+Started game 399 of 40000 (lmr vs base)
+Finished game 397 (lmr vs base): 1-0 {White mates}
+Started game 400 of 40000 (base vs lmr)
+Finished game 399 (lmr vs base): 0-1 {Black mates}
+Started game 401 of 40000 (lmr vs base)
+Finished game 394 (base vs lmr): 0-1 {Black mates}
+Started game 402 of 40000 (base vs lmr)
+Finished game 398 (base vs lmr): 0-1 {Black mates}
+Started game 403 of 40000 (lmr vs base)
+Finished game 400 (base vs lmr): 0-1 {Black mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 71.34 +/- 30.43, nElo: 82.32 +/- 34.05
+LOS: 100.00 %, DrawRatio: 35.00 %, PairsRatio: 2.10
+Games: 400, Wins: 201, Losses: 120, Draws: 79, Points: 240.5 (60.12 %)
+Ptnml(0-2): [15, 27, 70, 38, 50], WL/DD Ratio: 9.00
+LLR: 2.72 (92.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 404 of 40000 (base vs lmr)
+Finished game 401 (lmr vs base): 1-0 {White mates}
+Started game 405 of 40000 (lmr vs base)
+Finished game 402 (base vs lmr): 1/2-1/2 {Draw by insufficient mating material}
+Started game 406 of 40000 (base vs lmr)
+Finished game 403 (lmr vs base): 0-1 {Black mates}
+Started game 407 of 40000 (lmr vs base)
+Finished game 404 (base vs lmr): 1-0 {White mates}
+Started game 408 of 40000 (base vs lmr)
+Finished game 405 (lmr vs base): 1-0 {White mates}
+Started game 409 of 40000 (lmr vs base)
+Finished game 407 (lmr vs base): 1-0 {White mates}
+Started game 410 of 40000 (base vs lmr)
+Finished game 406 (base vs lmr): 0-1 {Black mates}
+Started game 411 of 40000 (lmr vs base)
+Finished game 408 (base vs lmr): 0-1 {Black mates}
+Started game 412 of 40000 (base vs lmr)
+Finished game 409 (lmr vs base): 0-1 {Black mates}
+Started game 413 of 40000 (lmr vs base)
+Finished game 410 (base vs lmr): 0-1 {Black mates}
+Started game 414 of 40000 (base vs lmr)
+Finished game 411 (lmr vs base): 1-0 {White mates}
+Started game 415 of 40000 (lmr vs base)
+Finished game 412 (base vs lmr): 1-0 {White mates}
+Started game 416 of 40000 (base vs lmr)
+Finished game 413 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 417 of 40000 (lmr vs base)
+Finished game 415 (lmr vs base): 1-0 {White mates}
+Started game 418 of 40000 (base vs lmr)
+Finished game 414 (base vs lmr): 0-1 {Black mates}
+Started game 419 of 40000 (lmr vs base)
+Finished game 418 (base vs lmr): 1-0 {White mates}
+Started game 420 of 40000 (base vs lmr)
+Finished game 417 (lmr vs base): 1-0 {White mates}
+Started game 421 of 40000 (lmr vs base)
+Finished game 416 (base vs lmr): 1-0 {White mates}
+Started game 422 of 40000 (base vs lmr)
+Finished game 420 (base vs lmr): 1-0 {White mates}
+Started game 423 of 40000 (lmr vs base)
+Finished game 419 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 70.44 +/- 29.64, nElo: 81.36 +/- 33.23
+LOS: 100.00 %, DrawRatio: 35.24 %, PairsRatio: 2.09
+Games: 420, Wins: 211, Losses: 127, Draws: 82, Points: 252.0 (60.00 %)
+Ptnml(0-2): [16, 28, 74, 40, 52], WL/DD Ratio: 9.57
+LLR: 2.83 (95.9%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 424 of 40000 (base vs lmr)
+Finished game 421 (lmr vs base): 1-0 {White mates}
+Started game 425 of 40000 (lmr vs base)
+Finished game 423 (lmr vs base): 0-1 {Black mates}
+Started game 426 of 40000 (base vs lmr)
+Finished game 422 (base vs lmr): 0-1 {Black mates}
+Started game 427 of 40000 (lmr vs base)
+Finished game 424 (base vs lmr): 0-1 {Black mates}
+Started game 428 of 40000 (base vs lmr)
+Finished game 425 (lmr vs base): 0-1 {Black mates}
+Started game 429 of 40000 (lmr vs base)
+Finished game 427 (lmr vs base): 0-1 {Black mates}
+Started game 430 of 40000 (base vs lmr)
+Finished game 428 (base vs lmr): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 431 of 40000 (lmr vs base)
+Finished game 426 (base vs lmr): 0-1 {Black mates}
+Started game 432 of 40000 (base vs lmr)
+Finished game 430 (base vs lmr): 0-1 {Black mates}
+Started game 433 of 40000 (lmr vs base)
+Finished game 429 (lmr vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 434 of 40000 (base vs lmr)
+Finished game 431 (lmr vs base): 0-1 {Black mates}
+Started game 435 of 40000 (lmr vs base)
+Finished game 433 (lmr vs base): 1-0 {White mates}
+Started game 436 of 40000 (base vs lmr)
+Finished game 432 (base vs lmr): 0-1 {Black mates}
+Started game 437 of 40000 (lmr vs base)
+Finished game 434 (base vs lmr): 0-1 {Black mates}
+--------------------------------------------------
+Results of lmr vs base (100000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 71.44 +/- 29.09, nElo: 82.78 +/- 32.69
+LOS: 100.00 %, DrawRatio: 35.48 %, PairsRatio: 2.11
+Games: 434, Wins: 219, Losses: 131, Draws: 84, Points: 261.0 (60.14 %)
+Ptnml(0-2): [16, 29, 77, 41, 54], WL/DD Ratio: 10.00
+LLR: 2.98 (101.2%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+SPRT ([0.00, 10.00]) completed - H1 was accepted
+Finished match
+Total Time: 00:01:35 (hours:minutes:seconds)
+
+# runner output ends
+# note: any Elo figure above is printed by the runner, biased by early stopping, and not an estimate
+# note: the runner prints 'H1 was accepted' whenever the last scheduled game ends inside the bounds; the verdict below comes from the LLR and the bounds
+# footer games in PGN: 434
+# footer terminations: normal 434
+# footer time forfeits: 0
+# footer illegal moves: 0
+# footer abandoned (disconnect or stall; fastchess counts crashes here): 0
+# footer unterminated in the PGN: 0
+# footer cap hits (maxmoves draws): 0
+# footer duplicate openings: 0
+# footer round to book line check: pass
+# footer population: first 217 complete pairs in completion order
+# footer pentanomial recount (LL, LD, WL, DD, WD, WW): 16, 29, 70, 7, 41, 54
+# footer pentanomial recount as Ptnml(0-2): [16, 29, 77, 41, 54]
+# footer runner Ptnml(0-2): [16, 29, 77, 41, 54]
+# footer recount equals runner counts: yes
+# footer complete pairs beyond the population: 0
+# footer complete games whose pair is incomplete, not counted: 0
+# footer games started but not finished at the stop (not in the PGN): 3
+# footer   game 435 (lmr vs base), round 218
+# footer   game 436 (base vs lmr), round 218
+# footer   game 437 (lmr vs base), round 219
+# footer Finished game lines equal games in PGN: yes (434)
+# footer LLR bounds: (-2.9444, 2.9444)
+# footer independent LLR from runner counts: 2.980163
+# footer independent LLR from recount: 2.980163
+# footer LLR with theta solved exactly (information): 2.980164
+# footer runner LLR (printed): 2.98
+# footer uci options (engine log): base: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material | option name PVS type check default true | option name NullMove type check default true | option name LMR type check default false; lmr: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material | option name PVS type check default true | option name NullMove type check default true | option name LMR type check default false
+# footer options sent (engine log): base: setoption name Evaluator value HCE x437, setoption name Hash value 16 x437, setoption name LMR value false x437, setoption name NullMove value true x437, setoption name PVS value true x437; lmr: setoption name Evaluator value HCE x437, setoption name Hash value 16 x437, setoption name LMR value true x437, setoption name NullMove value true x437, setoption name PVS value true x437
+# footer Threads sent: none
+# footer PGN SHA-256: d4680bd86bf5b30cd90756c9e717ca7af7fdef2b69f4d792d548fe6715d1e78f
+# footer engine log SHA-256: 7044f06af004ee9d992664a5fae7bc877ff480d7be3bde29530a881199e06596
+# footer verdict (from LLR and bounds): H1 accepted
+# footer status: valid
