@@ -711,3 +711,39 @@ Rejected: raising the limit of 4; conditions fitted to these positions; leaving 
 Spec edit (2026-12-30): INV-S2 now scopes the mate distance promise to the mate suite with null move pruning and late move reductions both off, and records what the suites measured with both on: 0 to 2 extra plies in the mate suite, 0 to 4 in the zugzwang suite and 1 to 4 in the late quiet move suite. It also names the mates that are not found within 4 extra plies: `mate4_rook_cut` by material with a table, `knight_rook_knight` in every configuration, and `knight_queen` by the HCE with the table off. These numbers replace those of null move pruning alone, which stay in D-041 and stay pinned. `tests/oracle/late_quiet_suite_test.cpp` is added to the tests that enforce the row. Reason: late move reductions are on by default since the verdict of D-042, and the old row did not mention them.
 
 Revisit when: late move reductions are removed (the runs and pins with them on then go too, and the three positions stay and run without them), or another feature that prunes or reduces is added.
+
+## D-044 Aspiration windows behind a switch, off until their match (2026-12-30)
+
+Status: off by default until its match.
+
+Decision, search: with the feature on, an iteration of depth 4 or more first searches the root with the window (p - 30, p + 30), in centipawns, where p is the score of the last completed iteration. If the score is not above alpha, only alpha widens, to p - 120 and then to minus infinity. If it is not below beta, only beta widens, to p + 120 and then to infinity. The root is searched again until the score lies inside the window. The window is full from the start below depth 4 and when p is a mate score, and it is full for the rest of an iteration once one of its searches returned a mate score. The numbers were fixed before the feature was written and are not tuned against a test, a suite or the match.
+
+Decision, switch: `SearchFeatures::aspiration` and the UCI `check` option `Aspiration`, as for the other features (D-038, D-040, D-042). The default is off, so `bench` keeps its total. It is turned on only if the match below accepts H1; otherwise the code is removed.
+
+Decision, interruption: if the node limit or `stop` ends any search of an iteration, the answer is that of the last completed iteration: its move, its score and its depth. After a fail high, the move that failed high is not returned, although it is probably better, because it would be the use of an unfinished iteration that D-018 leaves out until it is measured. After a fail low, the previous move is returned although its score is known to have dropped, because no better move is known. An iteration that starts with a window always has a completed one before it.
+
+Details:
+
+- A score equal to a bound is a failure. At alpha it is only an upper bound, at beta only a lower one.
+- Each side widens at most twice, so an iteration takes at most five searches. Both sides can fail in one iteration, because the table, null move pruning and late move reductions let a score depend on the window. Each side therefore keeps its own step.
+- After a fail low the best move of the previous iteration goes first again; after a fail high, the move that failed high does. This affects the move order only: the first root move of every search sets the best move again, and an interrupted iteration never reads it. So it can change node counts, and which of several equal moves is returned, but no score.
+- All searches of an iteration count their nodes, towards the limit and in the reported total. `on_iteration`, and with it the `info` line, is called only for a score inside the window. No bounds are printed.
+- Killers, history and table entries of a failed search stay. The root stores a bound then, but it is never cut off by its own entry.
+
+Limits:
+
+- The windows prune nothing themselves. Without a table, null move pruning and late move reductions, a score inside the window is that of the full window. With them scores can change, because the bounds in the tree decide where those features act. The mates that this delays or brings forward are measured and pinned separately.
+- An iteration whose repeated search is cut off by the node limit is lost, with everything the failed search showed.
+
+Decision, tests:
+
+- `SearchScoreChange` holds positions whose plain full-width score leaves the window: past 30, past 120, by just 30 and just 120, on both sides, and jumps to a winning and to a losing mate. They were chosen from the plain scores by a seeded random search and committed before the feature was written. The comparisons with the plain negamax run on them with the windows alone and with PVS.
+- The second search written in the test file (D-042) gained these rules. Node count, score, move and the exact node limit must agree with the engine, in positions that fail low, fail high, and fail on both sides of one iteration.
+- `SearchAspiration.AnInterruptedRepeatedSearchLeavesTheLastCompletedIteration` stops repeated searches after a fail high and after a fail low, at limits taken from that second search. `SearchAspiration.FailedSearchesCountTowardsTheNodeLimit` checks that a failed search uses up the limit.
+- Every test that compares with a full-width search, a value worked out by hand or a pinned count states `aspiration = false`.
+
+Decision, match: aspiration on against off, with PVS, null move pruning and late move reductions on in both, at 100,000 nodes per move and bounds [0, 5], up to 80,000 pairs. The bounds ask for a gain, but a small one, since the windows only save nodes and the repeated searches cost some of them again. A small difference takes more games, hence the higher limit of pairs. The openings start at line 140,001 of the shuffled book, after the lines reserved by the earlier configs. All four switches are sent to both engines, so the config keeps its meaning when a default changes. Matches at fixed nodes ignore speed.
+
+Rejected: windows that grow by a formula (more constants to choose, to be tested on their own); widening both sides after a failure (the side that did not fail is still a valid guess); returning the move that failed high from an interrupted iteration (a second feature, to be tested on its own); printing `lowerbound` and `upperbound` lines (nothing reads them).
+
+Revisit when: the match is decided, or the constants or the rule for interrupted iterations are to change, which needs a match of its own.
