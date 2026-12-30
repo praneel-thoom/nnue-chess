@@ -1,6 +1,6 @@
 // How much deeper than necessary a search must go before it reports a known mate exactly. Null move
 // pruning and late move reductions can delay a mate, so the suites that switch them on pin this
-// number for every position (docs/decisions.md D-041).
+// number for every position (docs/decisions.md D-041, D-043).
 #pragma once
 
 #include <cstddef>

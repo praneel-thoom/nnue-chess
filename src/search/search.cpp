@@ -88,11 +88,12 @@ SearchResult Searcher::run() {
       so_far.nodes = nodes_;
       limits_.on_iteration(so_far);
     }
-    // Without null move pruning every line of `depth` plies has been searched: only alpha-beta
-    // cuts lines off, and a table entry replaces a search only if it is at least as deep. So no
-    // shorter mate exists and going deeper cannot change the score, apart from the path dependence
-    // that remains in table scores (see is_independent_of_history). A longer mate, found by
-    // quiescence or a deeper entry, does not stop the search: there may be a shorter one between.
+    // Without null move pruning and late move reductions every line of `depth` plies has been
+    // searched: only alpha-beta cuts lines off, and a table entry replaces a search only if it is
+    // at least as deep. So no shorter mate exists and going deeper cannot change the score, apart
+    // from the path dependence that remains in table scores (see is_independent_of_history). A
+    // longer mate, found by quiescence or a deeper entry, does not stop the search: there may be a
+    // shorter one between.
     //
     // With null move pruning a pass may have cut off the line of a shorter mate, and late move
     // reductions may have searched one of its quiet moves too shallowly to see it. The mate found
