@@ -4,6 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+
+# A new push to a pull request cancels the run of the older one. Every other run has a group of its
+# own, so a push to main is always checked to the end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -11,7 +18,54 @@ permissions:
 env:
   CTEST_OUTPUT_ON_FAILURE: "1"
 
+# Pull requests run on Linux only. The macOS jobs run on pushes to main and on manual dispatch; Apple
+# clang and NEON are checked on a local Mac before a push (docs/decisions.md D-039).
 jobs:
+  # Decides whether the C++ jobs run. They are skipped only when every file a pull request changes is
+  # on the list below (in any of its commits, since each one reaches main), none of which a C++ target or a ctest reads. This is a job and not a
+  # workflow-level paths-ignore, which would skip gitleaks and format too.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      cpp: ${{ steps.filter.outputs.cpp }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      # Anything unexpected (a git error, no files, a quoted file name) runs the C++ jobs. Per commit
+      # and not the net diff: a change to bench/signature.txt that a later commit reverts must still
+      # reach the signature commits check.
+      # --no-renames: a file moved out of src/ must show its old path too.
+      - name: filter
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          cpp=true
+          if [ "$EVENT" = pull_request ] && files=$(git log -m --format= --name-only --no-renames "$BASE..HEAD") && [ -n "$files" ]; then
+            cpp=false
+            while IFS= read -r file; do
+              case "$file" in
+                README.md | docs/* | train/* | sprt/* | bench/results/* | data-manifests/*) ;;
+                *) cpp=true; echo "needs the C++ jobs: $file" ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "cpp=$cpp"
+          echo "cpp=$cpp" >> "$GITHUB_OUTPUT"
+      # The head commit of every pull request states the bench total (D-021), and sprt/run.sh reads
+      # that line. bench-signature checks it against a build. When that job is skipped the engine is
+      # unchanged, so the line must equal bench/signature.txt.
+      - name: commit message Bench line without a build
+        if: steps.filter.outputs.cpp == 'false'
+        run: |
+          expected=$(cat bench/signature.txt)
+          stated=$(git log -1 --format=%B HEAD | tr -d '\r' | sed -nE 's/^Bench: ([0-9]+)$/\1/p' | sort -u)
+          echo "bench/signature.txt: $expected; commit message: ${stated:-no Bench line}"
+          [ -n "$expected" ] && [ "$stated" = "$expected" ]
+
   format:
     runs-on: ubuntu-24.04
     steps:
@@ -28,6 +82,8 @@ jobs:
           [ -z "$files" ] || clang-format -n -Werror $files
 
   linux-gcc-avx2:
+    needs: changes
+    if: needs.changes.outputs.cpp == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -41,6 +97,8 @@ jobs:
         run: cd build && ctest -L "fast|oracle" -j 4
 
   linux-clang-asan-ubsan:
+    needs: changes
+    if: needs.changes.outputs.cpp == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -53,8 +111,11 @@ jobs:
       - name: test
         run: cd build && ctest -L "fast|oracle" -j 4
 
+  # timeout-minutes limits a running job, not the wait for a runner.
   macos-arm64-neon:
+    if: github.event_name != 'pull_request'
     runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - name: deps
@@ -66,34 +127,31 @@ jobs:
       - name: test
         run: cd build && ctest -L "fast|oracle" -j 3
 
-  # INV-S1 and INV-I2 (docs/decisions.md D-021, D-025). On every event each build's bench total
-  # must equal bench/signature.txt. On pull requests it must also equal the head commit's
+  # INV-S1 and INV-I2 (docs/decisions.md D-021, D-025). Whenever the C++ jobs run, each build's
+  # bench total must equal bench/signature.txt. On pull requests it must also equal the head commit's
   # "Bench: <total>" line. In the GCC entry, every commit of the pull request or push that changes
   # bench/signature.txt must state the new value on such a line. The bench output is uploaded
-  # before any check runs, so bench-agreement still compares the three builds when a check fails.
+  # before any check runs, so bench-agreement still compares the builds when a check fails.
+  # The macOS build is the separate job bench-signature-macos, because a job's "if" cannot read the
+  # matrix.
   bench-signature:
+    needs: changes
+    if: needs.changes.outputs.cpp == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: linux-gcc-avx2
-            os: ubuntu-24.04
             cxx: g++
             pkg: g++
             simd: AVX2
           - name: linux-clang-scalar
-            os: ubuntu-24.04
             cxx: clang++
             # The compiler binary is clang++, the Ubuntu package is clang.
             pkg: clang
             simd: SCALAR
-          - name: macos-clang-neon
-            os: macos-15
-            cxx: ""
-            pkg: ""
-            simd: NEON
     name: bench-signature (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
@@ -106,17 +164,9 @@ jobs:
           # in Actions expressions, and the repository is small.
           fetch-depth: 0
       - name: deps
-        run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then
-            sudo apt-get update && sudo apt-get install -y ninja-build ${{ matrix.pkg }}
-          else
-            brew install ninja
-          fi
+        run: sudo apt-get update && sudo apt-get install -y ninja-build ${{ matrix.pkg }}
       - name: configure
-        run: |
-          compiler=""
-          [ -z "${{ matrix.cxx }}" ] || compiler="-DCMAKE_CXX_COMPILER=${{ matrix.cxx }}"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release $compiler -DNNUE_SIMD=${{ matrix.simd }} -DNNUE_BUILD_TESTS=OFF -DNNUE_WERROR=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DNNUE_SIMD=${{ matrix.simd }} -DNNUE_BUILD_TESTS=OFF -DNNUE_WERROR=ON
       - name: build
         run: ninja -C build engine
       - name: bench
@@ -142,17 +192,55 @@ jobs:
         run: cmake -DSIGNATURE=bench/signature.txt -DBENCH_OUTPUT=bench-${{ matrix.name }}.txt -P cmake/check_bench_signature.cmake
       # One entry is enough: the check reads only git history. On a pull request the range is
       # merge-base(base, head)..head; on a push, the commits the push added. The script fails on an
-      # empty or unresolvable range, so wrong wiring cannot pass silently.
+      # empty or unresolvable range, so wrong wiring cannot pass silently. A manual run has no range.
       - name: signature commits
-        if: ${{ !cancelled() && matrix.name == 'linux-gcc-avx2' }}
+        if: ${{ !cancelled() && matrix.name == 'linux-gcc-avx2' && github.event_name != 'workflow_dispatch' }}
         run: cmake -DBASE=${{ github.event.pull_request.base.sha || github.event.before }} -DHEAD=${{ github.event.pull_request.head.sha || github.sha }} -P cmake/check_signature_commits.cmake
 
-  # Every event: the three builds must print the same bench output, line for line. Runs even when
-  # an entry of bench-signature failed a check, so cross-platform agreement (INV-S1) is still
-  # reported; an entry that produced no output fails the count check below.
+  bench-signature-macos:
+    if: github.event_name != 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: deps
+        run: brew install ninja
+      - name: configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_SIMD=NEON -DNNUE_BUILD_TESTS=OFF -DNNUE_WERROR=ON
+      - name: build
+        run: ninja -C build engine
+      - name: bench
+        run: |
+          build/engine bench > bench-macos-clang-neon.txt
+          cat bench-macos-clang-neon.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bench-macos-clang-neon
+          path: bench-macos-clang-neon.txt
+      - name: signature file
+        run: cmake -DSIGNATURE=bench/signature.txt -DBENCH_OUTPUT=bench-macos-clang-neon.txt -P cmake/check_bench_signature.cmake
+
+  # INV-S1: the builds must print the same bench output, line for line. Runs even when an entry of
+  # bench-signature failed a check, so agreement is still reported; a build that produced no output
+  # makes diff fail on the missing file. The macOS comparison is a job of its own, so that a missing
+  # macOS runner does not hide or fail the Linux result.
   bench-agreement:
-    needs: bench-signature
-    if: ${{ !cancelled() }}
+    needs: [changes, bench-signature]
+    if: ${{ !cancelled() && needs.changes.outputs.cpp == 'true' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bench-linux-*
+          merge-multiple: true
+      - name: compare
+        run: |
+          tail -n 1 bench-linux-*.txt
+          diff bench-linux-gcc-avx2.txt bench-linux-clang-scalar.txt
+
+  bench-agreement-macos:
+    needs: [bench-signature, bench-signature-macos]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v8
@@ -161,18 +249,8 @@ jobs:
           merge-multiple: true
       - name: compare
         run: |
-          ls bench-*.txt
-          status=0
-          for f in bench-*.txt; do
-            tail -1 "$f"
-            if ! diff bench-linux-gcc-avx2.txt "$f" > /dev/null; then
-              echo "$f differs from bench-linux-gcc-avx2.txt; first differing lines:"
-              diff bench-linux-gcc-avx2.txt "$f" | head -5
-              status=1
-            fi
-          done
-          [ "$(ls bench-*.txt | wc -l)" -eq 3 ] || { echo "expected 3 bench outputs"; status=1; }
-          exit $status
+          tail -n 1 bench-*.txt
+          diff bench-linux-gcc-avx2.txt bench-macos-clang-neon.txt
 
   python:
     runs-on: ubuntu-24.04
@@ -198,3 +276,23 @@ jobs:
       - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The one check to require before merging. It fails when a job below failed or was cancelled. A
+  # skipped job passes only if it is a C++ job and "changes" decided to skip those, so a job skipped
+  # for another reason is not taken for a success. The macOS jobs are left out on purpose.
+  ci-ok:
+    needs: [changes, format, linux-gcc-avx2, linux-clang-asan-ubsan, bench-signature, bench-agreement, python, gitleaks]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e '
+            (.changes.outputs.cpp == "false") as $skip
+            | ["linux-gcc-avx2", "linux-clang-asan-ubsan", "bench-signature", "bench-agreement"] as $cpp
+            | length > 0 and all(to_entries[];
+                .value.result == "success"
+                or (.value.result == "skipped" and $skip and (.key | IN($cpp[]))))'
