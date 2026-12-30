@@ -620,9 +620,10 @@ Limits:
 - The search after a pass is three plies shallower than the node, so a cutoff can overlook a draw by the 50-move rule, like anything else at that distance.
 - The search stops at a mate no longer than its depth (D-015). That mate is real, but with null move pruning a shorter one may have been cut off.
 
-Not covered by a test:
+A null move cutoff never returns a mate score. Beta is not one, a winning mate score is replaced by beta, and a score of being mated lies below beta. `SearchNullMove.AMateAfterAPassIsNotClaimed` fills the table so that passes lead to mates, and checks that no mate reaches the entry of the node before.
 
-- Returning beta instead of a mate score. Without that rule every test still passes. A wrong mate would need the passing side to be in zugzwang itself and every other move of the opponent to lose as well, since the cutoff is not stored; a search for such a position found none. The rule stays because the reasoning behind it does not depend on finding one.
+Not covered by a position whose score the rules decide:
+
 - The explicit rule against two passes in a row. The evaluation after a pass is the exact negative today, so the evaluation condition alone already rules them out.
 - A null child searched at `ply` instead of `ply + 1` is caught only by pinned node counts, which show a change, not by a position whose score the rules decide.
 
@@ -647,7 +648,7 @@ Decision, zugzwang suite (`tests/oracle/zugzwang_suite_test.cpp`): seven mates i
 
 The last one is over the limit. It is pinned as a known limit of the engine rather than removed, and the limit is not raised. The four were chosen to show different costs, so they say nothing about how often zugzwang matters in games; the match of D-040 covers that.
 
-The extra depths are pinned exactly, so a later change of the search that alters one, for better or worse, has to state the new number.
+The extra depths are pinned exactly, one per evaluator with the table off and on, and "not found within 4" is an expected value like the others. A later change of the search that alters one, for better or worse, fails the test and has to state the new number.
 
 Rejected: requiring the unguarded cases to pass at the full-width depth, which null move pruning without verification cannot do; leaving them out, which would hide the cost.
 

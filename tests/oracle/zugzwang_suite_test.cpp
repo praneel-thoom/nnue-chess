@@ -40,18 +40,24 @@ struct ZugzwangCase {
   const char* fen;
   const char* key;  // the only move that mates in three
   bool defender_has_piece;
-  int extra;  // with null move pruning on, the worst of both evaluators, table off and on
+  testing::ExtraDepths extra;  // with null move pruning on, pinned exactly
 };
 
 const std::vector<ZugzwangCase>& cases() {
   static const std::vector<ZugzwangCase> kCases = {
-      {"pawns_queen", "8/1pK2Q2/8/k7/8/8/8/8 w - - 0 1", "f7b3", false, 0},
-      {"pawns_rook", "8/8/8/8/1R3p2/8/7k/4K3 w - - 0 1", "e1f2", false, 0},
-      {"pawns_blocked", "6k1/8/R3K3/5p2/5P2/8/8/8 w - - 0 1", "e6f6", false, 0},
-      {"bishop_queen_knight", "k7/2b2Q2/N7/2K5/8/8/8/8 w - - 0 1", "c5c6", true, 2},
-      {"bishop_rook", "8/8/2R5/8/8/4K2b/8/7k w - - 0 1", "e3f2", true, 3},
-      {"knight_queen", "8/8/8/8/1K3n2/8/4Q3/1k6 w - - 0 1", "e2d2", true, 4},
-      {"knight_rook_knight", "8/5R2/8/k7/2K5/8/n1N5/8 w - - 0 1", "f7f6", true, testing::kNotFound},
+      {"pawns_queen", "8/1pK2Q2/8/k7/8/8/8/8 w - - 0 1", "f7b3", false, {0, 0, 0, 0}},
+      {"pawns_rook", "8/8/8/8/1R3p2/8/7k/4K3 w - - 0 1", "e1f2", false, {0, 0, 0, 0}},
+      {"pawns_blocked", "6k1/8/R3K3/5p2/5P2/8/8/8 w - - 0 1", "e6f6", false, {0, 0, 0, 0}},
+      {"bishop_queen_knight", "k7/2b2Q2/N7/2K5/8/8/8/8 w - - 0 1", "c5c6", true, {2, 2, 2, 2}},
+      {"bishop_rook", "8/8/2R5/8/8/4K2b/8/7k w - - 0 1", "e3f2", true, {3, 3, 3, 3}},
+      {"knight_queen", "8/8/8/8/1K3n2/8/4Q3/1k6 w - - 0 1", "e2d2", true, {4, 4, 4, 4}},
+      // Known limit: with null move pruning on, no configuration finds this mate within 4 extra
+      // plies. An expectation like the others, not a skip: finding it fails the test too.
+      {"knight_rook_knight",
+       "8/5R2/8/k7/2K5/8/n1N5/8 w - - 0 1",
+       "f7f6",
+       true,
+       {testing::kNotFound, testing::kNotFound, testing::kNotFound, testing::kNotFound}},
   };
   return kCases;
 }
@@ -94,7 +100,7 @@ TEST_P(Suite, ExtraDepthWithNullMove) {
   const ZugzwangCase& c = GetParam();
   Position pos = parse(c.fen);
   constexpr SearchFeatures kOn = {.pvs = true, .null_move = true};
-  EXPECT_EQ(testing::worst_extra_depth(c.name, pos, kDepth, kScore, kOn), c.extra);
+  EXPECT_EQ(testing::extra_depths(c.name, pos, kDepth, kScore, kOn), c.extra);
 }
 
 INSTANTIATE_TEST_SUITE_P(Suite, Suite, ::testing::ValuesIn(cases()), case_name);

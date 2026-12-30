@@ -206,8 +206,13 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply, bool null_allowed
     pos_.unmake_null();
     // As in the move loop: after unmake, before the score is used.
     if (aborted_) return 0;
-    // Not stored in the table, since no move was found and the depth searched is lower. A mate
-    // after a pass is not a mate from here, so only beta is claimed then.
+    // Not stored in the table, since no move was found and the depth searched is lower.
+    //
+    // The value returned is never a mate score. A mate found after a pass is not proven for this
+    // node: it needs the free move, or a move that is no worse than passing. Its distance would
+    // also reach the parent's table entry as if it were exact. So only beta is claimed, which is
+    // not a mate score (may_try_null_move). A score of being mated cannot get here, as it lies
+    // below any such beta.
     if (score >= beta) return is_mate_score(score) ? beta : score;
   }
 

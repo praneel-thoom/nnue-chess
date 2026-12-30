@@ -685,6 +685,44 @@ TEST(SearchNullMove, NodeCountsArePinned) {
   }
 }
 
+// A mate that rests on a pass is unproven, so it must not leave the node that passed. The table is
+// filled so that every pass of Black, after Rd8+ Kxd8 and any move of White, leads to White being
+// mated. If those nodes returned the mate, every reply of White would lose to it, and the position
+// after Kxd8 would be stored as lost by mate, which no line has shown. White gives up the rook with
+// check, because Black could otherwise pass one move earlier and cut the line off there.
+TEST(SearchNullMove, AMateAfterAPassIsNotClaimed) {
+  constexpr int kDepth = 7;  // Black's node at ply 3 has depth 4, so its null child is not a leaf
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    Position pos = parse("4k3/r6p/8/8/8/8/7P/3RK3 w - - 0 1");
+    TranspositionTable tt(16);
+    for (const char* text : {"d1d8", "e8d8"}) {
+      const std::optional<Move> move = pos.parse_uci(text);
+      ASSERT_TRUE(move.has_value()) << text;
+      pos.make(*move);
+    }
+    const std::uint64_t after_capture = pos.key();
+    MoveList replies;
+    pos.legal_moves(replies);
+    ASSERT_GT(replies.size(), 0);
+    for (const Move reply : replies) {
+      pos.make(reply);
+      ASSERT_FALSE(pos.in_check());
+      pos.make_null();
+      tt.store(pos.key(), 4, 20, -(kMate - 10), Bound::kExact, Move(Move::NO_MOVE));
+      pos.unmake_null();
+      pos.unmake();
+    }
+    pos.unmake();
+    pos.unmake();
+    search(pos, depth_limit(kDepth, evaluator, kNullMoveOn), tt);
+    const std::optional<TTHit> hit = tt.probe(after_capture, 2);
+    ASSERT_TRUE(hit.has_value());
+    EXPECT_EQ(hit->depth, kDepth - 2);
+    EXPECT_FALSE(is_mate_score(hit->score)) << hit->score;
+  }
+}
+
 // The state that a pass touches: the repetition history, the halfmove clock and the en passant
 // square. The plain search has no null move and counts repetitions on its own, so it gives the true
 // score. Null move pruning need not reach it everywhere; these are positions where it must, since

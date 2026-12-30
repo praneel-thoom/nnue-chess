@@ -3,11 +3,9 @@
 // D-041).
 #pragma once
 
-#include <gtest/gtest.h>
-
-#include <algorithm>
 #include <cstddef>
 #include <iostream>
+#include <ostream>
 #include <string>
 
 #include "board/position.hpp"
@@ -37,23 +35,36 @@ inline int extra_depth(Position& pos, int depth, int score, Evaluator evaluator,
   return kNotFound;
 }
 
-// The largest extra depth over both evaluators, with the table off and on. Prints all four, which
-// is the raw output stored under bench/results/.
-inline int worst_extra_depth(const std::string& name, Position& pos, int depth, int score,
-                             SearchFeatures features) {
-  int worst = 0;
-  std::cout << "extra depth " << name << " base " << depth;
-  for (const Evaluator evaluator : {Evaluator::kMaterial, Evaluator::kHce}) {
-    for (const std::size_t size : {std::size_t{0}, std::size_t{16}}) {
-      const int extra = extra_depth(pos, depth, score, evaluator, features, size);
-      worst = std::max(worst, extra);
-      std::cout << (evaluator == Evaluator::kHce ? " hce" : " material")
-                << (size == 0 ? "/off " : "/table ")
-                << (extra == kNotFound ? std::string("none") : std::to_string(extra));
-    }
-  }
-  std::cout << '\n';
-  return worst;
+// One number per configuration, so that a pin notices a change in any of them.
+struct ExtraDepths {
+  int material_off;
+  int material_table;
+  int hce_off;
+  int hce_table;
+  bool operator==(const ExtraDepths&) const = default;
+};
+
+inline std::ostream& operator<<(std::ostream& out, const ExtraDepths& e) {
+  const auto text = [](int extra) {
+    return extra == kNotFound ? std::string("none") : std::to_string(extra);
+  };
+  return out << "material/off " << text(e.material_off) << " material/table "
+             << text(e.material_table) << " hce/off " << text(e.hce_off) << " hce/table "
+             << text(e.hce_table);
+}
+
+// Both evaluators, with the table off and with a new one. Also prints the result, which is the raw
+// output stored under bench/results/.
+inline ExtraDepths extra_depths(const std::string& name, Position& pos, int depth, int score,
+                                SearchFeatures features) {
+  const ExtraDepths result = {
+      extra_depth(pos, depth, score, Evaluator::kMaterial, features, 0),
+      extra_depth(pos, depth, score, Evaluator::kMaterial, features, 16),
+      extra_depth(pos, depth, score, Evaluator::kHce, features, 0),
+      extra_depth(pos, depth, score, Evaluator::kHce, features, 16),
+  };
+  std::cout << "extra depth " << name << " base " << depth << " " << result << '\n';
+  return result;
 }
 
 }  // namespace engine::testing

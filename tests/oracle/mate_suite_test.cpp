@@ -284,7 +284,8 @@ TEST_P(NullMoveSuite, FoundAtTheSameDepth) {
   constexpr SearchFeatures kOn = {.pvs = true, .null_move = true};
   if (c.kind == Kind::kMate || c.kind == Kind::kTrap || c.kind == Kind::kMated) {
     Position pos = parse(c.fen);
-    EXPECT_EQ(testing::worst_extra_depth(c.name, pos, depths(c)[0], expected_score(c), kOn), 0);
+    EXPECT_EQ(testing::extra_depths(c.name, pos, depths(c)[0], expected_score(c), kOn),
+              (testing::ExtraDepths{0, 0, 0, 0}));
   }
   check_suite_case(c, kOn);
 }
