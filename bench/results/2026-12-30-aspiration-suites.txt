@@ -1,0 +1,446 @@
+# Extra depth that known mates need with aspiration windows on (docs/decisions.md D-045)
+# date: 2026-12-30 18:27:50 EST
+# measured commit: c3ad7ecfdfc23b0eab563abba18167d2c9add4fd, clean tree; main before the change: 6e15f51
+# git tree of src: 33d9016893b019779c1f52b3679ea191879af1d6; of tests: 86d3d9386e37c373739cacfba4556afef723066d (these stay the same if the commit is rebased)
+# machine: Apple M5 Pro, macOS 27.0 (26A428)
+# compiler: Apple clang version 21.0.0 (clang-2100.5.3.3); cmake version 4.5.2
+# configure: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON
+# commands run from the root of the repository
+#
+# Part 1: measurements
+# base: the depth at which the full-width search must find the mate; the number after each configuration: plies beyond it, tried from 0 to 4; none: not found within 4
+# table off, and a new 16 MiB table; "filled table": the table left by the two searches of the parent
+# not found: the last search. Completed depth below the limit: a longer mate ended the search; equal to the limit: no such mate was seen
+#
+# aspiration windows on, null move pruning and late move reductions off, PVS off and on: every case must be found exactly at the base depth. The zugzwang and late quiet move tests also hold the runs without aspiration windows
+# command: build/tests/mate_suite_test --gtest_filter='Aspiration/*WithoutPruning/*' | grep -F '[  PASSED  ]'
+[  PASSED  ] 17 tests.
+# command: build/tests/zugzwang_suite_test --gtest_filter='Suite/*FoundWithoutNullMove/*' | grep -F '[  PASSED  ]'
+[  PASSED  ] 7 tests.
+# command: build/tests/late_quiet_suite_test --gtest_filter='Suite/*FoundWithoutReductions/*' | grep -F '[  PASSED  ]'
+[  PASSED  ] 3 tests.
+#
+# everything on: PVS, null move pruning, late move reductions and aspiration windows
+# command: build/tests/mate_suite_test --gtest_filter='Aspiration/*WithEverythingOn/*' | grep -E '^(extra depth|not found)'
+extra depth mate1_castling base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_en_passant base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_knight_promotion base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_white base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_black base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_quiet_rook base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_quiet_rook base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_black base 5 material/off 1 material/table 1 hce/off 0 hce/table 0
+extra depth of the child mate3_black base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_promotion base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_promotion base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_bishop_knight base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_bishop_knight base 3 material/filled table 0 hce/filled table 0
+extra depth mate4_promotion base 7 material/off 1 material/table 1 hce/off 1 hce/table 0
+extra depth of the child mate4_promotion base 5 material/filled table 0 hce/filled table 0
+extra depth mate4_smothered_black base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate4_smothered_black base 5 material/filled table 0 hce/filled table 0
+not found mate4_rook_cut material/table depth limit 11 completed depth 9 score 31991
+extra depth mate4_rook_cut base 7 material/off 2 material/table none hce/off 1 hce/table 1
+extra depth of the child mate4_rook_cut base 5 material/filled table 1 hce/filled table 0
+extra depth mated2 base 4 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated3 base 6 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth stalemate_trap base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+# command: build/tests/zugzwang_suite_test --gtest_filter='Suite/*WithEverythingOn/*' | grep -E '^(extra depth|not found)'
+extra depth pawns_queen base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_blocked base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth bishop_queen_knight base 5 material/off 2 material/table 2 hce/off 2 hce/table 2
+extra depth bishop_rook base 5 material/off 4 material/table 4 hce/off 4 hce/table 3
+not found knight_queen hce/off depth limit 9 completed depth 9 score 951
+extra depth knight_queen base 5 material/off 4 material/table 4 hce/off none hce/table 4
+not found knight_rook_knight material/off depth limit 9 completed depth 9 score 820
+not found knight_rook_knight material/table depth limit 9 completed depth 9 score 820
+not found knight_rook_knight hce/off depth limit 9 completed depth 9 score 844
+not found knight_rook_knight hce/table depth limit 9 completed depth 9 score 844
+extra depth knight_rook_knight base 5 material/off none material/table none hce/off none hce/table none
+# command: build/tests/late_quiet_suite_test --gtest_filter='Suite/*WithEverythingOn/*' | grep -E '^(extra depth|not found)'
+extra depth queen_rooks_knight base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rook_knight base 5 material/off 3 material/table 4 hce/off 3 hce/table 4
+not found three_rooks_bishop material/off depth limit 9 completed depth 7 score 31993
+extra depth three_rooks_bishop base 5 material/off none material/table 4 hce/off 2 hce/table 2
+#
+# for comparison, the default search: the same without aspiration windows (lmr_alone: null move pruning off as well)
+# command: build/tests/mate_suite_test --gtest_filter='Lmr/*' | grep -E '^(extra depth|not found)'
+extra depth mate1_castling base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_en_passant base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_knight_promotion base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_white base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_black base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_quiet_rook base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_quiet_rook base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_black base 5 material/off 1 material/table 1 hce/off 0 hce/table 0
+extra depth of the child mate3_black base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_promotion base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_promotion base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_bishop_knight base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_bishop_knight base 3 material/filled table 0 hce/filled table 0
+extra depth mate4_promotion base 7 material/off 1 material/table 1 hce/off 1 hce/table 0
+extra depth of the child mate4_promotion base 5 material/filled table 0 hce/filled table 0
+extra depth mate4_smothered_black base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate4_smothered_black base 5 material/filled table 0 hce/filled table 0
+not found mate4_rook_cut material/table depth limit 11 completed depth 9 score 31991
+extra depth mate4_rook_cut base 7 material/off 2 material/table none hce/off 1 hce/table 2
+extra depth of the child mate4_rook_cut base 5 material/filled table 1 hce/filled table 0
+extra depth mated2 base 4 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated3 base 6 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth stalemate_trap base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+# command: build/tests/zugzwang_suite_test --gtest_filter='Suite/*WithNullMoveAndLmr/*' | grep -E '^(extra depth|not found)'
+extra depth pawns_queen both base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_queen lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook both base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_blocked both base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth pawns_blocked lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth bishop_queen_knight both base 5 material/off 2 material/table 2 hce/off 2 hce/table 2
+extra depth bishop_queen_knight lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth bishop_rook both base 5 material/off 4 material/table 4 hce/off 4 hce/table 3
+extra depth bishop_rook lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+not found knight_queen both hce/off depth limit 9 completed depth 9 score 951
+extra depth knight_queen both base 5 material/off 4 material/table 4 hce/off none hce/table 4
+extra depth knight_queen lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+not found knight_rook_knight both material/off depth limit 9 completed depth 9 score 820
+not found knight_rook_knight both material/table depth limit 9 completed depth 9 score 820
+not found knight_rook_knight both hce/off depth limit 9 completed depth 9 score 844
+not found knight_rook_knight both hce/table depth limit 9 completed depth 9 score 844
+extra depth knight_rook_knight both base 5 material/off none material/table none hce/off none hce/table none
+extra depth knight_rook_knight lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+# command: build/tests/late_quiet_suite_test --gtest_filter='Suite/*WithReductions/*' | grep -E '^(extra depth|not found)'
+extra depth queen_rooks_knight both base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rooks_knight lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rook_knight both base 5 material/off 1 material/table 4 hce/off 1 hce/table 4
+extra depth queen_rook_knight lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth three_rooks_bishop both base 5 material/off 2 material/table 2 hce/off 2 hce/table 2
+extra depth three_rooks_bishop lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+# aspiration windows off, the default
+# command: build/engine bench 2>/dev/null | tail -1
+Nodes searched: 2418827
+#
+# Part 2: how the positions of SearchScoreChange in tests/unit/search_test.cpp were chosen
+# They were chosen and committed before any aspiration window code existed. The record below is the output of those runs
+# date of the runs: 2026-12-30, between 17:11 and 17:35 EST; source of the engine library: 6e15f51 (main); committed as 29abca3, before the commit that adds the feature, 48c53ed
+# generator: a throwaway program, not part of the repository (SHA-256 of its last version, which wrote the exact and exact30 output; the ordinary output is from an earlier version, and the last one gives the same bytes: 593593a841565c69221d31c0556304aaa1086030717e43bd4dc2b8efd91e0241)
+# it uses only the plain negamax of that test file, which searches every move without cutoffs, with a node limit added; no search of the engine
+# positions: index i uses its own std::mt19937_64 with seed 20261231 + i. Random squares, both kings, side to move at random, no castling
+#  ordinary search: 0 to 2 pieces and 0 to 3 pawns for each side
+#  exact search: 0 to 2 bishops or knights and 0 to 5 pawns for each side, since a bishop for three pawns is 30 and a knight for two pawns is 120; depth 4 only
+#  exact30 search: the positions of the ordinary search, for the fall of just 30 only
+# a position is taken at depth d, 4 before 5, if: no plain score of a lower depth is a mate; the change of the plain score from depth d - 1 to depth d is in the category; and no single plain search needs more than 50000 nodes
+#  30: a change of 31 to 119; 120: a change of more than 120; exactly: by material only. All other categories must hold by material and by the HCE at the same depth
+#  a best move stays: one of the best moves of depth d - 1 is still best at depth d
+#  the best move changes: none is, and after a rise none of them reaches the score of depth d - 1 plus 30
+# selection rule: the lowest accepted index of each category, no choice by hand
+# the search looks at blocks of 20000 indices until every category has a position
+# history of the runs: a run for all categories together was stopped because it was slow; its output was not kept. The exact bounds then got a search of their own. The ordinary search finished, and was repeated after the node limit had been added to the plain search: the same positions. The exact search was stopped twice as too slow before that limit, and once after it; the output of these runs was not kept. The fall of just 30 then got the exact30 search, and the exact search was run for the other three. Every run used the same seed, and no position was replaced
+#
+ordinary search: seed 20261231, indices examined 20000 (blocks of 20000)
+rejected, 0 not a legal position: 5657
+rejected, 1 fewer than two legal moves: 215
+rejected, 2 more than 50000 plain nodes in one search: 12170
+rejected, 3 the score stays inside the window, or no category: 1195
+rejected, 4 the two evaluators give different categories: 60
+category low 30, a best move stays: accepted 54
+TAKEN index 511 depth 4
+  fen 8/6n1/k7/6P1/2K1P2p/1r5P/8/8 w - - 0 1
+  material
+    depth 1 score -120 nodes 12 best c4b3
+    depth 2 score -120 nodes 296 best c4b3
+    depth 3 score -120 nodes 1674 best c4b3
+    depth 4 score -220 nodes 39716 best c4b3
+  hce
+    depth 1 score -85 nodes 12 best c4b3
+    depth 2 score -103 nodes 296 best c4b3
+    depth 3 score -76 nodes 1674 best c4b3
+    depth 4 score -163 nodes 39716 best c4b3
+category low 30, the best move changes: accepted 7
+TAKEN index 2711 depth 5
+  fen 7K/7p/8/pP3k2/8/8/8/8 b - - 0 1
+  material
+    depth 1 score 100 nodes 20 best f5g6 h7h6 h7h5
+    depth 2 score 100 nodes 53 best f5g6 h7h6 h7h5
+    depth 3 score 100 nodes 667 best f5g6 h7h6 h7h5
+    depth 4 score 100 nodes 2601 best f5g6 h7h6 h7h5
+    depth 5 score 0 nodes 31900 best f5e5 f5e6 a5a4
+  hce
+    depth 1 score 146 nodes 20 best h7h5
+    depth 2 score 118 nodes 53 best h7h5
+    depth 3 score 138 nodes 667 best h7h5
+    depth 4 score 102 nodes 2601 best h7h5
+    depth 5 score 23 nodes 31900 best a5a4
+category low 120, a best move stays: accepted 106
+TAKEN index 143 depth 5
+  fen 8/2K5/8/1P6/8/1k6/2P5/8 b - - 0 1
+  material
+    depth 1 score -100 nodes 9 best b3c2
+    depth 2 score -100 nodes 141 best b3c2 b3c3
+    depth 3 score -100 nodes 554 best b3c2 b3c3
+    depth 4 score -100 nodes 6824 best b3c2 b3c3
+    depth 5 score -900 nodes 28351 best b3a2 b3b2 b3c2 b3a3 b3c3 b3a4 b3b4 b3c4
+  hce
+    depth 1 score -136 nodes 9 best b3c2
+    depth 2 score -164 nodes 141 best b3c2 b3c3
+    depth 3 score -144 nodes 554 best b3c2
+    depth 4 score -180 nodes 6824 best b3c2
+    depth 5 score -877 nodes 28351 best b3c2
+category low 120, the best move changes: accepted 8
+TAKEN index 1922 depth 4
+  fen 2k5/2P5/1K1P4/8/1P3p1N/8/8/8 b - - 0 1
+  material
+    depth 1 score -520 nodes 7 best c8d7
+    depth 2 score -520 nodes 69 best c8d7
+    depth 3 score -620 nodes 441 best f4f3
+    depth 4 score -1220 nodes 4925 best c8d7
+  hce
+    depth 1 score -643 nodes 7 best c8d7
+    depth 2 score -663 nodes 69 best c8d7
+    depth 3 score -788 nodes 441 best f4f3
+    depth 4 score -1172 nodes 4925 best c8d7
+category high 30, a best move stays: accepted 126
+TAKEN index 15 depth 4
+  fen 1k6/1P6/8/P7/8/8/5KP1/8 b - - 0 1
+  material
+    depth 1 score -200 nodes 11 best b8b7
+    depth 2 score -200 nodes 89 best b8b7
+    depth 3 score -200 nodes 381 best b8b7
+    depth 4 score -100 nodes 3845 best b8b7
+  hce
+    depth 1 score -246 nodes 11 best b8b7
+    depth 2 score -266 nodes 89 best b8b7
+    depth 3 score -246 nodes 381 best b8b7
+    depth 4 score -136 nodes 3845 best b8b7
+category high 30, the best move changes: accepted 12
+TAKEN index 4801 depth 4
+  fen 8/p7/b7/P7/2P5/3pk3/8/7K b - - 0 1
+  material
+    depth 1 score 430 nodes 16 best a6c4
+    depth 2 score 1130 nodes 101 best d3d2
+    depth 3 score 1130 nodes 868 best d3d2
+    depth 4 score 1230 nodes 6967 best a6c4
+  hce
+    depth 1 score 510 nodes 16 best a6c4
+    depth 2 score 1074 nodes 101 best d3d2
+    depth 3 score 1089 nodes 868 best d3d2
+    depth 4 score 1191 nodes 6967 best a6c4
+category high 120, a best move stays: accepted 274
+TAKEN index 2 depth 4
+  fen 7k/8/P5PP/8/6pp/8/8/Kr6 w - - 0 1
+  material
+    depth 1 score 100 nodes 3 best a1b1
+    depth 2 score 100 nodes 36 best a1b1
+    depth 3 score 100 nodes 406 best a1b1
+    depth 4 score 900 nodes 3218 best a1b1
+  hce
+    depth 1 score 230 nodes 3 best a1b1
+    depth 2 score 202 nodes 36 best a1b1
+    depth 3 score 238 nodes 406 best a1b1
+    depth 4 score 934 nodes 3218 best a1b1
+category high 120, the best move changes: accepted 58
+TAKEN index 308 depth 4
+  fen 8/6P1/3Pp3/1k6/7K/8/8/8 w - - 0 1
+  material
+    depth 1 score 900 nodes 11 best g7g8q
+    depth 2 score 900 nodes 269 best g7g8q d6d7
+    depth 3 score 1000 nodes 2225 best g7g8q
+    depth 4 score 1700 nodes 25865 best d6d7
+  hce
+    depth 1 score 945 nodes 11 best g7g8q
+    depth 2 score 965 nodes 269 best d6d7
+    depth 3 score 1046 nodes 2225 best g7g8q
+    depth 4 score 1657 nodes 25865 best d6d7
+category jump to a winning mate: accepted 12
+TAKEN index 2406 depth 4
+  fen 8/2k3P1/2P5/1K4R1/8/8/8/1N6 w - - 0 1
+  material
+    depth 1 score 1820 nodes 34 best g7g8q
+    depth 2 score 1820 nodes 294 best b5c5 g7g8q b1d2 b1a3 b1c3 g5g1 g5g2 g5g3 g5g4 g5c5 g5d5 g5f5 g5h5 g5g6
+    depth 3 score 1820 nodes 5544 best b5c5 g7g8q b1d2 b1a3 b1c3 g5g1 g5g2 g5g3 g5g4 g5c5 g5d5 g5f5 g5h5 g5g6
+    depth 4 score 31995 nodes 24257 best g5d5
+  hce
+    depth 1 score 1859 nodes 34 best g7g8q
+    depth 2 score 1873 nodes 294 best b1d2 b1c3
+    depth 3 score 1876 nodes 5544 best b1d2 b1c3
+    depth 4 score 31995 nodes 24257 best g5d5
+category jump to a losing mate: accepted 46
+TAKEN index 57 depth 4
+  fen 8/8/7p/3q1pkr/P7/8/8/4K3 w - - 0 1
+  material
+    depth 1 score -1500 nodes 10 best e1f1 e1e2 e1f2
+    depth 2 score -1600 nodes 352 best e1f1 e1e2 e1f2 a4a5
+    depth 3 score -1600 nodes 1123 best e1f1 e1e2 e1f2 a4a5
+    depth 4 score -31996 nodes 49624 best e1f1 e1e2 e1f2 a4a5
+  hce
+    depth 1 score -1515 nodes 10 best e1e2
+    depth 2 score -1616 nodes 352 best e1e2 e1f2 a4a5
+    depth 3 score -1616 nodes 1123 best e1e2
+    depth 4 score -31996 nodes 49624 best e1f1 e1e2 e1f2 a4a5
+#
+exact search: seed 20261231, indices examined 20000 (blocks of 20000)
+rejected, 0 not a legal position: 5028
+rejected, 1 fewer than two legal moves: 39
+rejected, 2 more than 50000 plain nodes in one search: 10403
+rejected, 3 the score stays inside the window, or no category: 4527
+category exactly 120 lower (material): accepted 1
+TAKEN index 17159 depth 4
+  fen 8/8/3P4/6P1/P3P2K/5N2/2P5/2k5 b - - 0 1
+  material
+    depth 1 score -720 nodes 5 best c1c2
+    depth 2 score -720 nodes 128 best c1c2
+    depth 3 score -1300 nodes 451 best c1d1
+    depth 4 score -1420 nodes 9699 best c1c2
+category exactly 30 higher (material): accepted 1
+TAKEN index 17276 depth 4
+  fen 8/6K1/8/7P/8/8/5kPP/1b6 w - - 0 1
+  material
+    depth 1 score -30 nodes 21 best g2g3 g2g4
+    depth 2 score -30 nodes 274 best g2g3 g2g4
+    depth 3 score -30 nodes 2781 best g2g4
+    depth 4 score 0 nodes 36902 best h5h6
+category exactly 120 higher (material): accepted 1
+TAKEN index 4961 depth 4
+  fen 8/3K4/4p1p1/8/8/4p1N1/3k4/8 b - - 0 1
+  material
+    depth 1 score -20 nodes 58 best e3e2 e6e5
+    depth 2 score -20 nodes 606 best e3e2 e6e5
+    depth 3 score -20 nodes 5157 best e3e2 e6e5
+    depth 4 score 100 nodes 46068 best e3e2
+#
+exact30 search: seed 20261231, indices examined 240000 (blocks of 20000)
+rejected, 0 not a legal position: 68303
+rejected, 1 fewer than two legal moves: 2605
+rejected, 2 more than 50000 plain nodes in one search: 151016
+rejected, 3 the score stays inside the window, or no category: 18075
+category exactly 30 lower (material): accepted 1
+TAKEN index 224401 depth 4
+  fen 1B6/8/8/5pP1/8/K3rp2/8/k7 w - - 0 1
+  material
+    depth 1 score -270 nodes 3 best a3a4 a3b4
+    depth 2 score -270 nodes 68 best a3a4 a3b4
+    depth 3 score -570 nodes 683 best a3a4 a3b4
+    depth 4 score -600 nodes 13844 best a3a4 a3b4
+#
+# Part 3: why three_rooks_bishop is lost by material with the table off
+# Position n7/5R2/R1b1PR2/2pP2Kb/4P3/3p3k/7B/8 w - - 0 1, depth limit 9, PVS, null move pruning and late move reductions on
+# program: a throwaway copy of src/search/search.cpp, not part of the repository, that prints every search of the root and, at depth 7, the root moves that raise alpha and every search of the key move f6f2, and that can change one thing at a time. Node count, score and move equal those of the unchanged engine library, printed for comparison
+# command, from the local tool directory: run.sh DIR. It compiles the copy with c++ -std=c++20 -O3 -DNDEBUG -DNNUE_SIMD_NEON=1, links it with build/libengine_core.a and runs DIR/trace VARIANT for each variant below; the unchanged engine is DIR/plain on or off
+# filter: "on" and "off" are printed in full. The other variants pass through grep -E '^(  root move|    after|depth [789]|result)', which leaves out depths 1 to 6, so their node counts do not add up to the total in the result line
+# scores: 31995 is the mate in three, 31993 a mate in four
+# variants, each changing only what its name says:
+#  off-g5h5-first: aspiration windows off; g5h5, the move that fails high in the run with them, goes first at depth 7
+#  on-previous-move-first: in every repeated search the best move of the previous iteration goes first, not the one that failed high
+#  on-killers-restored, on-history-restored: every repeated search starts with those of the start of the iteration
+#  on-last-window-open: after the second fail high the lower side is opened too
+#  on-no-null-move-below-f6f2, on-no-reductions-below-f6f2: that feature is off after f6f2 at depth 7
+# SHA-256 of the traced copy of search.cpp: d663e97085f179b02fa695a4923ba3c55e2d4660758a0baaaf08eb0a1063c805
+# the unchanged engine library, aspiration windows off
+result depth 7 score 31995 move f6f2 nodes 445554
+# traced: off
+depth 1 search 1 window -32001 32001 score 1280 move g5h5 nodes 80
+depth 2 search 1 window -32001 32001 score 1280 move g5h5 nodes 282
+depth 3 search 1 window -32001 32001 score 1280 move g5h5 nodes 2130
+depth 4 search 1 window -32001 32001 score 1280 move g5h5 nodes 2209
+depth 5 search 1 window -32001 32001 score 1280 move a6a2 nodes 15606
+depth 6 search 1 window -32001 32001 score 1280 move a6a2 nodes 55162
+  root move 0 a6a2 alpha -32001 score 31993 raises alpha
+  root move 27 f6f2 alpha 31993 score 31995 raises alpha
+depth 7 search 1 window -32001 32001 score 31995 move f6f2 nodes 370085
+result depth 7 score 31995 move f6f2 nodes 445554
+# the unchanged engine library, aspiration windows on
+result depth 7 score 31993 move a6a2 nodes 377152
+# traced: on
+depth 1 search 1 window -32001 32001 score 1280 move g5h5 nodes 80
+depth 2 search 1 window -32001 32001 score 1280 move g5h5 nodes 282
+depth 3 search 1 window -32001 32001 score 1280 move g5h5 nodes 2130
+depth 4 search 1 window 1250 1310 score 1280 move g5h5 nodes 2209
+depth 5 search 1 window 1250 1310 score 1280 move a6a2 nodes 11134
+depth 6 search 1 window 1250 1310 score 1280 move a6a2 nodes 38862
+  root move 0 a6a2 alpha 1250 score 1280 raises alpha
+  root move 4 g5h5 alpha 1280 score 1370 raises alpha
+depth 7 search 1 window 1250 1310 score 1370 move g5h5 nodes 23197
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+depth 7 search 2 window 1250 1400 score 1430 move g5h5 nodes 3130
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+    after f6f2: null move cutoff, depth 6 window -1431 -1430 evaluation -950 score -1430
+  root move 6 f6f2 alpha 1430 score 1430 rejected
+  root move 12 a6a2 alpha 1430 score 31993 raises alpha
+depth 7 search 3 window 1250 32001 score 31993 move a6a2 nodes 296128
+result depth 7 score 31993 move a6a2 nodes 377152
+# traced: off-g5h5-first
+  root move 0 g5h5 alpha -32001 score 1430 raises alpha
+    after f6f2: null move cutoff, depth 6 window -1431 -1430 evaluation -950 score -1430
+  root move 27 f6f2 alpha 1430 score 1430 rejected
+depth 7 search 1 window -32001 32001 score 1430 move g5h5 nodes 60581
+depth 8 search 1 window -32001 32001 score 31993 move a6a2 nodes 763961
+result depth 8 score 31993 move a6a2 nodes 900011
+# traced: on-previous-move-first
+  root move 0 a6a2 alpha 1250 score 1280 raises alpha
+  root move 4 g5h5 alpha 1280 score 1370 raises alpha
+depth 7 search 1 window 1250 1310 score 1370 move g5h5 nodes 23197
+  root move 0 a6a2 alpha 1250 score 1280 raises alpha
+  root move 4 g5h5 alpha 1280 score 1430 raises alpha
+depth 7 search 2 window 1250 1400 score 1430 move g5h5 nodes 25381
+  root move 0 a6a2 alpha 1250 score 31993 raises alpha
+  root move 8 f6f2 alpha 31993 score 31995 raises alpha
+depth 7 search 3 window 1250 32001 score 31995 move f6f2 nodes 338968
+result depth 7 score 31995 move f6f2 nodes 442243
+# traced: on-killers-restored
+  root move 0 a6a2 alpha 1250 score 1280 raises alpha
+  root move 4 g5h5 alpha 1280 score 1370 raises alpha
+depth 7 search 1 window 1250 1310 score 1370 move g5h5 nodes 23197
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+depth 7 search 2 window 1250 1400 score 1430 move g5h5 nodes 3219
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+    after f6f2: null move cutoff, depth 6 window -1431 -1430 evaluation -950 score -1430
+  root move 6 f6f2 alpha 1430 score 1430 rejected
+depth 7 search 3 window 1250 32001 score 1430 move g5h5 nodes 60701
+depth 8 search 1 window 1400 1460 score 1470 move d5c6 nodes 19464
+depth 8 search 2 window 1400 1550 score 1570 move a6a2 nodes 116341
+depth 8 search 3 window 1400 32001 score 31995 move f6f2 nodes 839954
+result depth 8 score 31995 move f6f2 nodes 1117573
+# traced: on-history-restored
+  root move 0 a6a2 alpha 1250 score 1280 raises alpha
+  root move 4 g5h5 alpha 1280 score 1370 raises alpha
+depth 7 search 1 window 1250 1310 score 1370 move g5h5 nodes 23197
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+depth 7 search 2 window 1250 1400 score 1430 move g5h5 nodes 3189
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+    after f6f2: null move cutoff, depth 6 window -1431 -1430 evaluation -950 score -1430
+  root move 7 f6f2 alpha 1430 score 1430 rejected
+  root move 9 a6a2 alpha 1430 score 31993 raises alpha
+depth 7 search 3 window 1250 32001 score 31993 move a6a2 nodes 319434
+result depth 7 score 31993 move a6a2 nodes 400517
+# traced: on-last-window-open
+  root move 0 a6a2 alpha 1250 score 1280 raises alpha
+  root move 4 g5h5 alpha 1280 score 1370 raises alpha
+depth 7 search 1 window 1250 1310 score 1370 move g5h5 nodes 23197
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+depth 7 search 2 window 1250 1400 score 1430 move g5h5 nodes 3130
+  root move 0 g5h5 alpha -32001 score 1430 raises alpha
+    after f6f2: null move cutoff, depth 6 window -1431 -1430 evaluation -950 score -1430
+  root move 6 f6f2 alpha 1430 score 1430 rejected
+  root move 12 a6a2 alpha 1430 score 31993 raises alpha
+depth 7 search 3 window -32001 32001 score 31993 move a6a2 nodes 296151
+result depth 7 score 31993 move a6a2 nodes 377175
+# traced: on-no-null-move-below-f6f2
+  root move 0 a6a2 alpha 1250 score 1280 raises alpha
+  root move 4 g5h5 alpha 1280 score 1370 raises alpha
+depth 7 search 1 window 1250 1310 score 1370 move g5h5 nodes 23197
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+depth 7 search 2 window 1250 1400 score 1430 move g5h5 nodes 3130
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+  root move 6 f6f2 alpha 1430 score 31995 raises alpha
+depth 7 search 3 window 1250 32001 score 31995 move f6f2 nodes 285921
+result depth 7 score 31995 move f6f2 nodes 366945
+# traced: on-no-reductions-below-f6f2
+  root move 0 a6a2 alpha 1250 score 1280 raises alpha
+  root move 4 g5h5 alpha 1280 score 1370 raises alpha
+depth 7 search 1 window 1250 1310 score 1370 move g5h5 nodes 23197
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+depth 7 search 2 window 1250 1400 score 1430 move g5h5 nodes 3130
+  root move 0 g5h5 alpha 1250 score 1430 raises alpha
+  root move 6 f6f2 alpha 1430 score 31995 raises alpha
+depth 7 search 3 window 1250 32001 score 31995 move f6f2 nodes 429923
+result depth 7 score 31995 move f6f2 nodes 510947
