@@ -235,6 +235,11 @@ OptionValue parse_setoption(std::string_view args) {
     if (equals_ignoring_case(value, "false")) return PvsOption{false};
     return ParseError{"setoption: PVS is true or false"};
   }
+  if (equals_ignoring_case(name, "NullMove")) {
+    if (equals_ignoring_case(value, "true")) return NullMoveOption{true};
+    if (equals_ignoring_case(value, "false")) return NullMoveOption{false};
+    return ParseError{"setoption: NullMove is true or false"};
+  }
   return ParseError{"setoption: unknown option " + name};
 }
 
@@ -242,9 +247,11 @@ std::vector<std::string> option_lines() {
   return {"option name Hash type spin default " + std::to_string(kHashDefaultMebibytes) + " min " +
               std::to_string(kHashMinMebibytes) + " max " + std::to_string(kHashMaxMebibytes),
           "option name Evaluator type combo default HCE var HCE var Material",
-          // The default is the one of SearchFeatures, so that the two cannot differ.
+          // The defaults are those of SearchFeatures, so that the two cannot differ.
           std::string("option name PVS type check default ") +
-              (SearchFeatures{}.pvs ? "true" : "false")};
+              (SearchFeatures{}.pvs ? "true" : "false"),
+          std::string("option name NullMove type check default ") +
+              (SearchFeatures{}.null_move ? "true" : "false")};
 }
 
 }  // namespace engine::uci

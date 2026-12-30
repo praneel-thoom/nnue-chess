@@ -13,6 +13,11 @@
 namespace engine {
 namespace {
 
+// Null move pruning searches the position after a pass this much shallower than the node: one ply
+// for the pass and R = 2 more. The node must be at least this deep, so that the depth stays at or
+// above 0. Fixed before the match and not tuned against it (docs/decisions.md D-040).
+constexpr int kNullMoveDepthCost = 3;
+
 // The state of one call to search(). Only the table outlives the call, so equal calls with equal
 // tables give equal results.
 class Searcher {
@@ -24,7 +29,8 @@ class Searcher {
 
  private:
   int evaluate() const;
-  int negamax(int alpha, int beta, int depth, int ply);
+  int negamax(int alpha, int beta, int depth, int ply, bool null_allowed);
+  bool may_try_null_move(int alpha, int beta, int depth, int ply) const;
   int quiescence(int alpha, int beta, int ply);
   bool enter_node();
   bool is_drawn_by_repetition_or_material(int ply) const;
@@ -57,7 +63,7 @@ SearchResult Searcher::run() {
   result.best_move = moves[0];
 
   for (int depth = 1; depth <= limits_.depth; ++depth) {
-    const int score = negamax(-kInfinity, kInfinity, depth, 0);
+    const int score = negamax(-kInfinity, kInfinity, depth, 0, false);
     // An interrupted iteration is thrown away, which makes the answer exactly that of the last
     // completed depth. Its best move would be usable, since the previous best move is searched
     // first and only a better one replaces it, but the gain has to be measured (D-018).
@@ -71,11 +77,14 @@ SearchResult Searcher::run() {
       so_far.nodes = nodes_;
       limits_.on_iteration(so_far);
     }
-    // Every line of `depth` plies has been searched: only alpha-beta cuts lines off, and a table
-    // entry replaces a search only if it is at least as deep. So no shorter mate exists and going
-    // deeper cannot change the score, apart from the path dependence that remains in table scores
-    // (see is_independent_of_history). A longer mate, found by quiescence or a deeper entry, does
-    // not stop the search: there may be a shorter one between.
+    // Without null move pruning every line of `depth` plies has been searched: only alpha-beta
+    // cuts lines off, and a table entry replaces a search only if it is at least as deep. So no
+    // shorter mate exists and going deeper cannot change the score, apart from the path dependence
+    // that remains in table scores (see is_independent_of_history). A longer mate, found by
+    // quiescence or a deeper entry, does not stop the search: there may be a shorter one between.
+    //
+    // With null move pruning a pass may have cut off the line of a shorter mate, so the mate found
+    // is real but need not be the shortest. The rule stays: the game is won or lost either way.
     if (kMate - std::abs(score) <= depth) break;
   }
   result.nodes = nodes_;
@@ -137,10 +146,32 @@ bool Searcher::is_independent_of_history(int score, int depth, int ply) const {
   return pos_.halfmove_clock() + reach < kSafeClock && !pos_.occurred_before();
 }
 
+// Null move pruning rests on the idea that some move is at least as good as passing. The window,
+// depth and evaluation are tested to try it only where it can apply and is likely to succeed; the
+// other conditions keep it sound, or nearly so.
+bool Searcher::may_try_null_move(int alpha, int beta, int depth, int ply) const {
+  if (!limits_.features.null_move) return false;
+  // The root must return a move that was searched. A zero window means that the node is only asked
+  // whether it reaches beta; a node with an open window has to give an exact score.
+  if (ply == 0 || beta - alpha != 1 || depth < kNullMoveDepthCost) return false;
+  // In check, passing would leave the king to be captured. What a pass shows about a mate distance
+  // is nothing, whichever side mates.
+  if (pos_.in_check() || is_mate_score(beta)) return false;
+  // Zugzwang, where every move is worse than passing, is common when only the king and pawns can
+  // move. With a piece it is rare but possible, and is then misjudged (D-040).
+  if (!pos_.raw().hasNonPawnMaterial(pos_.side_to_move())) return false;
+  // Last, because it costs the most.
+  return evaluate() >= beta;
+}
+
 // Returns the score of the position from the side to move. Fail-soft: the best score found is
 // returned even outside the window. It is exact inside (alpha, beta), an upper bound at or below
-// alpha and a lower bound at or above beta.
-int Searcher::negamax(int alpha, int beta, int depth, int ply) {
+// alpha and a lower bound at or above beta. With null move pruning the bounds are not proven.
+//
+// `null_allowed` is false right after a pass: two in a row would only repeat the node at a lower
+// depth. The evaluation has no bonus for the side to move, so after a pass it is the exact negative
+// and may_try_null_move would refuse anyway; this does not rely on that.
+int Searcher::negamax(int alpha, int beta, int depth, int ply, bool null_allowed) {
   // Before enter_node, since quiescence counts the node itself.
   if (depth == 0) return quiescence(alpha, beta, ply);
   if (!enter_node()) return 0;
@@ -165,6 +196,20 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply) {
   if (moves.empty()) return pos_.in_check() ? -(kMate - ply) : kDraw;
   // Only after the mate test: checkmate on the hundredth ply wins the game.
   if (!is_root && pos_.halfmove_clock() >= 100) return kDraw;
+
+  if (null_allowed && may_try_null_move(alpha, beta, depth, ply)) {
+    // The pass clears the en passant square and leaves the halfmove clock as it is; unmake_null
+    // restores both. It counts as a ply, for mate distances and because the position keeps it in
+    // its history: is_repetition(ply) would otherwise misplace the root.
+    pos_.make_null();
+    const int score = -negamax(-beta, -beta + 1, depth - kNullMoveDepthCost, ply + 1, false);
+    pos_.unmake_null();
+    // As in the move loop: after unmake, before the score is used.
+    if (aborted_) return 0;
+    // Not stored in the table, since no move was found and the depth searched is lower. A mate
+    // after a pass is not a mate from here, so only beta is claimed then.
+    if (score >= beta) return is_mate_score(score) ? beta : score;
+  }
 
   // The best move of an earlier search of this position goes first. It is most likely still the
   // best one, and a high alpha from the start cuts off more in the other moves. At the root the
@@ -191,13 +236,13 @@ int Searcher::negamax(int alpha, int beta, int depth, int ply) {
     pos_.make(move);
     // The opponent's score is the negative of ours, so the window is negated and its ends swap.
     // At i > 0 alpha is at least the score of a move, above -kInfinity, so alpha + 1 is in range.
-    int score = -negamax(scout ? -alpha - 1 : -beta, -alpha, depth - 1, ply + 1);
+    int score = -negamax(scout ? -alpha - 1 : -beta, -alpha, depth - 1, ply + 1, true);
     // Strictly inside the full window the scout gave only a lower bound, and the move may be the
     // new best one, so its exact score is needed. At or above beta the bound is enough for the
     // cutoff below, and at or below alpha the move is refuted. The dummy score of an interrupted
     // scout is not looked at; a second search would only return at once.
     if (scout && !aborted_ && score > alpha && score < beta) {
-      score = -negamax(-beta, -alpha, depth - 1, ply + 1);
+      score = -negamax(-beta, -alpha, depth - 1, ply + 1, true);
     }
     pos_.unmake();
     // After unmake, so that the position is restored; before the score is used or stored, since it

@@ -5,13 +5,15 @@
 // which uses only the board wrapper and reruns on every case under the local label mate_proof.
 // No expected value was taken from the search.
 //
-// Suite/*: every case under both evaluators, with PVS off and on (D-038), each run four ways:
+// Suite/*: every case under both evaluators, with PVS off and on (D-038) and null move pruning off,
+// each run four ways:
 //   1. table off, at the depth that a mate in N needs (2N - 1; 2N when mated in N);
 //   2. a new 16 MiB table, the same search;
 //   3. the same table again, so that stored mate scores are cut off below the root and pass
 //      through store and probe conversion;
 //   4. for mates in three or more, the same table, the child after the key move and the longest
 //      defence at depth 2N - 3: entries stored two plies from the old root are probed at the root.
+// NullMove/*: every case again with null move pruning on, the same four runs (D-041).
 // Proof/* (local label mate_proof): the prover recomputes every distance and key move set, for
 // these cases and for proof_only_cases(), whose searches are too slow for the sanitizer build.
 #include <gtest/gtest.h>
@@ -28,6 +30,7 @@
 #include "search/score.hpp"
 #include "search/search.hpp"
 #include "search/tt.hpp"
+#include "support/extra_depth.hpp"
 #include "support/mate_prover.hpp"
 
 namespace engine {
@@ -262,14 +265,31 @@ void check_suite_case(const MateCase& c, SearchFeatures features) {
 }
 
 TEST_P(Suite, FoundWithTheTableOffOnAndRepeated) {
-  for (const SearchFeatures features :
-       {SearchFeatures{.pvs = false}, SearchFeatures{.pvs = true}}) {
+  for (const SearchFeatures features : {SearchFeatures{.pvs = false, .null_move = false},
+                                        SearchFeatures{.pvs = true, .null_move = false}}) {
     SCOPED_TRACE(features.pvs ? "PVS on" : "PVS off");
     check_suite_case(GetParam(), features);
   }
 }
 
 INSTANTIATE_TEST_SUITE_P(Suite, Suite, ::testing::ValuesIn(cases()), case_name);
+
+// The second suite: the same cases and all four runs, with null move pruning on as well. It may
+// find a mate later than the full-width search, so the extra depth was measured first; it is 0 for
+// every case with a mate, so the depths are those above (D-041).
+class NullMoveSuite : public ::testing::TestWithParam<MateCase> {};
+
+TEST_P(NullMoveSuite, FoundAtTheSameDepth) {
+  const MateCase& c = GetParam();
+  constexpr SearchFeatures kOn = {.pvs = true, .null_move = true};
+  if (c.kind == Kind::kMate || c.kind == Kind::kTrap || c.kind == Kind::kMated) {
+    Position pos = parse(c.fen);
+    EXPECT_EQ(testing::worst_extra_depth(c.name, pos, depths(c)[0], expected_score(c), kOn), 0);
+  }
+  check_suite_case(c, kOn);
+}
+
+INSTANTIATE_TEST_SUITE_P(NullMove, NullMoveSuite, ::testing::ValuesIn(cases()), case_name);
 
 // The prover needs a halfmove clock of 0; the child positions have the clock of their moves.
 Position with_clock_zero(const Position& pos) {

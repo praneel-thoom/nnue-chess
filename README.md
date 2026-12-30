@@ -79,6 +79,7 @@ Options:
 | `Hash` | 1 to 1024 (MiB) | 16 |
 | `Evaluator` | `HCE`, `Material` | `HCE` |
 | `PVS` | `true`, `false` (principal variation search) | `true` |
+| `NullMove` | `true`, `false` (null move pruning; does next to nothing without `PVS`) | `false` |
 
 The clock rule for `wtime` and `btime` is temporary until clock management is added.
 

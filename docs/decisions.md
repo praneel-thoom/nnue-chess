@@ -597,3 +597,58 @@ Cost: a defect that only Apple clang or NEON shows, and that the local check mis
 Rejected: keeping macOS on pull requests as optional jobs (the run still waits up to 15 minutes and ends red); a self-hosted macOS runner (the repository is public, so a pull request from a fork could run code on it); dropping macOS from CI (nothing independent of the local machine would check INV-S1 on arm64); a workflow-level `paths-ignore` (it would skip gitleaks and format as well); ccache for `bench-signature` (the signature should come from a clean build).
 
 Revisit when: hosted macOS runners are reliably available again, the NEON kernels land (M7), or a defect reaches `main` that a macOS job on the pull request would have caught.
+
+## D-040 Null move pruning behind a switch, off until its match (2026-12-30)
+
+Status: match not played yet; null move pruning is off by default.
+
+Decision, search: with the feature on, a node of the main search may pass the turn before it searches a move. The position after the pass is searched at `depth - 3` (R = 2) and `ply + 1` with the window (-beta, -beta + 1). If the negated score is at least beta, the node returns it, or beta if it is a mate score, since a mate after a pass is unproven. The cutoff is not stored in the table. A pass is tried only if all of these hold: not the root; a zero window; depth at least 3; not in check; the move before was not a pass; beta is not a mate score; the side to move has a piece besides pawns and king; the static evaluation is at least beta. R and the conditions were fixed before any match and are not tuned against its result.
+
+Decision, switch: `SearchFeatures::null_move` and the UCI `check` option `NullMove`, as for PVS (D-038). The default is off, so `bench` keeps its total. It is turned on only if the match below accepts H1; otherwise the code is removed. Without PVS there are almost no zero windows, so the option then does next to nothing. This is documented, not enforced.
+
+State across a pass, all of it done by `Position::make_null` and `unmake_null`:
+
+- En passant square: cleared with its part of the key, and restored afterwards. Passing gives up the capture, as any other move does.
+- Halfmove clock: not advanced, and restored. It counts real moves only. The draw test and rule B of D-018 read the same clock, so clock plus depth still bounds what a subtree can reach.
+- Repetition history: the position before the pass is recorded, so a pass counts as a ply. The child is therefore searched at `ply + 1`, or the root would be misplaced in the repetition test.
+
+Limits:
+
+- Zugzwang: a side with a piece can be in zugzwang too, and is then misjudged. D-041 pins how much that costs in four positions; in one of them the mate is not found within four extra plies.
+- A position after a pass can repeat an earlier one and scores as a draw, although no game contains a pass.
+- The library looks back clock + 1 plies for a repetition. With two or more passes since the last capture or pawn move, an earlier occurrence can lie beyond that and is missed.
+- The search after a pass is three plies shallower than the node, so a cutoff can overlook a draw by the 50-move rule, like anything else at that distance.
+- The search stops at a mate no longer than its depth (D-015). That mate is real, but with null move pruning a shorter one may have been cut off.
+
+Not covered by a test:
+
+- Returning beta instead of a mate score. Without that rule every test still passes. A wrong mate would need the passing side to be in zugzwang itself and every other move of the opponent to lose as well, since the cutoff is not stored; a search for such a position found none. The rule stays because the reasoning behind it does not depend on finding one.
+- The explicit rule against two passes in a row. The evaluation after a pass is the exact negative today, so the evaluation condition alone already rules them out.
+- A null child searched at `ply` instead of `ply + 1` is caught only by pinned node counts, which show a change, not by a position whose score the rules decide.
+
+Decision, match: `sprt/configs/08a2-null-move.conf` plays null move on against off, with PVS on in both, at 100,000 nodes per move and bounds [0, 10], up to 20,000 pairs. The bounds ask for a gain, unlike those of PVS, because null move changes scores. The openings start at line 100,001 of the shuffled book, after the lines reserved by the earlier configs. Matches at fixed nodes ignore speed, and the extra evaluation before a pass is not charged for.
+
+Rejected: a verification search after a cutoff (a second feature, to be tested on its own); a condition fitted to the zugzwang positions of D-041; advancing the halfmove clock on a pass (it would need a change to the vendored library, and a pass is not a move of the game).
+
+Revisit when: the match does not accept H1, or an evaluation gains a bonus for the side to move. The explicit rule against two passes then starts to matter and needs a test.
+
+## D-041 Mate suite with null move pruning, and a zugzwang suite (2026-12-30)
+
+Measured numbers, command and raw output: `bench/results/2026-12-30-null-move-suites.txt`.
+
+Decision, existing mate suite: runs with null move pruning written out as off. Cases, depths and expected results are unchanged, so it keeps proving the full-width search.
+
+Decision, second mate suite (`NullMove/*` in `tests/oracle/mate_suite_test.cpp`): the same cases and runs with PVS and null move pruning on. The depth a case needs beyond the full-width one was measured, with a limit of 4 plies set beforehand. It is 0 in every case that has a mate, so the second suite uses the depths of the first.
+
+Decision, zugzwang suite (`tests/oracle/zugzwang_suite_test.cpp`): seven mates in three whose quiet key move leaves the defender in zugzwang. No oracle covered this: in the mate suite, a defender who answers a quiet move has a bare king, where null move pruning is off. The positions come from a random search filtered by the exhaustive prover, and the prover rechecks the distance, the key move and the zugzwang itself (label `mate_proof`). Without null move pruning every mate must be found at depth 5. With it:
+
+- three defenders with king and pawns only: no extra depth, because of the piece condition;
+- four defenders with a piece: 2, 3 and 4 extra plies, and in `knight_rook_knight` no mate within 4 extra plies.
+
+The last one is over the limit. It is pinned as a known limit of the engine rather than removed, and the limit is not raised. The four were chosen to show different costs, so they say nothing about how often zugzwang matters in games; the match of D-040 covers that.
+
+The extra depths are pinned exactly, so a later change of the search that alters one, for better or worse, has to state the new number.
+
+Rejected: requiring the unguarded cases to pass at the full-width depth, which null move pruning without verification cannot do; leaving them out, which would hide the cost.
+
+Revisit when: another feature that prunes or reduces is added, or null move pruning is removed (the `NullMove/*` runs and the pinned depths then go too).

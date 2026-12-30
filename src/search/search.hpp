@@ -35,6 +35,10 @@ struct SearchFeatures {
   // again with the full one if that score lies strictly inside it. It usually saves nodes and never
   // changes the score of a search without a table.
   bool pvs = true;
+  // Null move pruning: a node with a zero window that still scores at least beta after passing the
+  // turn is cut off without searching a move. It can change scores. It acts on zero windows only,
+  // so without PVS it does next to nothing.
+  bool null_move = false;
 };
 
 // The limits of one search, and the settings that are chosen per search: the evaluation and the
@@ -62,7 +66,8 @@ struct SearchLimits {
 //
 // `tt` is read and filled, and nothing else outlives the call. Keeping it between the searches of a
 // game saves work; clear it to make a result independent of earlier searches. A table of size 0
-// switches it off, and the score is then exactly that of a plain negamax search.
+// switches it off, and with null move pruning off as well the score is exactly that of a plain
+// negamax search.
 SearchResult search(Position& pos, const SearchLimits& limits, TranspositionTable& tt);
 
 }  // namespace engine

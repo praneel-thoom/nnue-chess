@@ -452,6 +452,50 @@ TEST(PositionDraws, RepetitionAcrossNullMoves) {
   for (int ply = 5; ply <= 6; ++ply) EXPECT_TRUE(pos->is_repetition(ply)) << ply;
 }
 
+// A pass is a ply but does not advance the clock, and the library looks back clock + 1 plies. That
+// still covers one pass since the last capture or pawn move, but not two: the first position is
+// then missed. Known limit of the search with null moves (docs/decisions.md D-040).
+TEST(PositionDraws, TheClockIgnoresNullMoves) {
+  constexpr const char* kFen = "4k3/8/8/8/8/8/8/K2R3n w - - 0 1";
+  auto one = Position::from_fen(kFen);
+  ASSERT_TRUE(one.has_value());
+  one->make_null();
+  EXPECT_EQ(one->halfmove_clock(), 0);
+  // The king loses a move in the triangle, which makes up for the pass.
+  for (const char* move : {"e8e7", "d1d2", "e7f8", "d2d1", "f8e8"}) {
+    EXPECT_FALSE(one->occurred_before()) << move;
+    play(*one, move);
+  }
+  EXPECT_EQ(one->halfmove_clock(), 5);
+  EXPECT_TRUE(one->occurred_before());
+  EXPECT_FALSE(one->is_repetition(6));
+  EXPECT_TRUE(one->is_repetition(7));
+
+  auto two = Position::from_fen(kFen);
+  ASSERT_TRUE(two.has_value());
+  const std::uint64_t key = two->key();
+  two->make_null();
+  play(*two, "h1g3");
+  two->make_null();
+  play(*two, "g3h1");
+  EXPECT_EQ(two->key(), key);
+  EXPECT_EQ(two->halfmove_clock(), 2);
+  EXPECT_FALSE(two->occurred_before());
+}
+
+// Passing gives up the en passant capture; taking the pass back returns it.
+TEST(PositionDraws, ANullMoveSuspendsTheEnPassantCapture) {
+  auto pos = Position::from_fen("4k3/8/8/3Pp3/8/8/8/4K3 w - e6 0 2");
+  ASSERT_TRUE(pos.has_value());
+  ASSERT_TRUE(pos->parse_uci("d5e6").has_value());
+  pos->make_null();
+  play(*pos, "e8d8");
+  EXPECT_FALSE(pos->parse_uci("d5e6").has_value());
+  pos->unmake();
+  pos->unmake_null();
+  EXPECT_TRUE(pos->parse_uci("d5e6").has_value());
+}
+
 TEST(PositionDraws, InsufficientMaterial) {
   struct Case {
     const char* fen;
