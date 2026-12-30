@@ -236,7 +236,7 @@ TEST(UciLoop, UciListsTheOptions) {
   EXPECT_EQ(out[3], "option name Evaluator type combo default HCE var HCE var Material");
   EXPECT_EQ(out[4], "option name PVS type check default true");
   EXPECT_EQ(out[5], "option name NullMove type check default true");
-  EXPECT_EQ(out[6], "option name LMR type check default false");
+  EXPECT_EQ(out[6], "option name LMR type check default true");
   EXPECT_EQ(out[7], "uciok");
   EXPECT_EQ(out.back(), "readyok");
 }
@@ -447,7 +447,7 @@ TEST(UciLoop, UcinewgameClearsTheTable) {
 // test checks that precondition, so that it fails rather than passes vacuously if search changes.
 constexpr const char* kHashFen =
     "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
-constexpr int kHashDepth = 6;
+constexpr int kHashDepth = 7;
 
 TEST(UciLoop, HashResizesTheTable) {
   const std::uint64_t small = direct_search(kHashFen, kHashDepth, Evaluator::kHce, 1).nodes;
@@ -597,27 +597,27 @@ TEST(UciLoop, NullMoveOptionSwitchesTheSearch) {
   EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
 }
 
-// By default, on, and off again: the default is off until its match (docs/decisions.md D-042).
+// As for PVS: by default, off, and on again.
 TEST(UciLoop, LmrOptionSwitchesTheSearch) {
   const SearchResult off = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.lmr = false});
   const SearchResult on = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.lmr = true});
   ASSERT_NE(off.nodes, on.nodes) << "precondition: LMR must change the tree here";
 
   Session s;
-  GoOutput by_default, switched_on, switched_off;
+  GoOutput by_default, switched_off, switched_on;
   s.play([&](Session& session) {
     session.send("position startpos");
     by_default = go_and_wait(session, "go depth 5");
     session.send("ucinewgame");
-    session.send("setoption name LMR value true");
-    switched_on = go_and_wait(session, "go depth 5");
-    session.send("ucinewgame");
     session.send("setoption name LMR value false");
     switched_off = go_and_wait(session, "go depth 5");
+    session.send("ucinewgame");
+    session.send("setoption name LMR value true");
+    switched_on = go_and_wait(session, "go depth 5");
   });
-  EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(off.nodes));
-  EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
+  EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(on.nodes));
   EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
+  EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
 }
 
 TEST(UciLoop, UnknownOptionIsAnError) {
