@@ -1288,10 +1288,11 @@ TEST(SearchAspiration, NodesOfFailedSearchesAreCounted) {
       {"CPW position 3", "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 7},
       {"rook ending with a pawn", "8/K6R/8/p7/8/3r2k1/7R/8 b - - 0 1", 7},
       // With LMR the scores depend on the window in the next two, found by a random search with
-      // CountingSearch. By the HCE, depth 5 of the first fails high twice, then low twice, and the
-      // fifth search has the full window. By material, depth 6 of the second fails low, then high.
+      // CountingSearch. By material, depth 5 of the first fails high twice, then low twice, and the
+      // fifth search has the full window. By the HCE, depth 5 of the second fails low, then high
+      // twice, and its count would differ if the low side went back to its first step.
       {"fails high, then low", "5n2/P7/B5n1/8/K7/6P1/2k5/8 b - - 0 1", 6},
-      {"fails low, then high", "8/3n4/p6P/3PB3/5k2/7p/1p6/B3K3 b - - 0 1", 6},
+      {"fails low, then high", "5q2/3B2P1/8/5p2/1k6/p5R1/P3p2P/4n1K1 b - - 0 1", 6},
   };
   // One depth more than the change, so that the next iteration has to start with a new window.
   for (const ScoreChange& c : score_changes()) cases.push_back({c.why, c.fen, c.depth + 1});
