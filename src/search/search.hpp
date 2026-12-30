@@ -28,12 +28,13 @@ struct SearchResult {
 };
 
 // Parts of the search that can be switched on one by one, so that each can be tested, and played in
-// a match, against the same search without it. All are off by default.
+// a match, against the same search without it. A feature is on by default only after its match
+// accepted it.
 struct SearchFeatures {
   // Principal variation search: every move after the first is searched with a zero window, and
   // again with the full one if that score lies strictly inside it. It usually saves nodes and never
   // changes the score of a search without a table.
-  bool pvs = false;
+  bool pvs = true;
 };
 
 // The limits of one search, and the settings that are chosen per search: the evaluation and the

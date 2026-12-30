@@ -265,7 +265,7 @@ TEST(UciText, OptionLines) {
   EXPECT_EQ(option_lines(), (std::vector<std::string>{
                                 "option name Hash type spin default 16 min 1 max 1024",
                                 "option name Evaluator type combo default HCE var HCE var Material",
-                                "option name PVS type check default false"}));
+                                "option name PVS type check default true"}));
 }
 
 // The size that `info string Hash` reports is the size the table allocates for the request.
