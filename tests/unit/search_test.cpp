@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -412,12 +413,114 @@ void expect_agrees(const SearchResult& result, const PlainSearch::Result& expect
 // repetition of ply 1 at ply 5 through an evasion in quiescence, does not occur in these cases.
 constexpr int kExactTableDepth = 4;
 
+enum class BestMove {
+  // A best move of the depth before is still one.
+  kStays,
+  // None of them is, and after a rise none of them even reaches the score that is 30 higher.
+  kChanges,
+  // Depends on the evaluator.
+  kNotStated,
+};
+
+// Positions whose score changes by more than a small step from one depth to the next. A search that
+// starts an iteration with a window around the previous score has to notice that the score left it.
+// Most positions above keep their score, or stop at a depth where no such window is used.
+//
+// They come from a seeded random search over small sets of pieces: for each row the first one found
+// whose plain scores fit, with no choice by hand and before the engine had such windows. The
+// changes 30 and 120 are the ones that matter; on the bounds of a window a score is no longer
+// exact, so changes by just that much have rows of their own.
+struct ScoreChange {
+  const char* why;
+  const char* fen;
+  // The change is that from the depth before.
+  int depth;
+  int min_change;
+  int max_change;
+  BestMove best_move;
+  // The exact changes are sums of piece values, which the HCE does not reproduce.
+  bool material_only = false;
+};
+
+// Between two ordinary scores no change is this large.
+constexpr int kMateJump = 20000;
+
+const std::vector<ScoreChange>& score_changes() {
+  static const std::vector<ScoreChange> kChanges = {
+      {"falls by 31 to 119", "8/6n1/k7/6P1/2K1P2p/1r5P/8/8 w - - 0 1", 4, -119, -31,
+       BestMove::kStays},
+      {"falls by 31 to 119, other move", "7K/7p/8/pP3k2/8/8/8/8 b - - 0 1", 5, -119, -31,
+       BestMove::kChanges},
+      {"falls by more than 120", "8/2K5/8/1P6/8/1k6/2P5/8 b - - 0 1", 5, -kMateJump, -121,
+       BestMove::kStays},
+      {"falls by more than 120, other move", "2k5/2P5/1K1P4/8/1P3p1N/8/8/8 b - - 0 1", 4,
+       -kMateJump, -121, BestMove::kChanges},
+      {"rises by 31 to 119", "1k6/1P6/8/P7/8/8/5KP1/8 b - - 0 1", 4, 31, 119, BestMove::kStays},
+      {"rises by 31 to 119, other move", "8/p7/b7/P7/2P5/3pk3/8/7K b - - 0 1", 4, 31, 119,
+       BestMove::kChanges},
+      {"rises by more than 120", "7k/8/P5PP/8/6pp/8/8/Kr6 w - - 0 1", 4, 121, kMateJump,
+       BestMove::kStays},
+      {"rises by more than 120, other move", "8/6P1/3Pp3/1k6/7K/8/8/8 w - - 0 1", 4, 121, kMateJump,
+       BestMove::kChanges},
+      {"falls by just 30", "1B6/8/8/5pP1/8/K3rp2/8/k7 w - - 0 1", 4, -30, -30, BestMove::kStays,
+       true},
+      {"falls by just 120", "8/8/3P4/6P1/P3P2K/5N2/2P5/2k5 b - - 0 1", 4, -120, -120,
+       BestMove::kChanges, true},
+      {"rises by just 30", "8/6K1/8/7P/8/8/5kPP/1b6 w - - 0 1", 4, 30, 30, BestMove::kChanges,
+       true},
+      {"rises by just 120", "8/3K4/4p1p1/8/8/4p1N1/3k4/8 b - - 0 1", 4, 120, 120, BestMove::kStays,
+       true},
+      {"rises to a winning mate", "8/2k3P1/2P5/1K4R1/8/8/8/1N6 w - - 0 1", 4, kMateJump, kInfinity,
+       BestMove::kNotStated},
+      {"falls to a losing mate", "8/8/7p/3q1pkr/P7/8/8/4K3 w - - 0 1", 4, -kInfinity, -kMateJump,
+       BestMove::kStays},
+  };
+  return kChanges;
+}
+
+// Checked with the plain search alone, so that a row says something about the position and not
+// about the engine.
+TEST(SearchScoreChange, ThePlainScoresChangeAsStated) {
+  for (const ScoreChange& c : score_changes()) {
+    for (const Evaluator evaluator : kBothEvaluators) {
+      if (c.material_only && evaluator != Evaluator::kMaterial) continue;
+      SCOPED_TRACE(std::string(c.why) + ": " + c.fen + ", " + evaluator_name(evaluator));
+      Position pos = parse(c.fen);
+      PlainSearch plain(pos, {pos.key()}, evaluator);
+      // A mate score at an earlier depth would end the search or open its window too early.
+      for (int depth = 1; depth < c.depth; ++depth) {
+        EXPECT_FALSE(is_mate_score(plain.run(depth).score));
+      }
+      const PlainSearch::Result before = plain.run(c.depth - 1);
+      const PlainSearch::Result after = plain.run(c.depth);
+      const int change = after.score - before.score;
+      EXPECT_GE(change, c.min_change);
+      EXPECT_LE(change, c.max_change);
+      EXPECT_EQ(is_mate_score(after.score), std::abs(change) >= kMateJump);
+      bool stays_best = false;
+      bool reaches_the_bound = false;
+      ASSERT_EQ(before.moves.size(), after.moves.size());
+      for (std::size_t i = 0; i < before.moves.size(); ++i) {
+        ASSERT_EQ(before.moves[i].move, after.moves[i].move);
+        if (before.moves[i].score != before.score) continue;
+        stays_best = stays_best || after.moves[i].score == after.score;
+        reaches_the_bound = reaches_the_bound || after.moves[i].score >= before.score + 30;
+      }
+      if (c.best_move == BestMove::kNotStated) continue;
+      EXPECT_EQ(stays_best, c.best_move == BestMove::kStays);
+      if (c.best_move == BestMove::kChanges) {
+        EXPECT_FALSE(reaches_the_bound);
+      }
+    }
+  }
+}
+
 // Alpha-beta may only skip work, never change the answer.
 std::vector<ComparedCase> compared_cases() {
   constexpr const char* kRook = "4k3/8/8/8/8/8/8/K2R4 w - - 0 1";
   const std::vector<const char*> once = {"d1d2", "e8e7", "d2d1"};
   const std::vector<const char*> twice = {"d1d2", "e8e7", "d2d1", "e7e8", "d1d2", "e8e7", "d2d1"};
-  const std::vector<ComparedCase> cases = {
+  std::vector<ComparedCase> cases = {
       {"start position", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", {}, 2},
       {"CPW position 3", "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", {}, 4},
       {"promotion race", "8/P6k/8/8/8/8/p6K/8 w - - 0 1", {}, 3},
@@ -436,6 +539,7 @@ std::vector<ComparedCase> compared_cases() {
       {"two earlier occurrences", kRook, twice, 4},
       {"perpetual check", "6k1/6p1/8/7Q/8/8/rr6/6K1 w - - 0 1", {}, 3},
   };
+  for (const ScoreChange& c : score_changes()) cases.push_back({c.why, c.fen, {}, c.depth});
   return cases;
 }
 
