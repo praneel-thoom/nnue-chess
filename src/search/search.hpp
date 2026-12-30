@@ -23,7 +23,8 @@ struct SearchResult {
   // Last completed depth. 0 if none was completed; the move is then any legal move and the score
   // means nothing, unless there is no legal move, when the score is that of mate or stalemate.
   int depth = 0;
-  // All nodes visited, those of an interrupted iteration included.
+  // All nodes visited, those of an interrupted iteration and of searches that failed outside an
+  // aspiration window included.
   std::uint64_t nodes = 0;
 };
 
@@ -43,6 +44,11 @@ struct SearchFeatures {
   // first, and again at the normal depth if that score beats alpha. It can change scores. Only the
   // zero-window searches of PVS are reduced, so without PVS it does nothing at all.
   bool lmr = true;
+  // Aspiration windows: from depth 4 on, an iteration starts with a narrow window around the score
+  // of the one before, and is searched again with a wider one if its score is not inside. It prunes
+  // nothing by itself: without a table, null move pruning and late move reductions it changes only
+  // node counts, never the score. It works with and without PVS.
+  bool aspiration = false;
 };
 
 // The limits of one search, and the settings that are chosen per search: the evaluation and the
@@ -59,9 +65,10 @@ struct SearchLimits {
   Evaluator evaluator = Evaluator::kHce;
   SearchFeatures features;
   // If set, called after each completed iteration with the result so far; `nodes` is the count up
-  // to that point. Interrupted iterations are not reported. It runs on the searching thread,
-  // between iterations and outside the node loop, so it cannot change node counts. It must not
-  // touch the position or the table, which the search is using.
+  // to that point. Interrupted iterations are not reported, and neither is a search that failed
+  // outside its aspiration window, though its nodes are in the next count. It runs on the searching
+  // thread, between iterations and outside the node loop, so it cannot change node counts. It must
+  // not touch the position or the table, which the search is using.
   std::function<void(const SearchResult&)> on_iteration;
 };
 

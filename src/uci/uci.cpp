@@ -257,6 +257,8 @@ void UciEngine::set_option(std::string_view args) {
     features_.null_move = null_move->on;
   } else if (const auto* lmr = std::get_if<LmrOption>(&value)) {
     features_.lmr = lmr->on;
+  } else if (const auto* aspiration = std::get_if<AspirationOption>(&value)) {
+    features_.aspiration = aspiration->on;
   } else {
     evaluator_ = std::get<EvaluatorOption>(value).evaluator;
   }
