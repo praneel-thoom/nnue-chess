@@ -23,7 +23,8 @@ namespace {
 
 // No default for the evaluator: the search defaults to the HCE, and every row must say which one
 // its expected value was worked out for.
-SearchLimits depth_limit(int depth, Evaluator evaluator, SearchFeatures features = {.pvs = false}) {
+SearchLimits depth_limit(int depth, Evaluator evaluator,
+                         SearchFeatures features = {.pvs = false, .null_move = false}) {
   SearchLimits limits;
   limits.depth = depth;
   limits.evaluator = evaluator;
@@ -58,8 +59,12 @@ struct FeatureSet {
   const char* name;
   SearchFeatures features;
 };
-constexpr FeatureSet kExactFeatureSets[] = {{"no features", {.pvs = false}},
-                                            {"PVS", {.pvs = true}}};
+constexpr FeatureSet kExactFeatureSets[] = {{"no features", {.pvs = false, .null_move = false}},
+                                            {"PVS", {.pvs = true, .null_move = false}}};
+
+// Null move pruning may change scores, so it is not among the sets above.
+constexpr SearchFeatures kNullMoveOff = {.pvs = true, .null_move = false};
+constexpr SearchFeatures kNullMoveOn = {.pvs = true, .null_move = true};
 
 // Table sizes in MiB: switched off, and the smallest.
 constexpr std::size_t kTableSizes[] = {0, 1};
@@ -492,7 +497,7 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
     const char* fen;
     int depth;
     std::uint64_t max_nodes;
-    SearchFeatures features = {.pvs = false};
+    SearchFeatures features = {.pvs = false, .null_move = false};
   };
   const std::vector<Case> cases = {
       {"main search", Evaluator::kMaterial,
@@ -517,7 +522,7 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
        5,
        457000,
-       {.pvs = true}},
+       {.pvs = true, .null_move = false}},
   };
   for (const Case& c : cases) {
     SCOPED_TRACE(std::string(c.why) + ", " + evaluator_name(c.evaluator));
@@ -578,6 +583,8 @@ TEST(SearchProperty, IsDeterministicAndRestoresThePosition) {
       SCOPED_TRACE(set.name);
       expect_deterministic(evaluator, set.features);
     }
+    SCOPED_TRACE("null move");
+    expect_deterministic(evaluator, kNullMoveOn);
   }
 }
 
@@ -605,6 +612,7 @@ TEST(SearchProperty, TheDefaultEvaluatorIsTheHce) {
 // A feature becomes a default only after its match (docs/decisions.md D-038).
 TEST(SearchProperty, AcceptedFeaturesAreOnByDefault) {
   EXPECT_TRUE(SearchLimits{}.features.pvs);
+  EXPECT_FALSE(SearchLimits{}.features.null_move);
 }
 
 // PVS changes no score, so only the node count shows that the switch reaches the search.
@@ -614,9 +622,108 @@ TEST(SearchProperty, PvsChangesTheNodeCount) {
     SCOPED_TRACE(evaluator_name(evaluator));
     TranspositionTable off(0);
     const SearchResult without = search(pos, depth_limit(5, evaluator), off);
-    const SearchResult with = search(pos, depth_limit(5, evaluator, {.pvs = true}), off);
+    const SearchResult with =
+        search(pos, depth_limit(5, evaluator, {.pvs = true, .null_move = false}), off);
     EXPECT_EQ(with.score, without.score);
     EXPECT_NE(with.nodes, without.nodes);
+  }
+}
+
+// Null move pruning (docs/decisions.md D-040).
+
+constexpr const char* kFourKnights =
+    "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+
+TEST(SearchNullMove, ChangesTheNodeCount) {
+  Position pos = parse(kFourKnights);
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    TranspositionTable off(0);
+    EXPECT_NE(search(pos, depth_limit(5, evaluator, kNullMoveOn), off).nodes,
+              search(pos, depth_limit(5, evaluator, kNullMoveOff), off).nodes);
+  }
+}
+
+// Neither side has a piece besides pawns and king, so the switch must make no difference at all.
+TEST(SearchNullMove, IsNotTriedWithoutAPiece) {
+  Position pos = parse("8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1");
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    TranspositionTable off(0);
+    const SearchResult with = search(pos, depth_limit(8, evaluator, kNullMoveOn), off);
+    const SearchResult without = search(pos, depth_limit(8, evaluator, kNullMoveOff), off);
+    EXPECT_EQ(with.nodes, without.nodes);
+    EXPECT_EQ(with.score, without.score);
+    EXPECT_EQ(with.best_move, without.best_move);
+  }
+}
+
+// Counts taken from this search, not derived by hand: they show that something changed, not what is
+// right. They are here for faults that no score reveals: a pass tried in a node with an open window
+// (the rook ending with a pawn) or whatever the evaluation says, a null child searched at the wrong
+// ply, and nodes after a pass left out of the count. Material only, so that tuning the HCE leaves
+// them alone.
+TEST(SearchNullMove, NodeCountsArePinned) {
+  struct Case {
+    const char* why;
+    const char* fen;
+    int depth;
+    std::uint64_t nodes;
+  };
+  constexpr Case kCases[] = {
+      {"four knights", kFourKnights, 6, 40143},
+      {"rook ending with many mates", "8/8/8/8/4k3/8/r7/3R2K1 b - - 0 1", 8, 11647},
+      {"queen against rook", "3k4/8/8/3r4/8/8/3Q4/3K4 b - - 0 1", 7, 1408},
+      {"rook ending with a pawn", "8/K6R/8/p7/8/3r2k1/7R/8 b - - 0 1", 5, 4254},
+  };
+  for (const Case& c : kCases) {
+    SCOPED_TRACE(c.why);
+    Position pos = parse(c.fen);
+    TranspositionTable tt(1);
+    EXPECT_EQ(search(pos, depth_limit(c.depth, Evaluator::kMaterial, kNullMoveOn), tt).nodes,
+              c.nodes);
+  }
+}
+
+// The state that a pass touches: the repetition history, the halfmove clock and the en passant
+// square. The plain search has no null move and counts repetitions on its own, so it gives the true
+// score. Null move pruning need not reach it everywhere; these are positions where it must, since
+// the material or the rules leave no close decision.
+TEST(SearchNullMove, KeepsTheDrawRulesAndEnPassant) {
+  constexpr const char* kRook = "4k3/8/8/8/8/8/8/K2R4 w - - 0 1";
+  const std::vector<ComparedCase> cases = {
+      {"one earlier occurrence", kRook, {"d1d2", "e8e7", "d2d1"}, 6},
+      {"two earlier occurrences",
+       kRook,
+       {"d1d2", "e8e7", "d2d1", "e7e8", "d1d2", "e8e7", "d2d1"},
+       5},
+      {"clock 95", "4k3/8/8/8/8/8/8/K2R4 w - - 95 80", {}, 6},
+      {"clock 96", "4k3/8/8/8/8/8/8/K2R4 w - - 96 80", {}, 5},
+      {"clock 95, both sides may pass", "4k1n1/8/8/8/8/8/4P3/4K1N1 w - - 95 80", {}, 5},
+      {"en passant, white pushes", "4k1n1/8/8/8/3p4/8/4P3/4K1N1 w - - 0 1", {}, 5},
+      {"en passant, black pushes", "4kn2/3p4/8/4P3/8/8/8/4KN2 b - - 0 1", {}, 5},
+  };
+  for (const Evaluator evaluator : kBothEvaluators) {
+    SCOPED_TRACE(evaluator_name(evaluator));
+    for (const ComparedCase& c : cases) {
+      SCOPED_TRACE(std::string(c.why) + ": " + c.fen);
+      Position pos = parse(c.fen);
+      std::vector<std::uint64_t> keys = {pos.key()};
+      for (const char* text : c.history) {
+        const std::optional<Move> move = pos.parse_uci(text);
+        ASSERT_TRUE(move.has_value()) << text;
+        pos.make(*move);
+        keys.push_back(pos.key());
+      }
+      const chess::Board before = pos.raw();
+      TranspositionTable off(0);
+      const SearchResult with = search(pos, depth_limit(c.max_depth, evaluator, kNullMoveOn), off);
+      EXPECT_TRUE(pos.raw().fullyEquals(before));
+      EXPECT_NE(with.nodes,
+                search(pos, depth_limit(c.max_depth, evaluator, kNullMoveOff), off).nodes)
+          << "precondition: null move must act";
+      expect_agrees(with, PlainSearch(pos, keys, evaluator).run(c.max_depth));
+    }
   }
 }
 
@@ -703,7 +810,8 @@ TEST(SearchTable, AScoutThatIsNotConfirmedChoosesNoMove) {
   pos.make(*blunder);
   tt.store(pos.key(), 1, 1, -600, Bound::kUpper, Move(Move::NO_MOVE));
   pos.unmake();
-  const SearchResult result = search(pos, depth_limit(2, Evaluator::kMaterial, {.pvs = true}), tt);
+  const SearchResult result =
+      search(pos, depth_limit(2, Evaluator::kMaterial, {.pvs = true, .null_move = false}), tt);
   EXPECT_EQ(result.score, 500);
   EXPECT_NE(result.best_move, *blunder);
 }

@@ -253,6 +253,8 @@ void UciEngine::set_option(std::string_view args) {
     set_hash(hash->mebibytes);
   } else if (const auto* pvs = std::get_if<PvsOption>(&value)) {
     features_.pvs = pvs->on;
+  } else if (const auto* null_move = std::get_if<NullMoveOption>(&value)) {
+    features_.null_move = null_move->on;
   } else {
     evaluator_ = std::get<EvaluatorOption>(value).evaluator;
   }

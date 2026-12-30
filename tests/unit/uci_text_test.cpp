@@ -255,6 +255,21 @@ TEST(UciText, SetoptionPvs) {
   }
 }
 
+TEST(UciText, SetoptionNullMove) {
+  const auto null_move_of = [](const char* args) -> std::optional<bool> {
+    const OptionValue v = parse_setoption(args);
+    if (!std::holds_alternative<NullMoveOption>(v)) return std::nullopt;
+    return std::get<NullMoveOption>(v).on;
+  };
+  EXPECT_EQ(null_move_of("name NullMove value true"), true);
+  EXPECT_EQ(null_move_of("name NullMove value false"), false);
+  EXPECT_EQ(null_move_of("name nullmove value TRUE"), true);
+  for (const char* args : {"name NullMove", "name NullMove value", "name NullMove value 1",
+                           "name NullMove value on", "name Null Move value true"}) {
+    EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
+  }
+}
+
 TEST(UciText, SetoptionUnknown) {
   for (const char* args : {"name Foo value 3", "name", "", "Hash value 3", "name Clear Hash"}) {
     EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
@@ -265,7 +280,8 @@ TEST(UciText, OptionLines) {
   EXPECT_EQ(option_lines(), (std::vector<std::string>{
                                 "option name Hash type spin default 16 min 1 max 1024",
                                 "option name Evaluator type combo default HCE var HCE var Material",
-                                "option name PVS type check default true"}));
+                                "option name PVS type check default true",
+                                "option name NullMove type check default false"}));
 }
 
 // The size that `info string Hash` reports is the size the table allocates for the request.

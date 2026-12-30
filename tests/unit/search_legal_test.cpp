@@ -84,12 +84,31 @@ void expect_legal_at_every_node_limit(SearchFeatures features) {
 
 // Every limit in turn interrupts the search at every node of a small tree.
 TEST(SearchLegal, EveryNodeLimit) {
-  expect_legal_at_every_node_limit({.pvs = false});
+  expect_legal_at_every_node_limit({.pvs = false, .null_move = false});
 }
 
 // The limit then also falls between the two searches of one move, and inside the second one.
 TEST(SearchLegal, EveryNodeLimitWithPvs) {
-  expect_legal_at_every_node_limit({.pvs = true});
+  expect_legal_at_every_node_limit({.pvs = true, .null_move = false});
+}
+
+// And inside the search after a pass, which must be taken back as well. Null move pruning acts only
+// from depth 3 below the root, so first check that it does within the limits tried.
+TEST(SearchLegal, EveryNodeLimitWithNullMove) {
+  constexpr SearchFeatures kOn = {.pvs = true, .null_move = true};
+  auto pos = Position::from_fen("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1");
+  ASSERT_TRUE(pos.has_value());
+  const auto nodes_at_depth_4 = [&pos](SearchFeatures features) {
+    TranspositionTable tt(1);
+    SearchLimits limits;
+    limits.depth = 4;
+    limits.features = features;
+    return search(*pos, limits, tt).nodes;
+  };
+  const std::uint64_t on = nodes_at_depth_4(kOn);
+  ASSERT_NE(on, nodes_at_depth_4({.pvs = true, .null_move = false}));
+  ASSERT_LE(on, 1000U);
+  expect_legal_at_every_node_limit(kOn);
 }
 
 TEST(SearchLegal, StopSetBeforeTheCall) {
@@ -132,9 +151,12 @@ TEST(SearchLegal, RandomGames) {
     testing::play_random_game(pos, seed, [&tt](Position& p) {
       MoveList moves;
       p.legal_moves(moves);
-      for (const SearchFeatures features :
-           {SearchFeatures{.pvs = false}, SearchFeatures{.pvs = true}}) {
-        SCOPED_TRACE(features.pvs ? "PVS" : "no features");
+      for (const SearchFeatures features : {SearchFeatures{.pvs = false, .null_move = false},
+                                            SearchFeatures{.pvs = true, .null_move = false},
+                                            SearchFeatures{.pvs = true, .null_move = true}}) {
+        SCOPED_TRACE(features.null_move ? "PVS and null move"
+                     : features.pvs     ? "PVS"
+                                        : "no features");
         const SearchResult result = search(p, node_limit(200, features), tt);
         if (moves.empty()) {
           EXPECT_EQ(result.best_move, Move(Move::NO_MOVE)) << p.fen();
@@ -171,9 +193,10 @@ TEST(SearchLegal, DrawnRoots) {
       ASSERT_TRUE(move.has_value()) << text;
       pos->make(*move);
     }
-    for (const SearchFeatures features :
-         {SearchFeatures{.pvs = false}, SearchFeatures{.pvs = true}}) {
-      SCOPED_TRACE(features.pvs ? "PVS" : "no features");
+    for (const SearchFeatures features : {SearchFeatures{.pvs = false, .null_move = false},
+                                          SearchFeatures{.pvs = true, .null_move = false},
+                                          SearchFeatures{.pvs = true, .null_move = true}}) {
+      SCOPED_TRACE(features.null_move ? "PVS and null move" : features.pvs ? "PVS" : "no features");
       SearchLimits limits;
       limits.depth = 3;
       limits.features = features;

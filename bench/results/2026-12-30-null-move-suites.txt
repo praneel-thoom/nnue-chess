@@ -1,0 +1,33 @@
+# Extra depth that known mates need with null move pruning on (docs/decisions.md D-041)
+# base commit: 5ee340e (main); measured tree: the tree of the commit that adds this file
+# machine: Apple M5 Pro, macOS 27.0 (26A428)
+# compiler: Apple clang version 21.0.0 (clang-2100.5.3.3); cmake version 4.5.2
+# configure: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON
+# features: PVS on, null move pruning on; table off, and a new 16 MiB table
+# base: the depth at which the full-width search must find the mate; the number after each configuration: plies beyond it, tried from 0 to 4; none: not found within 4
+# command: build/tests/mate_suite_test --gtest_filter='NullMove/*' | grep '^extra depth'
+extra depth mate1_castling base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_en_passant base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_knight_promotion base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_white base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_black base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_quiet_rook base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_black base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_promotion base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_bishop_knight base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate4_promotion base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate4_smothered_black base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate4_rook_cut base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated2 base 4 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated3 base 6 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth stalemate_trap base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+# command: build/tests/zugzwang_suite_test --gtest_filter='Suite/*' | grep '^extra depth'
+extra depth pawns_queen base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_blocked base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth bishop_queen_knight base 5 material/off 2 material/table 2 hce/off 2 hce/table 2
+extra depth bishop_rook base 5 material/off 3 material/table 3 hce/off 3 hce/table 3
+extra depth knight_queen base 5 material/off 4 material/table 4 hce/off 4 hce/table 4
+extra depth knight_rook_knight base 5 material/off none material/table none hce/off none hce/table none
+# command: build/engine bench 2>/dev/null | tail -1  (null move pruning off, the default)
+Nodes searched: 11455642
