@@ -42,7 +42,7 @@ struct SearchFeatures {
   // Late move reductions: a quiet move that comes late in the move order is searched less deeply at
   // first, and again at the normal depth if that score beats alpha. It can change scores. Only the
   // zero-window searches of PVS are reduced, so without PVS it does nothing at all.
-  bool lmr = false;
+  bool lmr = true;
 };
 
 // The limits of one search, and the settings that are chosen per search: the evaluation and the

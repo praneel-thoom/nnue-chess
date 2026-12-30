@@ -660,7 +660,7 @@ Revisit when: another feature that prunes or reduces is added, or null move prun
 
 ## D-042 Late move reductions behind a switch, off until their match (2026-12-30)
 
-Status: match accepted H1 on 2026-12-30 (see Verdict).
+Status: match accepted H1 on 2026-12-30; late move reductions are on by default (see Verdict).
 
 Decision, search: with the feature on, a quiet move that comes late in the move order is first searched less deeply, at `depth - 1 - r` with the zero window of PVS (D-038). If that score beats alpha, the move is searched again at `depth - 1` with the zero window, and the rule of PVS then decides on a search with the full window. At or below alpha the reduced score is accepted as a refutation. r is 1, or 2 if the node has a depth of at least 6 and the move's index, counted from 0, is at least 6. A move is reduced only if all of these hold: PVS is on and the move is not the first; not the root; depth at least 3; index at least 3; neither a capture nor a promotion; not one of the two killers of the ply; the side to move is not in check; the move does not give check. The numbers and conditions were fixed before any match and are not tuned against its result, nor against the suites of D-043.
 

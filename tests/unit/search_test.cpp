@@ -624,8 +624,7 @@ TEST(SearchProperty, TheDefaultEvaluatorIsTheHce) {
 TEST(SearchProperty, AcceptedFeaturesAreOnByDefault) {
   EXPECT_TRUE(SearchLimits{}.features.pvs);
   EXPECT_TRUE(SearchLimits{}.features.null_move);
-  // Its match has not been played yet (D-042).
-  EXPECT_FALSE(SearchLimits{}.features.lmr);
+  EXPECT_TRUE(SearchLimits{}.features.lmr);
 }
 
 // PVS changes no score, so only the node count shows that the switch reaches the search.
