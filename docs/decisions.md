@@ -560,6 +560,8 @@ Revisit when: a test uses a clock instead of a node limit, since equal engines t
 
 ## D-038 Principal variation search behind a switch, off until its match (2026-12-28)
 
+Status: match accepted H1 on 2026-12-28; PVS is on by default (see Verdict).
+
 Decision, search: with PVS on, the first move of a node in the main search gets the full window. Every later move is first searched with the zero window (alpha, alpha + 1), and searched again with the full window if that score lies strictly between alpha and beta. Best move, best score and alpha change only after the last search of a move. Quiescence is unchanged.
 
 Decision, switch: `SearchFeatures` in the search limits holds one boolean per selective search feature, and UCI offers `PVS` as a `check` option. The default is off, so `bench` keeps its total. It is turned on only if the match below accepts H1.
@@ -571,5 +573,7 @@ Decision, match: `sprt/configs/08a1-pvs.conf` plays PVS on against PVS off, with
 Limits: with a table, scores can differ between PVS on and off, since a zero-window search leaves other entries behind (the path dependence of D-018). A table entry can also make a zero-window search fail high without the second search confirming it; the second search then decides. Matches at fixed nodes ignore speed.
 
 Rejected: comparing two commits, which `sprt/run.sh` cannot do; a second search with a window raised to the first search's score, which relies on table and window results agreeing.
+
+Verdict (2026-12-28): H1 accepted at bounds [-5, 0], LLR 2.95 over 988 complete pairs, footer valid (`sprt/results/2026-12-28-08a1-pvs.txt`), so PVS is now on by default. The result says that the data favour 0 over -5 Elo at equal nodes; it is not an estimate of a gain. Datagen output changes with the default, so shards generated before it can be replayed only with the binary named in their run file.
 
 Revisit when: the match does not accept H1.

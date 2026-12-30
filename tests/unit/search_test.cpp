@@ -603,8 +603,8 @@ TEST(SearchProperty, TheDefaultEvaluatorIsTheHce) {
 }
 
 // A feature becomes a default only after its match (docs/decisions.md D-038).
-TEST(SearchProperty, FeaturesAreOffByDefault) {
-  EXPECT_FALSE(SearchLimits{}.features.pvs);
+TEST(SearchProperty, AcceptedFeaturesAreOnByDefault) {
+  EXPECT_TRUE(SearchLimits{}.features.pvs);
 }
 
 // PVS changes no score, so only the node count shows that the switch reaches the search.

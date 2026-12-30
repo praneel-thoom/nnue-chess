@@ -44,7 +44,7 @@ std::variant<GoParams, ParseError> parse_go(std::string_view args);
 
 // What a `go` asks of the search, given the side to move and the selected evaluation.
 struct GoPlan {
-  SearchLimits limits;  // depth, nodes and evaluator; no features, stop flag or callback yet
+  SearchLimits limits;  // depth, nodes and evaluator; the caller sets the rest
   // Milliseconds after which a timer stops the search: the smaller of movetime and the clock
   // budget. Empty if neither applies.
   std::optional<std::int64_t> deadline_ms;
