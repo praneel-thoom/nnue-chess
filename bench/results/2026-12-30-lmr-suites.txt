@@ -1,7 +1,7 @@
 # Extra depth that known mates need with null move pruning and late move reductions on (docs/decisions.md D-043)
-# date: 2026-12-30 13:49:04 EST
-# measured commit: 3845eefa51a688817a95e66f68e1150db23f94ed, clean working tree; main before the change: a63a653
-# git tree of src: b5eafa975d17e2a1ab0a5c0ea654c9e51ce1c5ca; of tests: 35e325333d0e7a512deab6517de71c2fb0413856 (these stay the same if the commit is rebased)
+# date: 2026-12-30 14:38:09 EST
+# measured commit: 7614c106ff73454e75b4ed3b06e05ca813ed674a, src, tests and build files as committed (only docs/decisions.md had uncommitted edits); main before the change: a63a653
+# git tree of src: b5eafa975d17e2a1ab0a5c0ea654c9e51ce1c5ca; of tests: 927870c442c4b9dfc63820d6c5fa099b85a25dc3 (these stay the same if the commit is rebased)
 # machine: Apple M5 Pro, macOS 27.0 (26A428)
 # compiler: Apple clang version 21.0.0 (clang-2100.5.3.3); cmake version 4.5.2
 # configure: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON
@@ -113,10 +113,75 @@ Nodes searched: 6168076
 # f excludes positions that null move pruning alone delays: 4 candidates were rejected for it
 # selection rule: the three lowest accepted indices, no choice by hand, no replacement after the reductions were run on them
 # names in the suite: 1423 queen_rooks_knight, 1875 queen_rook_knight, 7624 three_rooks_bishop
-# repeated on 2026-12-30 with the engine library rebuilt from a63a653: the same three positions with the same values and node counts. The number of indices examined depends on the timing of the threads, the positions taken do not
+# repeated on 2026-12-30 with the engine library rebuilt from a63a653, same seed and arguments: the same three positions with the same values and node counts, output in Part 3. The number of indices examined depends on the timing of the threads, the positions taken do not
 seed 20261230, indices examined 8041, accepted 4
 rejected, 0 not a legal position: 4667
 rejected, 1 quick filter: no mate in three: 3168
+rejected, 2 prover: distance is not 3: 0
+rejected, 3 more than one key move: 92
+rejected, 4 the key move gives check: 66
+rejected, 5 defender has no piece: 16
+rejected, 6 zugzwang after the key move: 1
+rejected, 7 no longest defence leads to a late quiet second move: 23
+rejected, 8 not found at depth 5, null move off: 0
+rejected, 8 not found at depth 5, null move on: 4
+TAKEN index 1423
+  fen 5Q2/2p5/N7/2p1p2P/P1bP2R1/3k4/5p2/1R2K3 w - - 0 1
+  prover: mate distance 3, only key move f8f2 (no check); after a pass of the defender mate within 2 still holds
+  longest defence c4e6: attacker has 49 legal moves; moves that keep mate within 2, all quiet and without check: b1c1; after each, a pass of the defender still allows mate within 1
+  prover nodes 23710
+  search depth 5 PVS=true NullMove=false material table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 21209 move f8f2
+  search depth 5 PVS=true NullMove=false material table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 14700 move f8f2
+  search depth 5 PVS=true NullMove=false hce      table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 21400 move f8f2
+  search depth 5 PVS=true NullMove=false hce      table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 14319 move f8f2
+  search depth 5 PVS=true NullMove=true  material table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 21374 move f8f2
+  search depth 5 PVS=true NullMove=true  material table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 14587 move f8f2
+  search depth 5 PVS=true NullMove=true  hce      table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 21800 move f8f2
+  search depth 5 PVS=true NullMove=true  hce      table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 13749 move f8f2
+TAKEN index 1875
+  fen 5N2/5b2/7p/1Q3p1p/2p5/5PKr/2P1R3/6k1 w - - 0 1
+  prover: mate distance 3, only key move g3h3 (no check); after a pass of the defender mate within 2 still holds
+  longest defence g1f1: attacker has 38 legal moves; moves that keep mate within 2, all quiet and without check: e2g2 e2h2; after each, a pass of the defender still allows mate within 1
+  prover nodes 6442
+  search depth 5 PVS=true NullMove=false material table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 3482 move g3h3
+  search depth 5 PVS=true NullMove=false material table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 3126 move g3h3
+  search depth 5 PVS=true NullMove=false hce      table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 3391 move g3h3
+  search depth 5 PVS=true NullMove=false hce      table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 2835 move g3h3
+  search depth 5 PVS=true NullMove=true  material table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 3478 move g3h3
+  search depth 5 PVS=true NullMove=true  material table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 3122 move g3h3
+  search depth 5 PVS=true NullMove=true  hce      table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 6202 move g3h3
+  search depth 5 PVS=true NullMove=true  hce      table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 2831 move g3h3
+TAKEN index 7624
+  fen n7/5R2/R1b1PR2/2pP2Kb/4P3/3p3k/7B/8 w - - 0 1
+  prover: mate distance 3, only key move f6f2 (no check); after a pass of the defender mate within 2 still holds
+  longest defence a8b6: attacker has 47 legal moves; moves that keep mate within 2, all quiet and without check: h2b8 h2c7 h2d6 h2e5 h2f4; after each, a pass of the defender still allows mate within 1
+  prover nodes 43695
+  search depth 5 PVS=true NullMove=false material table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 104465 move f6f2
+  search depth 5 PVS=true NullMove=false material table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 65943 move f6f2
+  search depth 5 PVS=true NullMove=false hce      table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 97120 move f6f2
+  search depth 5 PVS=true NullMove=false hce      table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 63714 move f6f2
+  search depth 5 PVS=true NullMove=true  material table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 96631 move f6f2
+  search depth 5 PVS=true NullMove=true  material table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 61212 move f6f2
+  search depth 5 PVS=true NullMove=true  hce      table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 100304 move f6f2
+  search depth 5 PVS=true NullMove=true  hce      table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 65620 move f6f2
+accepted, not taken (higher index) index 7925
+  fen k7/2P5/1P1pp3/1RK4Q/5pRp/3R4/n4r2/8 w - - 0 1
+  prover: mate distance 3, only key move c5d6 (no check); after a pass of the defender mate within 2 still holds
+  longest defence a8b7: attacker has 51 legal moves; moves that keep mate within 2, all quiet and without check: h5c5; after each, a pass of the defender still allows mate within 1
+  prover nodes 14810
+  search depth 5 PVS=true NullMove=false material table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 16807 move c5d6
+  search depth 5 PVS=true NullMove=false material table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 10016 move c5d6
+  search depth 5 PVS=true NullMove=false hce      table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 17011 move c5d6
+  search depth 5 PVS=true NullMove=false hce      table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 10366 move c5d6
+  search depth 5 PVS=true NullMove=true  material table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 16815 move c5d6
+  search depth 5 PVS=true NullMove=true  material table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 10024 move c5d6
+  search depth 5 PVS=true NullMove=true  hce      table 0 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 17019 move c5d6
+  search depth 5 PVS=true NullMove=true  hce      table 16 MiB: score 31995 (mate at ply 5) completed depth 5 nodes 10374 move c5d6
+#
+# Part 3: output of the repeated run of the generator
+seed 20261230, indices examined 8053, accepted 4
+rejected, 0 not a legal position: 4676
+rejected, 1 quick filter: no mate in three: 3171
 rejected, 2 prover: distance is not 3: 0
 rejected, 3 more than one key move: 92
 rejected, 4 the key move gives check: 66
