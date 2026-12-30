@@ -600,7 +600,7 @@ Revisit when: hosted macOS runners are reliably available again, the NEON kernel
 
 ## D-040 Null move pruning behind a switch, off until its match (2026-12-30)
 
-Status: match not played yet; null move pruning is off by default.
+Status: match accepted H1 on 2026-12-30; null move pruning is on by default (see Verdict).
 
 Decision, search: with the feature on, a node of the main search may pass the turn before it searches a move. The position after the pass is searched at `depth - 3` (R = 2) and `ply + 1` with the window (-beta, -beta + 1). If the negated score is at least beta, the node returns it, or beta if it is a mate score, since a mate after a pass is unproven. The cutoff is not stored in the table. A pass is tried only if all of these hold: not the root; a zero window; depth at least 3; not in check; the move before was not a pass; beta is not a mate score; the side to move has a piece besides pawns and king; the static evaluation is at least beta. R and the conditions were fixed before any match and are not tuned against its result.
 
@@ -630,6 +630,8 @@ Not covered by a position whose score the rules decide:
 Decision, match: `sprt/configs/08a2-null-move.conf` plays null move on against off, with PVS on in both, at 100,000 nodes per move and bounds [0, 10], up to 20,000 pairs. The bounds ask for a gain, unlike those of PVS, because null move changes scores. The openings start at line 100,001 of the shuffled book, after the lines reserved by the earlier configs. Matches at fixed nodes ignore speed, and the extra evaluation before a pass is not charged for.
 
 Rejected: a verification search after a cutoff (a second feature, to be tested on its own); a condition fitted to the zugzwang positions of D-041; advancing the halfmove clock on a pass (it would need a change to the vendored library, and a pass is not a move of the game).
+
+Verdict (2026-12-30): H1 accepted at bounds [0, 10], LLR 2.98 over 174 complete pairs, footer valid (`sprt/results/2026-12-30-08a2-null-move.txt`), so null move pruning is now on by default. The result says that the data favour +10 over 0 Elo at equal nodes; it is not an estimate of a gain. Datagen output changes with the default, so shards generated before it can be replayed only with the binary named in their run file.
 
 Revisit when: the match does not accept H1, or an evaluation gains a bonus for the side to move. The explicit rule against two passes then starts to matter and needs a test.
 
