@@ -958,7 +958,8 @@ TEST(SearchLmr, NodesOfReducedAndRepeatedSearchesAreCounted) {
   constexpr Case kCases[] = {
       {kFourKnights, 6},
       {"8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 7},
-      {"8/K6R/8/p7/8/3r2k1/7R/8 b - - 0 1", 6},
+      // Depth 7 reaches nodes of depth 6, where late moves lose two plies.
+      {"8/K6R/8/p7/8/3r2k1/7R/8 b - - 0 1", 7},
   };
   for (const Case& c : kCases) {
     Position pos = parse(c.fen);
