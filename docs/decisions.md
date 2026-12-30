@@ -577,3 +577,23 @@ Rejected: comparing two commits, which `sprt/run.sh` cannot do; a second search 
 Verdict (2026-12-28): H1 accepted at bounds [-5, 0], LLR 2.95 over 988 complete pairs, footer valid (`sprt/results/2026-12-28-08a1-pvs.txt`), so PVS is now on by default. The result says that the data favour 0 over -5 Elo at equal nodes; it is not an estimate of a gain. Datagen output changes with the default, so shards generated before it can be replayed only with the binary named in their run file.
 
 Revisit when: the match does not accept H1.
+
+## D-039 Pull requests run on Linux only; macOS runs on `main` and locally (2026-12-30)
+
+Decision:
+
+- Hosted macOS jobs run on pushes to `main` and on manual dispatch, not on pull requests. They are not required checks.
+- On a pull request, `bench-agreement` compares the GCC/AVX2 and clang/scalar outputs, and each is compared with `bench/signature.txt`. On `main` the macOS output joins the comparison.
+- Apple clang and NEON are checked on a local Mac before each push: a Release build with `NNUE_WERROR=ON`, then `ctest -L "fast|oracle|signature"`.
+- A pull request that changes only documentation, stored results, manifests, `train/` or `sprt/` skips the C++ jobs. Its head commit's `Bench:` line is compared with `bench/signature.txt` without a build. gitleaks, format and the Python job always run.
+- The two Linux test builds use ccache. The `bench-signature` builds do not. The uv cache is off.
+
+Supersedes: the three-build comparison on every event in D-021 and D-025, and "runs in all three CI builds" in D-030, for pull requests.
+
+Measured (`bench/results/2026-12-30-ci-timing.txt`): over the last 30 pull request runs (34 attempts), 10 attempts failed because a macOS job never got a runner, and 2 failed on a real defect visible only on Linux (one attempt is in both counts). No macOS job that ran failed. In the last 13 attempts the median time to a final result was 908 s, against 138 s without the macOS jobs. The uv cache restored 2.8 GB, a median of 52 s for its step, and torch was still downloaded in all 26 logs read.
+
+Cost: a defect that only Apple clang or NEON shows, and that the local check misses, is found after the merge. A `main` run can be red because no macOS runner was available; it is then rerun.
+
+Rejected: keeping macOS on pull requests as optional jobs (the run still waits up to 15 minutes and ends red); a self-hosted macOS runner (the repository is public, so a pull request from a fork could run code on it); dropping macOS from CI (nothing independent of the local machine would check INV-S1 on arm64); a workflow-level `paths-ignore` (it would skip gitleaks and format as well); ccache for `bench-signature` (the signature should come from a clean build).
+
+Revisit when: hosted macOS runners are reliably available again, the NEON kernels land (M7), or a defect reaches `main` that a macOS job on the pull request would have caught.

@@ -1,0 +1,140 @@
+# CI timing over the last 30 pull request runs and the last 30 pushes to main, before the changes of D-039.
+# Sampled 2026-12-30. Hosted GitHub runners: ubuntu-24.04 and macos-15. CI timing, not an engine speed claim.
+#
+# Commands, for EVENT in push and pull_request:
+#   gh run list --workflow ci --event EVENT --limit 30 --json databaseId,event,headBranch,status,conclusion,createdAt,updatedAt,startedAt,attempt,headSha,displayTitle
+#   gh api --paginate "repos/{owner}/{repo}/actions/runs/RUN/jobs?filter=all&per_page=100"     for every run
+#   gh api "repos/{owner}/{repo}/check-runs/JOB/annotations"                                  for every job that did not run
+#   gh api "repos/{owner}/{repo}/actions/jobs/JOB/logs"                                       for the python job of recent pull request runs
+#
+# Definitions: a job's wall time is completed_at - started_at, over successful jobs. The time of an attempt is the last
+# completed_at minus the first created_at of its jobs. "Not acquired" is a job whose annotation reads "The job was not
+# acquired by Runner of type hosted even after multiple attempts". "Without macOS" leaves out the macOS jobs and
+# bench-agreement, which waits for them. A real failure is a failed job that ran, bench-agreement excluded.
+
+## Pull request attempts
+run attempt seconds_all_jobs seconds_without_macos_and_agreement macos_jobs_not_acquired jobs_really_failed
+51394870186 1 175 175 0 -
+51451923658 1 242 229 0 -
+51458196105 1 232 232 0 -
+51469345198 1 233 233 0 -
+51484424507 1 204 204 0 -
+51485836867 1 228 228 0 -
+51488111296 1 228 228 0 -
+51490208680 1 176 176 0 -
+51499450004 1 155 155 0 -
+51502729359 1 235 235 0 -
+51521536504 1 181 181 0 -
+51525279965 1 170 170 0 -
+51527054378 1 243 243 0 -
+51531580797 1 140 140 0 -
+51533034839 1 274 274 0 -
+51620055729 1 286 286 0 linux-gcc-avx2,bench-signature_(linux-gcc-avx2)
+51621234935 1 267 267 0 -
+51623155283 1 287 287 0 -
+51640790226 1 273 273 0 -
+51651699289 1 212 212 0 -
+51821314842 1 231 231 0 -
+51828662820 1 910 175 2 python
+51831253542 1 124 124 0 -
+52343541383 1 916 140 2 -
+52343541383 2 909 93 2 -
+52343541383 3 675 173 0 -
+52373607940 1 902 171 1 -
+52382481827 1 911 138 2 -
+52382481827 2 169 169 0 -
+52390140746 1 902 131 1 -
+52390140746 2 908 145 2 -
+52401096934 1 908 127 1 -
+52404980261 1 910 105 2 -
+52671397126 1 908 134 2 -
+runs 30 attempts 34
+attempts with a macOS job not acquired by a runner 10
+attempts with a real failure 2 ; in both counts 1
+macOS jobs that ran and failed 0
+all attempts, median seconds: all jobs 242 ; without macOS and agreement 176
+last 13 attempts, median seconds: all jobs 908 ; without macOS and agreement 138
+minutes until an unacquired macOS job was given up: min 15.0 max 15.0
+
+## Jobs and steps, seconds as min/median/max
+
+== push runs 30
+bench-agreement                        n=28 ok=27 norunner=1 wall 3/5/10 queue 2/3/4
+       Set up job 0/1/2; Run actions/download-artifact@v4 0/1/4
+bench-signature (linux-clang-scalar)   n=29 ok=28 norunner=1 wall 32/49/78 queue 2/3/4
+       build 11/21/41; deps 9/13/31; configure 1/5/12; bench 1/2/3; Set up job 0/1/3
+bench-signature (linux-gcc-avx2)       n=29 ok=28 norunner=1 wall 28/43/84 queue 2/3/4
+       build 11/18/37; deps 9/12/40; configure 0/2/4; bench 1/2/3; Set up job 0/1/2
+bench-signature (macos-clang-neon)     n=28 ok=27 norunner=1 wall 13/16/40 queue 2/3/605
+       build 4/5/23; Run actions/checkout@v4 1/2/4; configure 1/2/4; bench 1/2/4
+format                                 n=32 ok=31 norunner=1 wall 5/8/46 queue 2/3/4
+       clang-format check 1/3/36; Set up job 0/1/2; Run actions/checkout@v4 0/1/5
+gitleaks                               n=32 ok=31 norunner=1 wall 6/8/14 queue 2/3/4
+       Run gitleaks/gitleaks-action@v2 1/3/5; Set up job 0/1/2; Run actions/checkout@v4 1/1/5
+linux-clang-asan-ubsan                 n=31 ok=30 norunner=1 wall 104/179/450 queue 2/3/4
+       build 34/119/188; test 17/28/313; deps 9/12/30; configure 1/5/28; Set up job 0/1/3
+linux-gcc-avx2                         n=31 ok=30 norunner=1 wall 60/92/145 queue 2/3/4
+       build 41/66/122; deps 8/12/27; test 1/4/6; configure 1/3/5; Set up job 0/1/2
+macos-arm64-neon                       n=31 ok=29 norunner=2 wall 16/27/88 queue 2/3/606
+       build 6/15/65; configure 2/3/6; test 0/3/8; Run actions/checkout@v4 1/1/2
+python                                 n=31 ok=30 norunner=1 wall 43/120/148 queue 2/3/4
+       Run astral-sh/setup-uv@v5 25/70/89; Run uv sync 12/36/51; Set up job 1/1/3; Run actions/checkout@v4 0/1/5; Run uv run pytest -q 0/1/10
+  all jobs green attempts 29 run wall 107/212/678 last to finish {'linux-clang-asan-ubsan': 23, 'macos-arm64-neon': 3, 'bench-signature (macos-clang-neon)': 2, 'python': 1}
+  non-mac jobs only green attempts 30 run wall 107/182/453 last to finish {'linux-clang-asan-ubsan': 29, 'python': 1}
+
+== pull_request runs 30
+bench-agreement                        n=34 ok=25 norunner=0 wall 3/5/11 queue 2/3/4
+       Set up job 1/1/3; Run actions/download-artifact@v4 0/1/4
+bench-signature (linux-clang-scalar)   n=34 ok=34 norunner=0 wall 29/52/226 queue 2/3/4
+       build 12/22/43; deps 9/13/186; configure 0/4/11; bench 1/2/3; commit message Bench line 1/2/3
+bench-signature (linux-gcc-avx2)       n=34 ok=33 norunner=0 wall 28/44/110 queue 2/3/4
+       build 10/19/32; deps 9/12/70; configure 0/2/4; bench 1/2/3; commit message Bench line 1/2/3
+bench-signature (macos-clang-neon)     n=34 ok=26 norunner=8 wall 15/17/44 queue 2/3/604
+       build 3/5/22; configure 1/2/4; bench 1/2/3; commit message Bench line 1/2/4; Run actions/checkout@v4 1/2/4
+format                                 n=34 ok=34 norunner=0 wall 5/7/14 queue 2/3/4
+       clang-format check 2/3/4; Set up job 0/1/2; Run actions/checkout@v4 0/1/5
+gitleaks                               n=34 ok=34 norunner=0 wall 6/8/73 queue 2/3/8
+       Run gitleaks/gitleaks-action@v2 2/3/28; Set up job 0/1/16; Run actions/checkout@v4 1/1/4
+linux-clang-asan-ubsan                 n=34 ok=34 norunner=0 wall 90/172/284 queue 2/3/4
+       build 61/122/222; test 15/28/44; deps 8/13/27; configure 1/6/12; Set up job 0/1/2
+linux-gcc-avx2                         n=34 ok=33 norunner=0 wall 57/92/157 queue 2/3/4
+       build 37/68/128; deps 8/12/27; test 3/5/7; configure 1/3/7; Set up job 0/1/2
+macos-arm64-neon                       n=34 ok=25 norunner=9 wall 22/28/80 queue 2/3/605
+       build 12/16/59; test 2/4/8; configure 2/3/5; Set up job 0/1/2; Run actions/checkout@v4 1/1/2
+python                                 n=34 ok=33 norunner=0 wall 59/84/144 queue 2/3/4
+       Run astral-sh/setup-uv@v5 34/52/90; Run uv sync 12/25/48; Run uv run pytest -q 1/2/9; Set up job 0/1/2; Run actions/checkout@v4 0/1/4
+  all jobs green attempts 23 run wall 124/228/675 last to finish {'linux-clang-asan-ubsan': 21, 'bench-signature (linux-clang-scalar)': 1, 'macos-arm64-neon': 1}
+  non-mac jobs only green attempts 32 run wall 93/176/287 last to finish {'linux-clang-asan-ubsan': 31, 'bench-signature (linux-clang-scalar)': 1}
+
+## uv cache in the python job, run-attempt-job
+51499450004-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51502729359-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51521536504-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51525279965-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51527054378-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51531580797-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51533034839-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51620055729-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51621234935-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51623155283-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51640790226-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51651699289-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51821314842-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51828662820-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+51831253542-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52343541383-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52343541383-2-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52343541383-3-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52373607940-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52382481827-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52382481827-2-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52390140746-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52390140746-2-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52401096934-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52404980261-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+52671397126-1-python cache_hit=1 torch_downloaded=1 Cache Size: ~2698 MB (2828836005 B)
+logs 26, with a cache hit and torch downloaded 26
+
+## The two real failures, first error line in the log
+51620055729 1 linux-gcc-avx2: /usr/include/c++/13/streambuf:495:30: error: potential null pointer dereference [-Werror=null-dereference]
+51828662820 1 python: mktemp: too few X's in template (sprt/compliance.sh; GNU mktemp)

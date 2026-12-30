@@ -112,7 +112,7 @@ Each invariant names the test that enforces it. Tests under `tests/oracle/` are 
 
 | ID | Invariant | Enforced by |
 | :- | :- | :- |
-| INV-S1 | Determinism: single thread, fixed nodes, cleared TT gives identical best move and node count across runs, and the `bench` signature is identical on macOS arm64 and Linux x86 for the same commit. | `bench` signature check in CI |
+| INV-S1 | Determinism: single thread, fixed nodes, cleared TT gives identical best move and node count across runs, and the `bench` signature is identical on macOS arm64 and Linux x86 for the same commit. | `bench` signature check in CI: Linux GCC and clang on every PR that can change the engine, macOS arm64 on pushes to `main`; the ctest `bench_signature` on a local Mac before each push (D-039) |
 | INV-S2 | Mate-in-N suite: correct mate distance found for every position, with TT on and with TT off. | `tests/oracle/mate_suite_test.cpp` |
 | INV-S3 | Search returns a legal move whenever one exists, including at `go nodes 1` and under `stop` at any time. | `tests/unit/search_legal_test.cpp` |
 | INV-S4 | Mate scores are ply-adjusted on TT store and probe (covered by INV-S2 with TT on vs off). | same as INV-S2 |
@@ -159,9 +159,9 @@ Each invariant names the test that enforces it. Tests under `tests/oracle/` are 
 | Unit | Board, search pieces, format, loader, HCE terms | `tests/unit/` | every build, label `fast` |
 | Oracle | Perft, mate suite, symmetry, float ref, quant tolerance, accumulator, SIMD parity | `tests/oracle/` (protected) | CI at reduced sizes (label `oracle`), full sizes before each gate |
 | Property | Random-walk generators for INV-B2, B3, N1, N3 with seeded RNG; seed printed on failure | `tests/support/random_games.hpp` | CI and local |
-| Sanitizers | ASan + UBSan build runs `fast` and `oracle` labels | CI job `asan-ubsan` | every PR |
+| Sanitizers | ASan + UBSan build runs `fast` and `oracle` labels | CI job `asan-ubsan` | every PR that can change the engine |
 | Python | Format, split, dedup, export round trip, K fit sanity | `train/tests/` | every PR |
-| Determinism | `bench` signature on macOS arm64 and Linux x86 | CI | every PR |
+| Determinism | `bench` signature on macOS arm64 and Linux x86 | CI, and local on macOS arm64 | Linux x86: every PR that can change the engine; macOS arm64: before each push (local) and on pushes to `main` (CI) |
 | Strength | SPRT (Section 9) | local | at gates M2, M8, M9 |
 
 Fixtures: small committed FEN and EPD files under `tests/data/`. Large datasets and nets never enter git; they live under `data/` and `nets/` (gitignored), with SHA-256 manifests committed.
@@ -194,7 +194,7 @@ A milestone closes only when its gate passes, results are stored, and mutation c
 
 | M | Deliverable | Gate |
 | :- | :- | :- |
-| M0 | Repo skeleton, CMake, CI (format, release, ASan/UBSan, macOS arm64, Python), pre-commit hooks | CI green on a PR |
+| M0 | Repo skeleton, CMake, CI (format, release, ASan/UBSan, Python on PRs; macOS arm64 on pushes to main, see D-039), pre-commit hooks | CI green on a PR |
 | M1 | Vendored movegen, board wrapper with make/unmake, Zobrist, perft command | INV-B1 full depths locally, INV-B2, INV-B3 |
 | M2 | Search (negamax, alpha-beta, ID, TT, qsearch, move ordering), HCE (piece-square tables with tapering, see D-019, D-020), UCI, `bench` | INV-S1 to S5 for HCE, INV-I1, INV-I2; SPRT: HCE engine vs material-only eval accepts H1 |
 | M3 | Selfplay datagen, record format, filter, dedup, shard manifest | INV-D1 to D5; throughput measured and stored |
@@ -202,7 +202,7 @@ A milestone closes only when its gate passes, results are stored, and mutation c
 | M4 | PyTorch training, K fit, float export, Python reference fixtures | Val loss below a baseline that predicts from material only; INV-D4 |
 | M5 | Quantized export, C++ loader, scalar inference with full refresh | INV-T1 to T4, INV-S5 for NNUE |
 | M6 | Incrementally updated accumulator stack | INV-N1 at 10M positions, INV-N3 |
-| M7 | NEON and AVX2 kernels | INV-N2; microbenchmarks stored (Section 8) |
+| M7 | NEON and AVX2 kernels | INV-N2, with the NEON half passing on a local Mac and in the macOS job on main; microbenchmarks stored (Section 8) |
 | M8 | NNUE in search, UCI options `EvalFile` and `UseHCE` | SPRT Test A and Test B (Section 9) |
 | M8b | Lichess deployment: clock management, hardening, lichess-bot bridge (see D-012) | 200 casual games with zero crashes, illegal moves or time forfeits before any rated game; Lichess rating reported only as a demo with game count and time control, never as the Elo claim |
 | M9 | Analysis section and strategic suite | Write-up in `docs/analysis.md` with every claim backed by a stored query output |
