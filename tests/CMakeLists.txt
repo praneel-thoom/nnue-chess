@@ -93,7 +93,8 @@ add_executable(mate_suite_test oracle/mate_suite_test.cpp)
 target_include_directories(mate_suite_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(mate_suite_test PRIVATE engine_core GTest::gtest_main)
 nnue_set_warnings(mate_suite_test)
-gtest_discover_tests(mate_suite_test TEST_FILTER "Suite/*:NullMove/*" NO_PRETTY_VALUES PROPERTIES LABELS oracle)
+gtest_discover_tests(mate_suite_test TEST_FILTER "Suite/*:NullMove/*:Lmr/*" NO_PRETTY_VALUES
+                     PROPERTIES LABELS oracle)
 # Local only, like perft_full: the prover recheck, including cases too slow for the search runs.
 gtest_discover_tests(mate_suite_test TEST_FILTER "Proof/*" NO_PRETTY_VALUES PROPERTIES LABELS
                      mate_proof)
@@ -106,6 +107,15 @@ gtest_discover_tests(zugzwang_suite_test TEST_FILTER "Suite/*" NO_PRETTY_VALUES 
                      "Zugzwang" PROPERTIES LABELS oracle)
 gtest_discover_tests(zugzwang_suite_test TEST_FILTER "Proof/*" NO_PRETTY_VALUES TEST_PREFIX
                      "Zugzwang" PROPERTIES LABELS mate_proof)
+
+add_executable(late_quiet_suite_test oracle/late_quiet_suite_test.cpp)
+target_include_directories(late_quiet_suite_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(late_quiet_suite_test PRIVATE engine_core GTest::gtest_main)
+nnue_set_warnings(late_quiet_suite_test)
+gtest_discover_tests(late_quiet_suite_test TEST_FILTER "Suite/*" NO_PRETTY_VALUES TEST_PREFIX
+                     "LateQuiet" PROPERTIES LABELS oracle)
+gtest_discover_tests(late_quiet_suite_test TEST_FILTER "Proof/*" NO_PRETTY_VALUES TEST_PREFIX
+                     "LateQuiet" PROPERTIES LABELS mate_proof)
 
 add_executable(symmetry_test oracle/symmetry_test.cpp)
 target_include_directories(symmetry_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
