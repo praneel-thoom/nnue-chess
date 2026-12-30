@@ -654,4 +654,6 @@ The extra depths are pinned exactly, one per evaluator with the table off and on
 
 Rejected: requiring the unguarded cases to pass at the full-width depth, which null move pruning without verification cannot do; leaving them out, which would hide the cost.
 
+Spec edit (2026-12-30): INV-S2 now scopes the mate distance promise to the mate suite, which runs with null move pruning off, and records that with null move pruning on a mate found below a pass is not reported as a mate score, and that the zugzwang suite measured 0, 2, 3 and 4 extra plies and one mate not found within 4. Reason: null move pruning is on by default since the verdict of D-040, and the old row did not mention null move or the zugzwang positions.
+
 Revisit when: another feature that prunes or reduces is added, or null move pruning is removed (the `NullMove/*` runs and the pinned depths then go too).
