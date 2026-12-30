@@ -85,31 +85,73 @@ jobs:
     needs: changes
     if: needs.changes.outputs.cpp == 'true'
     runs-on: ubuntu-24.04
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 200M
+      # Hash the compiler itself, not its size and date, so that a runner image update cannot reuse
+      # objects of another compiler.
+      CCACHE_COMPILERCHECK: content
     steps:
       - uses: actions/checkout@v7
+      # Restored on every event, saved on pushes to main only. bench-signature uses no cache, so the
+      # signature always comes from a clean build.
+      - uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-linux-gcc-avx2-${{ github.run_id }}
+          restore-keys: ccache-linux-gcc-avx2-
       - name: deps
-        run: sudo apt-get update && sudo apt-get install -y ninja-build g++
+        run: sudo apt-get update && sudo apt-get install -y ninja-build ccache g++
       - name: configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DNNUE_SIMD=AVX2 -DNNUE_WERROR=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER=g++ -DNNUE_SIMD=AVX2 -DNNUE_WERROR=ON
       - name: build
-        run: ninja -C build
+        run: |
+          ccache --zero-stats
+          ninja -C build
+          ccache --show-stats
       - name: test
         run: cd build && ctest -L "fast|oracle" -j 4
+      - uses: actions/cache/save@v6
+        if: github.event_name == 'push'
+        with:
+          path: .ccache
+          key: ccache-linux-gcc-avx2-${{ github.run_id }}
 
   linux-clang-asan-ubsan:
     needs: changes
     if: needs.changes.outputs.cpp == 'true'
     runs-on: ubuntu-24.04
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 200M
+      # Hash the compiler itself, not its size and date, so that a runner image update cannot reuse
+      # objects of another compiler.
+      CCACHE_COMPILERCHECK: content
     steps:
       - uses: actions/checkout@v7
+      # Restored on every event, saved on pushes to main only. bench-signature uses no cache, so the
+      # signature always comes from a clean build.
+      - uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-linux-clang-asan-ubsan-${{ github.run_id }}
+          restore-keys: ccache-linux-clang-asan-ubsan-
       - name: deps
-        run: sudo apt-get update && sudo apt-get install -y ninja-build clang
+        run: sudo apt-get update && sudo apt-get install -y ninja-build ccache clang
       - name: configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DNNUE_SANITIZE=ON -DNNUE_SIMD=SCALAR -DNNUE_WERROR=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER=clang++ -DNNUE_SANITIZE=ON -DNNUE_SIMD=SCALAR -DNNUE_WERROR=ON
       - name: build
-        run: ninja -C build
+        run: |
+          ccache --zero-stats
+          ninja -C build
+          ccache --show-stats
       - name: test
         run: cd build && ctest -L "fast|oracle" -j 4
+      - uses: actions/cache/save@v6
+        if: github.event_name == 'push'
+        with:
+          path: .ccache
+          key: ccache-linux-clang-asan-ubsan-${{ github.run_id }}
 
   # timeout-minutes limits a running job, not the wait for a runner.
   macos-arm64-neon:
@@ -259,7 +301,10 @@ jobs:
         working-directory: train
     steps:
       - uses: actions/checkout@v7
+      # No cache: it restored a 2.8 GB archive, and uv sync downloaded torch again anyway (D-039).
       - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
       - run: uv sync
       - run: uv run ruff check .
       - run: uv run pytest -q
