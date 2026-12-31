@@ -809,3 +809,47 @@ Decision, tests:
 Rejected: options that the engine accepts but does not list, because fastchess would not send them; keeping the options, because a saved setting could switch a feature off unnoticed, and each one is another setting to keep equal in every match; deleting the old configs, which record what was played.
 
 Revisit when: a feature needs a new match, or `sprt/run.sh` can compare two binaries.
+
+## D-047 Texel tuner for the piece-square tables (2026-12-31)
+
+`python -m tuner.tune` (`train/tuner/`) fits the piece-square tables of the handcrafted evaluation to the game results of the selfplay data. This entry fixes its rules before it is run on real data. It reports no result and changes neither the engine nor its `bench` total. Fitted values need an SPRT and an entry of their own before they enter the engine.
+
+Decision, what is tuned: the 768 table entries, except the 32 of pawns on their first and last rank, which stay 0. Material values, phase weights and the phase cap stay fixed. A constant added to both tables of a piece does the same as another material value, so tuning material too would leave the two undetermined. The report therefore shows the material value plus the mean entry. The fitted tables need not be mirror images between the queenside and the kingside, unlike the present ones (D-019). Both colours still read one table, so INV-S5 is not affected.
+
+Decision, data: the parts of shard-n10 from D-036. `train`, without the equal-size cut, fits K and the tables, `val` chooses the prior width, and `test` is the overfitting check. shard-n10 has the highest node budget of the three shards, so its results are expected to come from the best play. This is a judgement, not a measurement.
+
+Decision, label: the game result alone. The stored score comes from a search with the present tables, so fitting to it would partly teach the tables their old values.
+
+Decision, quiet positions: the filter is the one applied when the shard was generated (INV-D3, `src/datagen/filter.cpp`), and the tuner adds none. It left out positions in check, with a capture or promotion as best move, with a mate score, before ply 8, without a completed search depth, or seen before in the game. Limit: a quiet best move does not mean that quiescence search would return the static evaluation, so tactics can remain in some positions. How often is not measured.
+
+Decision, loss: cross-entropy between the result and sigmoid(e / K), with e the evaluation from the side to move. The fit uses e before the rounding of the taper, which is linear in the tables. Every loss that decides something is computed from the engine's exact integers with rounded tables. Cross-entropy is convex here, so there is one optimum. The classic Texel loss, the squared error, is not; it is reported and decides nothing.
+
+Decision, prior: the fit minimises (summed loss) / c + sum of (w - w0)^2 / (2 s^2), with w0 the present tables. c is the mean number of records per game in `train`: the records of a game share its result, so the data gets the weight of the games and not of the records. The prior also fixes what the data cannot, such as a constant added to all king entries of a phase. The width s is 10, 30, 100 or 300 centipawns, whichever gives the lowest loss on `val`; a tie goes to the smaller one. The grid is not extended after a result.
+
+Decision, optimizer and stop rule: Newton's method on all of `train`, with step halving, for each s from the present tables. It has converged when the Newton step at the current point promises a decrease below 1e-9 per game and moves no entry by 0.01 centipawns or more. That step is not taken, because its gain can be below the rounding error of the summed loss. 50 iterations without convergence, 20 halvings without a decrease, or a value that is not finite ends the run without any tables.
+
+Decision, K: fitted once on `train` with the present tables, by the same method and limits, and then held fixed. Fitted together with the tables, their common scale would be undetermined. Keeping it fixed is meant to keep the evaluation near its present scale, on which the aspiration windows (D-044) and the datagen limits (D-034) are stated. It is called `K_hce`, and it is not the K of the network's training target, which relates results to search scores.
+
+Decision, overfitting check: a run opens `test` once, after the rounded tables are written to disk, and nothing is chosen from it. With D_g the loss of game g's records with the tuned tables minus that with the present ones, n_g its number of records and G games:
+
+- d = sum of D_g / sum of n_g
+- SE = sqrt(G / (G - 1) * sum of (D_g - d * n_g)^2) / sum of n_g
+- The tables pass if d + 2 * SE < 0. Equality, a value that is not finite, or fewer than 2 games fails.
+
+This is the standard error of a ratio with the games as independent units. An error over records would be too small, because the records of a game share one result. If the check fails, no table header is written and there is no candidate.
+
+Decision, held-out set: the tuner accepts only the three shards of D-034 and refuses the held-out set. That set is for comparing networks, and the handcrafted evaluation may later be compared with them on it. Values chosen on it would fit the baseline to that comparison.
+
+Decision, output: an ignored directory under `data/tuning/`, never an existing one, with the weights, the report and a C++ header in the layout of `pst_tables.hpp`. Entries are rounded to the nearest integer, ties to even. An entry above 574 in absolute value is refused, not clipped: 15 * 900 + 32 * 574 = 31,868 is the largest bound that satisfies the compile-time check in `src/eval/hce/hce.cpp`. The report and the header give a 64-bit FNV-1a hash of the 768 entries, which a C++ test can compute too.
+
+Decision, tests:
+
+- `tests/data/hce_fixture.txt` holds positions with scores computed from the formulas of D-019. The engine (`Hce.MatchesTheSharedFixture`) and the Python evaluation must both give them.
+- `tests/tools/eval_dump.cpp` prints the engine's evaluation of every record of a file, and `--check-parity` compares it with the Python evaluation. It is a separate program, so the engine gets no new command.
+- The fits are tested on synthetic positions with known tables and a known K.
+
+Supersedes: nothing. D-002 asks for all terms to be tuned. The small term set does not exist yet, so this covers the tables only.
+
+Rejected: the search score or a blend as label; a gradient method with a learning rate (more settings, and its result depends on when it stops); choosing s on `test`; new data; a fit that also moves K; scipy or another new dependency.
+
+Revisit when: the small term set of D-002 is added, the training data is regenerated, or another shard is chosen for the network, since the evaluation and the network would then no longer be fitted to the same data.
