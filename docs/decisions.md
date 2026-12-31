@@ -714,7 +714,7 @@ Revisit when: late move reductions are removed (the runs and pins with them on t
 
 ## D-044 Aspiration windows behind a switch, off until their match (2026-12-30)
 
-Status: off by default until its match.
+Status: match accepted H1 on 2026-12-30 (see Verdict).
 
 Decision, search: with the feature on, an iteration of depth 4 or more first searches the root with the window (p - 30, p + 30), in centipawns, where p is the score of the last completed iteration. If the score is not above alpha, only alpha widens, to p - 120 and then to minus infinity. If it is not below beta, only beta widens, to p + 120 and then to infinity. The root is searched again until the score lies inside the window. The window is full from the start below depth 4 and when p is a mate score, and it is full for the rest of an iteration once one of its searches returned a mate score. The numbers were fixed before the feature was written and are not tuned against a test, a suite or the match.
 
@@ -746,7 +746,9 @@ Decision, match: `sprt/configs/08a4-aspiration.conf` plays aspiration on against
 
 Rejected: windows that grow by a formula (more constants to choose, to be tested on their own); widening both sides after a failure (the side that did not fail is still a valid guess); returning the move that failed high from an interrupted iteration (a second feature, to be tested on its own); printing `lowerbound` and `upperbound` lines (nothing reads them).
 
-Revisit when: the match is decided, or the constants or the rule for interrupted iterations are to change, which needs a match of its own.
+Verdict (2026-12-30): H1 accepted at bounds [0, 5], LLR 2.97 over 1295 complete pairs, footer valid (`sprt/results/2026-12-30-08a4-aspiration.txt`), so aspiration windows become the default. The result says that the data favour +5 over 0 Elo at equal nodes; it is not an estimate of a gain, and it says nothing about aspiration windows without the other three features. Datagen output can change with the default, so shards generated before it can be replayed only with the binary named in their run file.
+
+Revisit when: another feature that prunes, reduces or changes the windows is added, or the constants or the rule for interrupted iterations are to change, which needs a match of its own.
 
 ## D-045 Mate, zugzwang and late quiet move suites with aspiration windows (2026-12-30)
 
