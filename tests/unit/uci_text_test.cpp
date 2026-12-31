@@ -5,7 +5,6 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -13,6 +12,7 @@
 #include "board/position.hpp"
 #include "eval/evaluate.hpp"
 #include "search/score.hpp"
+#include "search/search.hpp"
 #include "search/tt.hpp"
 
 namespace engine::uci {
@@ -123,6 +123,22 @@ TEST(UciText, PlanGoMapsTheEvaluatorAndLimits) {
   EXPECT_EQ(material.limits.nodes, 7U);
   EXPECT_EQ(material.limits.depth, kMaxDepth);
   EXPECT_FALSE(material.infinite);
+}
+
+// Every kind of `go` searches with all features on. Matches use `go nodes`, which neither `bench`
+// nor a `go depth` would test.
+TEST(UciText, PlanGoKeepsEverySearchFeatureOn) {
+  for (const char* args : {"depth 3", "nodes 100000", "movetime 50", "wtime 60000 btime 60000",
+                           "infinite", "", "depth 3 nodes 100 movetime 20"}) {
+    SCOPED_TRACE(args);
+    for (const Color side : {Color::WHITE, Color::BLACK}) {
+      const SearchFeatures features = plan_go(go(args), side, Evaluator::kHce).limits.features;
+      EXPECT_TRUE(features.pvs);
+      EXPECT_TRUE(features.null_move);
+      EXPECT_TRUE(features.lmr);
+      EXPECT_TRUE(features.aspiration);
+    }
+  }
 }
 
 TEST(UciText, PlanGoDeadlines) {
