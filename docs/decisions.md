@@ -857,3 +857,92 @@ Supersedes: nothing. D-002 asks for all terms to be tuned. The small term set do
 Rejected: the search score or a blend as label; a gradient method with a learning rate (more settings, and its result depends on when it stops); choosing s on `test`; new data; a fit that also moves K; scipy or another new dependency.
 
 Revisit when: the small term set of D-002 is added, the training data is regenerated, or another shard is chosen for the network, since the evaluation and the network would then no longer be fitted to the same data.
+
+## D-048 Tuned piece-square tables, behind an option until their match (2026-12-31)
+
+The tuner of D-047 was run on the real data, and the engine now plays with its tables. Output of the runs, commands and all measured numbers: `bench/results/2026-12-31-texel-tuning.txt`.
+
+**This is a prediction result, not a strength result.** The tuned tables predict the results of selfplay games better than the former ones. Whether the engine plays better with them is not known until the match below is decided.
+
+Result of the run:
+
+- K_hce is 195.1533, fitted on `train` with the former tables and held fixed. Refitted on the tuned tables it is 193.8092. That is a check of the scale, and nothing uses it.
+- The prior width, which sets how strongly the fit is pulled towards the former tables, is 300 centipawns. It has the lowest cross-entropy on `val`: 0.521539 for 10, 0.518544 for 30, 0.516230 for 100 and 0.515412 for 300. **300 is the end of the grid,** so a weaker pull might do better still. By the rule of D-047 the grid is not extended.
+- Cross-entropy with the former and the tuned tables: `train` 0.526625 and 0.515302, `val` 0.527206 and 0.515412, `test` 0.525997 and 0.516127.
+- Held-out check, on the one allowed read of `test`: 2,656 games, 197,166 records, d = -0.00987064, SE over games = 0.00158064, d + 2 * SE = -0.00670936. This is below 0, so the check passed. `test` is not read again.
+- The hash of the tuned tables is 71f957bcb0f7d8e6, that of the former ones cdd38d9a3db27265.
+- The run was done three times, twice with `--fit-only` and then in full. K, the unrounded and the rounded entries and the hash are the same in all three. Wall times: 7 min 51 s, 7 min 52 s and 8 min 5 s.
+- The fits took 2 iterations for the width 10 and 3 for each other. Passes over `train`, **inferred from the timings** and the code, since the tuner does not log them: 3 for the width 10 and 4 for each other, 15 for the four fits, at about 30 s each.
+
+What moved: 732 of the 768 entries, by 60 centipawns on average over all 768. The largest entry is 281 in absolute value, below the limit of 574. The 20 largest changes are all in the endgame table of the queen:
+
+| Square | From | To | Square | From | To |
+| :- | -: | -: | :- | -: | -: |
+| e7 | 5 | 281 | d7 | 5 | 238 |
+| e5 | 15 | 263 | c8 | 0 | 230 |
+| d8 | 0 | 247 | f5 | 10 | 239 |
+| c5 | 10 | 255 | e8 | 0 | 226 |
+| f7 | 5 | 244 | h5 | 0 | 225 |
+| g6 | 5 | 241 | e6 | 10 | 234 |
+| c7 | 5 | 240 | g4 | 5 | 227 |
+| g5 | 5 | 239 | b8 | 0 | 220 |
+| d6 | 10 | 244 | e4 | 15 | 230 |
+| d5 | 15 | 248 | d4 | 15 | 228 |
+
+Average shifts of the queen and the rook, as material value plus mean entry:
+
+| Piece | Phase | Former | Tuned | Shift |
+| :- | :- | -: | -: | -: |
+| Queen | Midgame | 901.8 | 894.9 | -6.9 |
+| Queen | Endgame | 904.4 | 1071.7 | +167.3 |
+| Rook | Midgame | 503.8 | 363.4 | -140.4 |
+| Rook | Endgame | 501.2 | 619.7 | +118.5 |
+
+Material values are fixed (D-047), so the tables hold such shifts. An entry is therefore no longer the value of a square alone.
+
+Decision, engine: `pst_tables.hpp` is the header that the tuner wrote, byte for byte. The former tables move to `untuned_tables.hpp`.
+
+Decision, option: a UCI `check` option `TunedHCE`, default true. With false the HCE reads the former tables and searches as the engine did before this change. `Evaluator=Material` ignores it. This applies the rule of D-046, one option for a feature under test, to a set of evaluation values, for the same reason: a match plays one binary against itself. The option and the former tables are removed once the match is decided.
+
+Decision, bench: 2353560 with the tuned tables, 2401069 before. With `TunedHCE=false` the bench positions still give 2401069, which a test requires.
+
+Decision, frozen values: `HceTables.TunedValuesAreFrozen` pins the hash of the tuned tables, and `HceTables.UntunedValuesAreFrozen` that of the former ones. Other values need an SPRT and an entry of their own.
+
+Decision, match: `sprt/configs/11-tuned-hce.conf`, bounds [0, 10], 25,000 nodes per move, at most 20,000 pairs, openings 220,001 to 240,000, which no earlier match used. The two sides differ in `TunedHCE` only. The match runs on the unmerged commit of this change (`--unmerged`), and the M3b gate accepts that, provided that the engine that merges has the same sources, bench total, table hash and options as the one that played. **Not played yet.** If H0 is accepted or the cap is reached, the tables, the option and the new bench total are taken out again, and this entry keeps the record.
+
+Rules of D-019 that the tuned tables do not keep. That entry's formulas, its formula test, the tests of its rules and of the symmetry between the wings go, as it foresaw. Its other decisions stand.
+
+- Pawns: a step forward does not always gain, in 7 of 40 cases in the midgame and 12 of 40 in the endgame.
+- Knights: a rim square is not always below every inner one, and in the endgame d4 is below c3.
+- Bishops: in the endgame c3 is above d4, and a1 above b2.
+- Rooks: in the endgame the 7th rank is not the best one. In the midgame it still is.
+- Queens: in the midgame the value does not fall evenly from the centre. In the endgame it does.
+- Kings: in the midgame h1 is above g1, and e1 above c1 and f1, and from the 6th rank on the penalty shrinks. In the endgame the four centre squares are not the best ones.
+- Wings: 360 of the 384 pairs of mirrored squares are unequal.
+
+Some of these entries rest on few positions, for example a king far up the board in the midgame. How many is not measured.
+
+Decision, tests that depended on the former tables:
+
+- Literal scores and `tests/data/hce_fixture.txt` were worked out again from the new tables, not taken from the engine. The Python evaluation and the engine agree on all 196,582 records of `val`.
+- Orientation, taper, colour symmetry and the negated score for the other side to move are tested with both sets of tables. The symmetry oracle has the untuned HCE as a third evaluator while the option exists.
+- `SearchScoreChange`: two ordinary rows no longer change by the stated amount, or with the stated move, under the HCE. They stay for material only.
+- `SearchAspiration.NodesOfFailedSearchesAreCounted`: the position that failed low and then high under the HCE no longer does. Its replacement is the first of a random search, and the test fails with it if a fail high resets the low side.
+- `SearchNullMove.KeepsTheDrawRulesAndEnPassant`: in the row with clock 95 where both sides may pass, null move pruning now misses the exact score. The search without it gives the exact score, so the draw rule is not at fault: the decision has become a close one. The pawn moves from e2 to d2, where both evaluators agree with the plain search.
+- `SearchLegal`: the node limits tried go up from 1,000 to 1,500, since two of the searches no longer end within 1,000.
+- `DatagenGame`: a new golden hash, and a new position for the depth-1 fallback, since depth 1 of the old one now fits into the node budget.
+
+Known change, mates: the promise of INV-S2 holds. Without pruning and reductions every mate of the suite is found at its depth. With everything on, the extra depths under the HCE change:
+
+- `bishop_queen_knight` and `bishop_rook` need no extra depth, before 2 and 3 to 4.
+- `knight_queen` with the table off is found with 4 extra plies, before not at all.
+- `mate3_black` needs 1 instead of 0, and `mate4_promotion` with a table 1 instead of 0.
+- **`three_rooks_bishop` is no longer found within the limit, with and without a table, before 2.** The search ends with a mate in four instead of the mate in three, as D-045 describes for material.
+
+The pins of the three suites and the numbers in INV-S2 still describe the former tables. They change only if the match accepts H1, in a commit that touches nothing under `src/`. Until then those runs fail on this branch. The limit of 4 is not raised.
+
+Consequence for the tuner: it starts from `pst_tables.hpp`, so a new run is pulled towards the tuned tables. To repeat this run, use the commit named in the header, with `--fit-only`.
+
+Rejected: a wider prior after seeing that 300 won; a second tuning run with other settings; editing single entries that look odd; adopting the tables on the prediction result alone.
+
+Revisit when: the match is decided, the small term set of D-002 is added, or the training data is regenerated.
