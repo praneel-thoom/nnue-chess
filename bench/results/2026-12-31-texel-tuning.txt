@@ -1,0 +1,392 @@
+# Texel tuning of the piece-square tables, and the candidate engine with the tuned tables (docs/decisions.md D-048)
+# date: 2026-12-31 18:57:06 EST
+# measured commit: f00bce827185b2319123a20da0df2ef70eec02f4, clean tree; main before the change: 04cf986
+# git tree of src: 3638234e25d410c69f4938c8554e961587f1fed8; of tests: efe63647c35e58a5a1b86f20c2684b8715ca4427 (these stay the same if the commit is rebased)
+# machine: Apple M5 Pro, macOS 27.0 (26A428)
+# compiler: Apple clang version 21.0.0 (clang-2100.5.3.3); cmake version 4.5.2
+# configure: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON
+# commands run from the root of the repository, those of Python from train/
+#
+# Part 1: the tuning runs, output verbatim. The same run three times, one after the other: twice with --fit-only, then in full. Only the full run read the test part, once
+# table_hash, K, prior width, fitted and rounded entries of the three weights.json are equal (compared as parsed values)
+#
+# run 1: caffeinate -i uv run --frozen python -m tuner.tune --run ../data/sets/cmp1 --shard shard-n10 --out ../data/tuning/n10-repeat --fit-only
+Thu Dec 31 18:18:36 EST 2026
+command: python -m tuner.tune --run ../data/sets/cmp1 --shard shard-n10 --fit-only
+tuner commit 04cf986e068881482308afca03208473bee97600
+input shard-n10/train.bin sha256 ccb5456cb1f297a754ded1214e97e6d6d8a08ab5f462f6d11715c0138d359ca7
+input shard-n10/val.bin sha256 6ce8a98663c3eae17a8aec8b0bdfbfaa6fd448ae212c658a3c57c4ac2c0ae519
+input shard-n10/test.bin sha256 432a5b33b7e8bd65cd8cdb5e154c987298bb6ea595e8c0dc7e0f298a90997dd3
+python 3.13.9 numpy 2.5.5 on macOS-27.0-arm64-arm-64bit-Mach-O
+present tables: table hash cdd38d9a3db27265
+train: 9235026 records, 128018 games; val: 196582 records
+K_hce 195.1533, fitted on train with the present tables
+fit with prior width 10: 2 iterations, objective 66861.684795, val cross-entropy 0.521539, 90.0 s
+fit with prior width 30: 3 iterations, objective 66454.424139, val cross-entropy 0.518544, 120.8 s
+fit with prior width 100: 3 iterations, objective 66125.814473, val cross-entropy 0.516230, 119.4 s
+fit with prior width 300: 3 iterations, objective 65997.336526, val cross-entropy 0.515412, 118.8 s
+chosen: prior width 300, the lowest val cross-entropy, at the end of the grid, which is not extended
+K refitted on the tuned tables: 193.8092 (a check of the scale; nothing uses it)
+value plus mean entry, Pawn: present mg 119.6 eg 136.7 tuned mg 62.8 eg 179.7
+value plus mean entry, Knight: present mg 315.6 eg 315.8 tuned mg 274.2 eg 281.8
+value plus mean entry, Bishop: present mg 334.0 eg 333.5 tuned mg 294.2 eg 329.1
+value plus mean entry, Rook: present mg 503.8 eg 501.2 tuned mg 363.4 eg 619.7
+value plus mean entry, Queen: present mg 901.8 eg 904.4 tuned mg 894.9 eg 1071.7
+value plus mean entry, King: present mg -40.0 eg 0.0 tuned mg -40.1 eg -0.0
+moved: Queen eg e7 5 to 281
+moved: Queen eg e5 15 to 263
+moved: Queen eg d8 0 to 247
+moved: Queen eg c5 10 to 255
+moved: Queen eg f7 5 to 244
+moved: Queen eg g6 5 to 241
+moved: Queen eg c7 5 to 240
+moved: Queen eg g5 5 to 239
+moved: Queen eg d6 10 to 244
+moved: Queen eg d5 15 to 248
+moved: Queen eg d7 5 to 238
+moved: Queen eg c8 0 to 230
+moved: Queen eg f5 10 to 239
+moved: Queen eg e8 0 to 226
+moved: Queen eg h5 0 to 225
+moved: Queen eg e6 10 to 234
+moved: Queen eg g4 5 to 227
+moved: Queen eg b8 0 to 220
+moved: Queen eg e4 15 to 230
+moved: Queen eg d4 15 to 228
+tuned tables: table hash 71f957bcb0f7d8e6
+loss train, cross-entropy: present 0.526625 tuned 0.515302 change -0.011324
+loss train, squared error (decides nothing): present 0.134616 tuned 0.130319 change -0.004297
+loss train, cross-entropy, phase 0 to 7, 2809088 records: present 0.370936 tuned 0.360713 change -0.010223
+loss train, cross-entropy, phase 8 to 15, 2045896 records: present 0.473895 tuned 0.462613 change -0.011283
+loss train, cross-entropy, phase 16 to 24, 4380042 records: present 0.651105 tuned 0.639057 change -0.012049
+loss val, cross-entropy: present 0.527206 tuned 0.515412 change -0.011794
+loss val, squared error (decides nothing): present 0.140232 tuned 0.135821 change -0.004411
+loss val, cross-entropy, phase 0 to 7, 57826 records: present 0.347667 tuned 0.335028 change -0.012639
+loss val, cross-entropy, phase 8 to 15, 43464 records: present 0.483372 tuned 0.472750 change -0.010622
+loss val, cross-entropy, phase 16 to 24, 95292 records: present 0.656149 tuned 0.644332 change -0.011816
+gap val minus train, cross-entropy: present +0.000581 tuned +0.000110
+held-out check: not run (--fit-only)
+caffeinate -i uv run --frozen python -m tuner.tune --run ../data/sets/cmp1     789.01s user 89.24s system 186% cpu 7:51.25 total
+exit 0
+Thu Dec 31 18:26:27 EST 2026
+#
+# run 2: caffeinate -i uv run --frozen python -m tuner.tune --run ../data/sets/cmp1 --shard shard-n10 --out ../data/tuning/n10-repeat2 --fit-only
+Thu Dec 31 18:26:31 EST 2026
+command: python -m tuner.tune --run ../data/sets/cmp1 --shard shard-n10 --fit-only
+tuner commit 04cf986e068881482308afca03208473bee97600
+input shard-n10/train.bin sha256 ccb5456cb1f297a754ded1214e97e6d6d8a08ab5f462f6d11715c0138d359ca7
+input shard-n10/val.bin sha256 6ce8a98663c3eae17a8aec8b0bdfbfaa6fd448ae212c658a3c57c4ac2c0ae519
+input shard-n10/test.bin sha256 432a5b33b7e8bd65cd8cdb5e154c987298bb6ea595e8c0dc7e0f298a90997dd3
+python 3.13.9 numpy 2.5.5 on macOS-27.0-arm64-arm-64bit-Mach-O
+present tables: table hash cdd38d9a3db27265
+train: 9235026 records, 128018 games; val: 196582 records
+K_hce 195.1533, fitted on train with the present tables
+fit with prior width 10: 2 iterations, objective 66861.684795, val cross-entropy 0.521539, 89.7 s
+fit with prior width 30: 3 iterations, objective 66454.424139, val cross-entropy 0.518544, 118.6 s
+fit with prior width 100: 3 iterations, objective 66125.814473, val cross-entropy 0.516230, 119.7 s
+fit with prior width 300: 3 iterations, objective 65997.336526, val cross-entropy 0.515412, 120.5 s
+chosen: prior width 300, the lowest val cross-entropy, at the end of the grid, which is not extended
+K refitted on the tuned tables: 193.8092 (a check of the scale; nothing uses it)
+value plus mean entry, Pawn: present mg 119.6 eg 136.7 tuned mg 62.8 eg 179.7
+value plus mean entry, Knight: present mg 315.6 eg 315.8 tuned mg 274.2 eg 281.8
+value plus mean entry, Bishop: present mg 334.0 eg 333.5 tuned mg 294.2 eg 329.1
+value plus mean entry, Rook: present mg 503.8 eg 501.2 tuned mg 363.4 eg 619.7
+value plus mean entry, Queen: present mg 901.8 eg 904.4 tuned mg 894.9 eg 1071.7
+value plus mean entry, King: present mg -40.0 eg 0.0 tuned mg -40.1 eg -0.0
+moved: Queen eg e7 5 to 281
+moved: Queen eg e5 15 to 263
+moved: Queen eg d8 0 to 247
+moved: Queen eg c5 10 to 255
+moved: Queen eg f7 5 to 244
+moved: Queen eg g6 5 to 241
+moved: Queen eg c7 5 to 240
+moved: Queen eg g5 5 to 239
+moved: Queen eg d6 10 to 244
+moved: Queen eg d5 15 to 248
+moved: Queen eg d7 5 to 238
+moved: Queen eg c8 0 to 230
+moved: Queen eg f5 10 to 239
+moved: Queen eg e8 0 to 226
+moved: Queen eg h5 0 to 225
+moved: Queen eg e6 10 to 234
+moved: Queen eg g4 5 to 227
+moved: Queen eg b8 0 to 220
+moved: Queen eg e4 15 to 230
+moved: Queen eg d4 15 to 228
+tuned tables: table hash 71f957bcb0f7d8e6
+loss train, cross-entropy: present 0.526625 tuned 0.515302 change -0.011324
+loss train, squared error (decides nothing): present 0.134616 tuned 0.130319 change -0.004297
+loss train, cross-entropy, phase 0 to 7, 2809088 records: present 0.370936 tuned 0.360713 change -0.010223
+loss train, cross-entropy, phase 8 to 15, 2045896 records: present 0.473895 tuned 0.462613 change -0.011283
+loss train, cross-entropy, phase 16 to 24, 4380042 records: present 0.651105 tuned 0.639057 change -0.012049
+loss val, cross-entropy: present 0.527206 tuned 0.515412 change -0.011794
+loss val, squared error (decides nothing): present 0.140232 tuned 0.135821 change -0.004411
+loss val, cross-entropy, phase 0 to 7, 57826 records: present 0.347667 tuned 0.335028 change -0.012639
+loss val, cross-entropy, phase 8 to 15, 43464 records: present 0.483372 tuned 0.472750 change -0.010622
+loss val, cross-entropy, phase 16 to 24, 95292 records: present 0.656149 tuned 0.644332 change -0.011816
+gap val minus train, cross-entropy: present +0.000581 tuned +0.000110
+held-out check: not run (--fit-only)
+caffeinate -i uv run --frozen python -m tuner.tune --run ../data/sets/cmp1     785.03s user 90.05s system 185% cpu 7:51.75 total
+exit 0
+Thu Dec 31 18:34:23 EST 2026
+#
+# run 3: caffeinate -i uv run --frozen python -m tuner.tune --run ../data/sets/cmp1 --shard shard-n10 --out ../data/tuning/n10
+Thu Dec 31 18:34:31 EST 2026
+command: python -m tuner.tune --run ../data/sets/cmp1 --shard shard-n10
+tuner commit 04cf986e068881482308afca03208473bee97600
+input shard-n10/train.bin sha256 ccb5456cb1f297a754ded1214e97e6d6d8a08ab5f462f6d11715c0138d359ca7
+input shard-n10/val.bin sha256 6ce8a98663c3eae17a8aec8b0bdfbfaa6fd448ae212c658a3c57c4ac2c0ae519
+input shard-n10/test.bin sha256 432a5b33b7e8bd65cd8cdb5e154c987298bb6ea595e8c0dc7e0f298a90997dd3
+python 3.13.9 numpy 2.5.5 on macOS-27.0-arm64-arm-64bit-Mach-O
+present tables: table hash cdd38d9a3db27265
+train: 9235026 records, 128018 games; val: 196582 records
+K_hce 195.1533, fitted on train with the present tables
+fit with prior width 10: 2 iterations, objective 66861.684795, val cross-entropy 0.521539, 92.4 s
+fit with prior width 30: 3 iterations, objective 66454.424139, val cross-entropy 0.518544, 120.7 s
+fit with prior width 100: 3 iterations, objective 66125.814473, val cross-entropy 0.516230, 124.2 s
+fit with prior width 300: 3 iterations, objective 65997.336526, val cross-entropy 0.515412, 123.8 s
+chosen: prior width 300, the lowest val cross-entropy, at the end of the grid, which is not extended
+K refitted on the tuned tables: 193.8092 (a check of the scale; nothing uses it)
+value plus mean entry, Pawn: present mg 119.6 eg 136.7 tuned mg 62.8 eg 179.7
+value plus mean entry, Knight: present mg 315.6 eg 315.8 tuned mg 274.2 eg 281.8
+value plus mean entry, Bishop: present mg 334.0 eg 333.5 tuned mg 294.2 eg 329.1
+value plus mean entry, Rook: present mg 503.8 eg 501.2 tuned mg 363.4 eg 619.7
+value plus mean entry, Queen: present mg 901.8 eg 904.4 tuned mg 894.9 eg 1071.7
+value plus mean entry, King: present mg -40.0 eg 0.0 tuned mg -40.1 eg -0.0
+moved: Queen eg e7 5 to 281
+moved: Queen eg e5 15 to 263
+moved: Queen eg d8 0 to 247
+moved: Queen eg c5 10 to 255
+moved: Queen eg f7 5 to 244
+moved: Queen eg g6 5 to 241
+moved: Queen eg c7 5 to 240
+moved: Queen eg g5 5 to 239
+moved: Queen eg d6 10 to 244
+moved: Queen eg d5 15 to 248
+moved: Queen eg d7 5 to 238
+moved: Queen eg c8 0 to 230
+moved: Queen eg f5 10 to 239
+moved: Queen eg e8 0 to 226
+moved: Queen eg h5 0 to 225
+moved: Queen eg e6 10 to 234
+moved: Queen eg g4 5 to 227
+moved: Queen eg b8 0 to 220
+moved: Queen eg e4 15 to 230
+moved: Queen eg d4 15 to 228
+tuned tables: table hash 71f957bcb0f7d8e6
+loss train, cross-entropy: present 0.526625 tuned 0.515302 change -0.011324
+loss train, squared error (decides nothing): present 0.134616 tuned 0.130319 change -0.004297
+loss train, cross-entropy, phase 0 to 7, 2809088 records: present 0.370936 tuned 0.360713 change -0.010223
+loss train, cross-entropy, phase 8 to 15, 2045896 records: present 0.473895 tuned 0.462613 change -0.011283
+loss train, cross-entropy, phase 16 to 24, 4380042 records: present 0.651105 tuned 0.639057 change -0.012049
+loss val, cross-entropy: present 0.527206 tuned 0.515412 change -0.011794
+loss val, squared error (decides nothing): present 0.140232 tuned 0.135821 change -0.004411
+loss val, cross-entropy, phase 0 to 7, 57826 records: present 0.347667 tuned 0.335028 change -0.012639
+loss val, cross-entropy, phase 8 to 15, 43464 records: present 0.483372 tuned 0.472750 change -0.010622
+loss val, cross-entropy, phase 16 to 24, 95292 records: present 0.656149 tuned 0.644332 change -0.011816
+gap val minus train, cross-entropy: present +0.000581 tuned +0.000110
+loss test, cross-entropy: present 0.525997 tuned 0.516127 change -0.009871
+loss test, squared error (decides nothing): present 0.134722 tuned 0.131267 change -0.003455
+loss test, cross-entropy, phase 0 to 7, 60968 records: present 0.360223 tuned 0.348828 change -0.011395
+loss test, cross-entropy, phase 8 to 15, 43484 records: present 0.475376 tuned 0.466828 change -0.008548
+loss test, cross-entropy, phase 16 to 24, 92714 records: present 0.658752 tuned 0.649263 change -0.009489
+gap test minus train, cross-entropy: present -0.000628 tuned +0.000825
+held-out check: games 2656 records 197166 d -0.00987064 SE 0.00158064 d + 2 * SE -0.00670936
+held-out check: PASS
+caffeinate -i uv run --frozen python -m tuner.tune --run ../data/sets/cmp1     789.75s user 100.72s system 183% cpu 8:05.30 total
+exit 0
+Thu Dec 31 18:42:36 EST 2026
+#
+# passes over the train part: not logged by the tuner, so inferred from the timings and the code. A fit reads the part once at its start and once per iteration if no step is halved: 3 passes for 2 iterations, 4 for 3 iterations, 15 for the four fits. The stored times then give 30 to 31 s per pass in every fit, which fits no halving
+#
+# Part 2: the tuned tables beside the former ones and the design rules of D-019
+# program (run from the root with train/.venv/bin/python):
+#   import sys
+#   import numpy as np
+#   sys.path.insert(0, "train")
+#   from tuner.tables import read_header, table_hash
+#   tuned = read_header(open("src/eval/hce/pst_tables.hpp").read())
+#   old = read_header(open("src/eval/hce/untuned_tables.hpp").read())
+#   print("hash tuned", table_hash(tuned), "untuned", table_hash(old))
+#   print("entries changed", int((tuned != old).sum()), "of 768; mean absolute change", round(float(np.abs(tuned - old).mean()), 1), "; largest absolute entry", int(np.abs(tuned).max()))
+#   i = np.arange(64); f, r = i % 8, i // 8
+#   ring = np.maximum(np.where(f <= 3, 3 - f, f - 4), np.where(r <= 3, 3 - r, r - 4)); rim = ring == 3
+#   for phase, t in zip(("mg", "eg"), tuned):
+#       pawn, knight, bishop, rook, queen, king = t
+#       steps = np.diff(pawn.reshape(8, 8)[1:7], axis=0)
+#       print(phase, "pawn: steps forward that do not gain", int((steps <= 0).sum()), "of", steps.size)
+#       print(phase, "knight: rim square not below an inner one", int((knight[rim][:, None] >= knight[~rim][None]).sum()), "of", int(rim.sum() * (~rim).sum()), "pairs; d4 c3 a4 a1", knight[[27, 18, 24, 0]])
+#       print(phase, "bishop: d4 c3 b2 a1", bishop[[27, 18, 9, 0]], "c1 c2", bishop[[2, 10]])
+#       print(phase, "rook: mean by rank", rook.reshape(8, 8).mean(1).round(1), "d1 a1", rook[[3, 0]])
+#       print(phase, "queen: mean by ring from the centre", [round(float(queen[ring == k].mean()), 1) for k in range(4)])
+#       print(phase, "king: rank 1", king[:8], "mean by rank", king.reshape(8, 8).mean(1).round(1), "mean by ring", [round(float(king[ring == k].mean()), 1) for k in range(4)])
+#   m = tuned.reshape(2, 6, 8, 8)
+#   print("pairs of squares mirrored between the wings with unequal entries", int((m != m[..., ::-1]).sum() // 2), "of 384")
+hash tuned 71f957bcb0f7d8e6 untuned cdd38d9a3db27265
+entries changed 732 of 768; mean absolute change 60.4 ; largest absolute entry 281
+mg pawn: steps forward that do not gain 7 of 40
+mg knight: rim square not below an inner one 173 of 1008 pairs; d4 c3 a4 a1 [ -22  -48  -73 -152]
+mg bishop: d4 c3 b2 a1 [  -2  -38  -40 -126] c1 c2 [-55 -41]
+mg rook: mean by rank [-176.2 -174.5 -177.5 -171.1 -145.8  -93.6  -66.1  -88.2] d1 a1 [-173 -196]
+mg queen: mean by ring from the centre [-7.5, 3.2, -4.0, -9.1]
+mg king: rank 1 [ 30  46  19 -20  34  -4  35  50] mean by rank [ 23.8  -2.8 -47.4 -55.2 -93.1 -75.2 -34.  -36.5] mean by ring [-109.2, -54.5, -35.8, -27.0]
+eg pawn: steps forward that do not gain 12 of 40
+eg knight: rim square not below an inner one 131 of 1008 pairs; d4 c3 a4 a1 [-14  -9 -42 -42]
+eg bishop: d4 c3 b2 a1 [ 10  15 -18   3] c1 c2 [-53  -9]
+eg rook: mean by rank [108.4 102.6 115.8 130.4 136.6 123.4 107.6 132.8] d1 a1 [122 108]
+eg queen: mean by ring from the centre [242.2, 201.9, 181.6, 141.5]
+eg king: rank 1 [-35 -81 -79 -69 -94 -76 -66 -80] mean by rank [-72.5 -41.2 -19.5 -12.6   4.1  41.2  58.1  42.2] mean by ring [-20.0, -1.8, 13.8, -6.2]
+pairs of squares mirrored between the wings with unequal entries 360 of 384
+#
+# Part 3: the engine and the Python evaluation on every record of val
+# command: python -m tuner.tune --check-parity ../data/sets/cmp1 --shard shard-n10 --part val --eval-dump ../build/tests/eval_dump
+shard-n10/val: 196582 records, 0 differences
+#
+# Part 4: bench
+# command: build/engine bench 2>/dev/null
+bench 1/16 depth 7 nodes 69340 score cp 31 bestmove d2d4 fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+bench 2/16 depth 7 nodes 684020 score cp -18 bestmove e2a6 fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1
+bench 3/16 depth 7 nodes 8929 score cp 55 bestmove b4f4 fen 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1
+bench 4/16 depth 7 nodes 121499 score cp -259 bestmove c4c5 fen r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1
+bench 5/16 depth 7 nodes 102991 score cp 492 bestmove d7c8q fen rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8
+bench 6/16 depth 7 nodes 264415 score cp 56 bestmove c3d5 fen r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10
+bench 7/16 depth 7 nodes 160264 score cp 29 bestmove b1c3 fen r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3
+bench 8/16 depth 7 nodes 157308 score cp 47 bestmove b1c3 fen rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3
+bench 9/16 depth 7 nodes 184556 score cp 14 bestmove c4d5 fen rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3
+bench 10/16 depth 7 nodes 129318 score cp 7 bestmove b1c3 fen rnbqkb1r/pppp1ppp/4pn2/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3
+bench 11/16 depth 7 nodes 74544 score cp 53 bestmove b1c3 fen rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3
+bench 12/16 depth 7 nodes 190557 score cp 29 bestmove b1c3 fen rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3
+bench 13/16 depth 7 nodes 783 score cp 133 bestmove a1b2 fen 8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1
+bench 14/16 depth 7 nodes 13546 score cp 635 bestmove d1d6 fen 4k3/8/8/8/8/8/8/K2R4 w - - 0 1
+bench 15/16 depth 7 nodes 1118 score mate 2 bestmove b1b7 fen 7k/8/8/8/8/8/R7/1R2K3 w - - 0 1
+bench 16/16 depth 7 nodes 190372 score cp 34 bestmove b1c3 fen r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4
+Nodes searched: 2353560
+# with TunedHCE=false the bench positions must give 2401069 nodes, the total before the change
+# command: build/tests/unit_tests --gtest_filter='Bench.TheUntunedTablesKeepTheFormerTotal' | grep -F '[  PASSED  ]'
+[  PASSED  ] 1 test.
+#
+# Part 5: extra depth of known mates with the tuned tables. Columns as in 2026-12-30-aspiration-suites.txt. The material numbers do not depend on the tables. The pins in tests/oracle/ are still those of the former tables
+# command: build/tests/mate_suite_test --gtest_filter='NullMove/*' | grep -E '^(extra depth|not found)'
+extra depth mate1_castling base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_en_passant base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_knight_promotion base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_white base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_black base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_quiet_rook base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_black base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_promotion base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_bishop_knight base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate4_promotion base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate4_smothered_black base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate4_rook_cut base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated2 base 4 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated3 base 6 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth stalemate_trap base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+# command: build/tests/mate_suite_test --gtest_filter='Lmr/*' | grep -E '^(extra depth|not found)'
+extra depth mate1_castling base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_en_passant base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_knight_promotion base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_white base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_black base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_quiet_rook base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_quiet_rook base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_black base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_black base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_promotion base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_promotion base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_bishop_knight base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_bishop_knight base 3 material/filled table 0 hce/filled table 0
+extra depth mate4_promotion base 7 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate4_promotion base 5 material/filled table 0 hce/filled table 1
+extra depth mate4_smothered_black base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate4_smothered_black base 5 material/filled table 0 hce/filled table 0
+not found mate4_rook_cut material/table depth limit 11 completed depth 9 score 31991
+extra depth mate4_rook_cut base 7 material/off 2 material/table none hce/off 1 hce/table 1
+extra depth of the child mate4_rook_cut base 5 material/filled table 1 hce/filled table 0
+extra depth mated2 base 4 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated3 base 6 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth stalemate_trap base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+# command: build/tests/mate_suite_test --gtest_filter='Aspiration/*WithEverythingOn/*' | grep -E '^(extra depth|not found)'
+extra depth mate1_castling base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_en_passant base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_knight_promotion base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_white base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_black base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_quiet_rook base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_quiet_rook base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_black base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_black base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_promotion base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_promotion base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_bishop_knight base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_bishop_knight base 3 material/filled table 0 hce/filled table 0
+extra depth mate4_promotion base 7 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate4_promotion base 5 material/filled table 0 hce/filled table 1
+extra depth mate4_smothered_black base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate4_smothered_black base 5 material/filled table 0 hce/filled table 0
+not found mate4_rook_cut material/table depth limit 11 completed depth 9 score 31991
+extra depth mate4_rook_cut base 7 material/off 2 material/table none hce/off 1 hce/table 1
+extra depth of the child mate4_rook_cut base 5 material/filled table 1 hce/filled table 0
+extra depth mated2 base 4 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated3 base 6 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth stalemate_trap base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+# command: build/tests/zugzwang_suite_test --gtest_filter='Suite/*WithNullMove/*' | grep -E '^(extra depth|not found)'
+extra depth pawns_queen base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_blocked base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth bishop_queen_knight base 5 material/off 2 material/table 2 hce/off 0 hce/table 0
+extra depth bishop_rook base 5 material/off 3 material/table 3 hce/off 0 hce/table 0
+extra depth knight_queen base 5 material/off 4 material/table 4 hce/off 4 hce/table 4
+not found knight_rook_knight material/off depth limit 9 completed depth 9 score 820
+not found knight_rook_knight material/table depth limit 9 completed depth 9 score 820
+not found knight_rook_knight hce/off depth limit 9 completed depth 9 score 942
+not found knight_rook_knight hce/table depth limit 9 completed depth 9 score 942
+extra depth knight_rook_knight base 5 material/off none material/table none hce/off none hce/table none
+# command: build/tests/zugzwang_suite_test --gtest_filter='Suite/*WithNullMoveAndLmr/*' | grep -E '^(extra depth|not found)'
+extra depth pawns_queen both base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_queen lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook both base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_blocked both base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth pawns_blocked lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth bishop_queen_knight both base 5 material/off 2 material/table 2 hce/off 0 hce/table 0
+extra depth bishop_queen_knight lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth bishop_rook both base 5 material/off 4 material/table 4 hce/off 0 hce/table 0
+extra depth bishop_rook lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth knight_queen both base 5 material/off 4 material/table 4 hce/off 4 hce/table 4
+extra depth knight_queen lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+not found knight_rook_knight both material/off depth limit 9 completed depth 9 score 820
+not found knight_rook_knight both material/table depth limit 9 completed depth 9 score 820
+not found knight_rook_knight both hce/off depth limit 9 completed depth 9 score 936
+not found knight_rook_knight both hce/table depth limit 9 completed depth 9 score 936
+extra depth knight_rook_knight both base 5 material/off none material/table none hce/off none hce/table none
+extra depth knight_rook_knight lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+# command: build/tests/zugzwang_suite_test --gtest_filter='Suite/*WithEverythingOn/*' | grep -E '^(extra depth|not found)'
+extra depth pawns_queen base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_blocked base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth bishop_queen_knight base 5 material/off 2 material/table 2 hce/off 0 hce/table 0
+extra depth bishop_rook base 5 material/off 4 material/table 4 hce/off 0 hce/table 0
+extra depth knight_queen base 5 material/off 4 material/table 4 hce/off 4 hce/table 4
+not found knight_rook_knight material/off depth limit 9 completed depth 9 score 820
+not found knight_rook_knight material/table depth limit 9 completed depth 9 score 820
+not found knight_rook_knight hce/off depth limit 9 completed depth 9 score 936
+not found knight_rook_knight hce/table depth limit 9 completed depth 9 score 936
+extra depth knight_rook_knight base 5 material/off none material/table none hce/off none hce/table none
+# command: build/tests/late_quiet_suite_test --gtest_filter='Suite/*WithReductions/*' | grep -E '^(extra depth|not found)'
+extra depth queen_rooks_knight both base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rooks_knight lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rook_knight both base 5 material/off 1 material/table 4 hce/off 2 hce/table 4
+extra depth queen_rook_knight lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth three_rooks_bishop both base 5 material/off 2 material/table 2 hce/off 2 hce/table 2
+extra depth three_rooks_bishop lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+# command: build/tests/late_quiet_suite_test --gtest_filter='Suite/*WithEverythingOn/*' | grep -E '^(extra depth|not found)'
+extra depth queen_rooks_knight base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rook_knight base 5 material/off 3 material/table 4 hce/off 3 hce/table 4
+not found three_rooks_bishop material/off depth limit 9 completed depth 7 score 31993
+not found three_rooks_bishop hce/off depth limit 9 completed depth 8 score 31993
+not found three_rooks_bishop hce/table depth limit 9 completed depth 7 score 31993
+extra depth three_rooks_bishop base 5 material/off none material/table 4 hce/off none hce/table none
+# the promise of INV-S2 itself: no pruning, no reductions, aspiration windows off and on. Every case at the base depth
+# command: build/tests/mate_suite_test --gtest_filter='Suite/*:Aspiration/*WithoutPruning/*' | grep -E '\[  (PASSED|FAILED)  \]'
+[  PASSED  ] 34 tests.
