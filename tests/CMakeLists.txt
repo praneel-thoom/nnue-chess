@@ -36,6 +36,9 @@ gtest_discover_tests(unit_tests PROPERTIES LABELS fast)
 add_executable(eval_dump tools/eval_dump.cpp)
 target_link_libraries(eval_dump PRIVATE engine_core)
 nnue_set_warnings(eval_dump)
+# No output with exit status 0 would mean a file without records.
+add_test(NAME eval_dump_refuses_a_directory COMMAND eval_dump ${CMAKE_CURRENT_SOURCE_DIR})
+set_tests_properties(eval_dump_refuses_a_directory PROPERTIES LABELS fast WILL_FAIL TRUE)
 
 # End-to-end: the engine binary itself, with piped input and from the command line. Covers the
 # dispatch in main.cpp, which the unit tests do not reach.
