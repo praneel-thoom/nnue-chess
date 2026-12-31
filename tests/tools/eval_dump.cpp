@@ -4,6 +4,7 @@
 // that only a check uses.
 #include <cstddef>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <optional>
 
@@ -16,6 +17,12 @@ int main(int argc, char** argv) {
   if (argc != 2) {
     std::fprintf(stderr, "usage: eval_dump <records.bin>\n");
     return 2;
+  }
+  // A directory opens like a file and then reads as empty, which would look like a file without
+  // records.
+  if (std::filesystem::is_directory(argv[1])) {
+    std::fprintf(stderr, "eval_dump: %s is a directory\n", argv[1]);
+    return 1;
   }
   std::ifstream in(argv[1], std::ios::binary);
   if (!in) {
