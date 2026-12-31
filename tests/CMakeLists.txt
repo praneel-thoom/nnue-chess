@@ -25,11 +25,17 @@ add_executable(
   unit/uci_text_test.cpp
   unit/zobrist_test.cpp)
 target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-# Committed fixtures for INV-D1, read by format_test.cpp.
+# Committed fixtures shared with the Python tests: format_test.cpp (INV-D1) and hce_test.cpp.
 target_compile_definitions(unit_tests PRIVATE NNUE_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 target_link_libraries(unit_tests PRIVATE engine_core GTest::gtest_main)
 nnue_set_warnings(unit_tests)
 gtest_discover_tests(unit_tests PROPERTIES LABELS fast)
+
+# Prints the handcrafted evaluation of every record of a file. Not a test: the tuner compares its own
+# evaluation with this output (python -m tuner.tune --check-parity).
+add_executable(eval_dump tools/eval_dump.cpp)
+target_link_libraries(eval_dump PRIVATE engine_core)
+nnue_set_warnings(eval_dump)
 
 # End-to-end: the engine binary itself, with piped input and from the command line. Covers the
 # dispatch in main.cpp, which the unit tests do not reach.

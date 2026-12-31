@@ -9,6 +9,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <fstream>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -313,6 +314,56 @@ TEST(Hce, IsMaterialPlusTheTaperedTables) {
     });
   });
   EXPECT_GT(positions, 1000);
+}
+
+// The tuner in train/tuner has its own copy of this evaluation, in Python, and fits the tables with
+// it. Both must give the scores in tests/data/hce_fixture.txt, one "<fen>;<score>" per line with
+// the score from the side to move; train/tests/test_tuner_eval.py reads the same file. The scores
+// were computed from the formulas in pst_tables.hpp by a separate script, not printed by the
+// engine.
+TEST(Hce, MatchesTheSharedFixture) {
+  std::ifstream in(NNUE_TEST_DATA_DIR "/hce_fixture.txt");
+  ASSERT_TRUE(in.good()) << "cannot open hce_fixture.txt";
+  std::string line;
+  int white_to_move = 0, black_to_move = 0;
+  int bare = 0, full = 0, tapered = 0, over_the_cap = 0;
+  int cut_from_below = 0, cut_from_above = 0;
+  while (std::getline(in, line)) {
+    SCOPED_TRACE(line);
+    const std::size_t separator = line.find(';');
+    ASSERT_NE(separator, std::string::npos);
+    const std::string fen = line.substr(0, separator);
+    const std::optional<Position> pos = Position::from_fen(fen);
+    ASSERT_TRUE(pos.has_value());
+    EXPECT_EQ(pos->fen(), fen);
+    EXPECT_EQ(evaluate_hce(*pos), std::stoi(line.substr(separator + 1)));
+
+    ++(pos->side_to_move() == Color::WHITE ? white_to_move : black_to_move);
+    const Sums s = table_sums(*pos);
+    ++(s.phase == 0 ? bare : s.phase == 24 ? full : tapered);
+    int uncapped = 0;
+    for (int i = 0; i < 64; ++i) {
+      const Piece piece = pos->piece_at(Square(i));
+      if (piece == Piece::NONE) continue;
+      const PieceType type = piece.type();
+      if (type == PieceType::KNIGHT || type == PieceType::BISHOP) uncapped += 1;
+      if (type == PieceType::ROOK) uncapped += 2;
+      if (type == PieceType::QUEEN) uncapped += 4;
+    }
+    if (uncapped > 24) ++over_the_cap;
+    const int remainder = (s.mg * s.phase + s.eg * (24 - s.phase)) % 24;
+    if (remainder < 0) ++cut_from_below;
+    if (remainder > 0) ++cut_from_above;
+  }
+  // Guards the fixture against edits that drop a case the two implementations could differ on.
+  EXPECT_GE(white_to_move, 5);
+  EXPECT_GE(black_to_move, 5);
+  EXPECT_GE(bare, 3);
+  EXPECT_GE(full, 3);
+  EXPECT_GE(tapered, 5);
+  EXPECT_GE(over_the_cap, 2);
+  EXPECT_GE(cut_from_below, 3);
+  EXPECT_GE(cut_from_above, 3);
 }
 
 // Written by hand, as in material_test.cpp. Only equality within each pair is asserted here;
