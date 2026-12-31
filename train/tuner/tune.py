@@ -1,16 +1,21 @@
 """Texel tuning of the piece-square tables of the handcrafted evaluation (docs/decisions.md D-047).
 
-  python -m tuner.tune --run <dataset dir> --shard shard-n10 --out <new dir>
+  python -m tuner.tune --run <dataset dir> --shard shard-n10 --out <new dir> [--fit-only]
   python -m tuner.tune --check-parity <dataset dir> --shard shard-n10 --part val --eval-dump <program>
   python -m tuner.tune --time-pass <dataset dir> --shard shard-n10 --part val
 
 --run fits K with the present tables, then the tables once for each prior width, chooses the width by
 the loss on val, writes the weights, and only then reads the test part for the overfitting check. The
-new directory holds weights.json and report.txt, and pst_tables.hpp if the check passed. Exit status
-1 means that it failed. A run that stops before the tables are final writes nothing.
+new directory holds weights.json and report.txt, and pst_tables.hpp if the check passed. A run that
+stops before the tables are final writes nothing. The test part can be read once in all: a run that
+does so leaves <dataset dir>/<shard>/test-read.json, and later runs stop at once if it exists. With
+--fit-only the run ends before the check, for repeating a fit.
 
 --check-parity compares this program's evaluation with the engine's (tests/tools/eval_dump.cpp) on
 every record. --time-pass measures one pass of the fit over the data and changes nothing.
+
+Exit status: 0 done, 1 the held-out check failed or the evaluations differ, 2 the command was refused
+or could not finish, a fit that does not converge included.
 """
 
 from __future__ import annotations
@@ -140,30 +145,47 @@ def table_lines(present: np.ndarray, tuned: np.ndarray) -> list[str]:
     return lines
 
 
+def _git(*arguments: str) -> str:
+    command = ["git", "-C", str(REPO), *arguments]
+    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        raise ValueError(f"git {arguments[0]} failed: {done.stderr.strip()}")
+    return done.stdout.strip()
+
+
 def source_commit() -> str:
-    """The commit of this code, with "-dirty" behind it if tracked files differ from it."""
-    command = ["git", "-C", str(REPO), "describe", "--always", "--dirty", "--abbrev=40"]
-    command += ["--exclude", "*"]
-    return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+    """The commit of this code. Raises if the code that runs is not the code of that commit, because
+    the header and the report name it as the way to repeat the run."""
+    changed = _git("status", "--porcelain", "--untracked-files=no")
+    # A new file elsewhere does not matter, but one in the tuner could be imported by it.
+    untracked = _git("ls-files", "--others", "--exclude-standard", "--full-name", "train/tuner")
+    if changed or untracked:
+        raise ValueError(f"commit these files first:\n{changed}\n{untracked}")
+    return _git("rev-parse", "HEAD")
 
 
-def run(directory: Path, shard: str, out: Path) -> int:
+def run(directory: Path, shard: str, out: Path, fit_only: bool) -> int:
     if out.exists():
         raise ValueError(f"{out} exists; a run never overwrites another")
+    sets = Sets(directory, shard)
+    if not fit_only:
+        # Now, and not after all the fitting for a check that cannot be done.
+        sets.require_test_unread()
+    commit = source_commit()
     report: list[str] = []
 
     def log(line: str) -> None:
         report.append(line)
         print(line, flush=True)
 
-    sets = Sets(directory, shard)
     present = read_header(HEADER.read_text())
     # Relative to train/, where the command runs, and without --out: a repeated run into another
     # directory must give the same header, byte for byte, and no local path belongs in it.
     where = os.path.relpath(Path(directory).resolve(), REPO / "train")
     origin = [
-        f"command: python -m tuner.tune --run {where} --shard {shard}",
-        f"tuner commit {source_commit()}",
+        f"command: python -m tuner.tune --run {where} --shard {shard}"
+        + (" --fit-only" if fit_only else ""),
+        f"tuner commit {commit}",
         *(f"input {shard}/{p}.bin sha256 {sets.sha256(p)}" for p in ("train", "val", "test")),
     ]
     for line in origin:
@@ -234,14 +256,25 @@ def run(directory: Path, shard: str, out: Path) -> int:
     }
     weights.write_text(json.dumps(contents) + "\n")
 
-    # The tables are final and on disk. Nothing below this line can change them.
-    test, lengths = sets.open_test(weights)
-    test_scored = Scored(labels(test), evaluations(test, present), evaluations(test, tuned))
-    for name, scored in (("train", train_scored), ("val", val_scored), ("test", test_scored)):
+    for name, scored in (("train", train_scored), ("val", val_scored)):
         for line in loss_lines(name, scored, k):
             log(line)
-    for name, scored in (("val", val_scored), ("test", test_scored)):
-        log(gap_line(name, scored, train_scored, k))
+    log(gap_line("val", val_scored, train_scored, k))
+
+    def finish() -> None:
+        (out / "report.txt").write_text("".join(f"{line}\n" for line in report))
+
+    if fit_only:
+        log("held-out check: not run (--fit-only)")
+        finish()
+        return 0
+
+    # The tables are final and on disk. Nothing below this line can change them.
+    test, lengths = sets.open_test(weights, table_hash(tuned), commit)
+    test_scored = Scored(labels(test), evaluations(test, present), evaluations(test, tuned))
+    for line in loss_lines("test", test_scored, k):
+        log(line)
+    log(gap_line("test", test_scored, train_scored, k))
     before, after = test_scored.entropies(k)
     check = heldout_check(after - before, lengths)
     log(
@@ -253,7 +286,7 @@ def run(directory: Path, shard: str, out: Path) -> int:
         (out / "pst_tables.hpp").write_text(header)
     else:
         log("no table header is written: these tables are not a candidate")
-    (out / "report.txt").write_text("".join(f"{line}\n" for line in report))
+    finish()
     return 0 if check.passed else 1
 
 
@@ -296,23 +329,27 @@ def main(arguments: list[str] | None = None) -> int:
     mode.add_argument("--time-pass", type=Path, metavar="DATASET")
     parser.add_argument("--shard", required=True)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--fit-only", action="store_true")
     parser.add_argument("--part")
     parser.add_argument("--eval-dump", type=Path)
     args = parser.parse_args(arguments)
     if (args.run is None) != (args.out is None):
         parser.error("--out goes with --run")
+    if args.fit_only and args.run is None:
+        parser.error("--fit-only goes with --run")
     if (args.run is None) != (args.part is not None):
         parser.error("--part goes with --check-parity and --time-pass")
     if (args.check_parity is None) != (args.eval_dump is None):
         parser.error("--eval-dump goes with --check-parity")
     try:
         if args.run is not None:
-            return run(args.run, args.shard, args.out)
+            return run(args.run, args.shard, args.out, args.fit_only)
         if args.check_parity is not None:
             return check_parity(args.check_parity, args.shard, args.part, args.eval_dump)
         return time_pass(args.time_pass, args.shard, args.part)
     except (ValueError, OSError) as error:
-        sys.exit(f"refused: {error}")
+        print(f"refused: {error}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
