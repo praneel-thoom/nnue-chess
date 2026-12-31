@@ -60,7 +60,7 @@ def slow_evaluation(fen: str, tables) -> tuple[int, float]:
     return material + rounded, material + total / 24
 
 
-def random_records(rng: np.random.Generator, count: int, game_length: int = 10) -> np.ndarray:
+def random_records(rng: np.random.Generator, count: int) -> np.ndarray:
     """Positions with one king a side and 2 to 14 other pieces on any squares, pawns on the first and
     last rank included. Well formed as records, not legal chess. All results are draws."""
     out = np.zeros(count, dtype=RECORD)
@@ -73,7 +73,6 @@ def random_records(rng: np.random.Generator, count: int, game_length: int = 10) 
         padded = np.concatenate([codes, np.zeros(32 - pieces, dtype=np.int64)])
         out[i]["pieces"] = padded[0::2] | padded[1::2] << 4
         out[i]["state"] = int(rng.integers(0, 2))
-        out[i]["game_id"] = i // game_length
     out["result"], out["fullmove"] = 1, 30
     return out
 
@@ -88,14 +87,24 @@ def play(rng: np.random.Generator, records: np.ndarray, win: np.ndarray) -> np.n
     return out
 
 
-def write_dataset(root: Path, parts: dict[str, np.ndarray], game_length: int = 10) -> Path:
-    """A dataset directory with one shard, shard-n10, and a held-out set holding rubbish."""
+def game_lengths(records: int) -> np.ndarray:
+    """Games of 1, 2, ... 19 records and again from 1, the last one cut to fit."""
+    ends = np.cumsum(np.arange(records) % 19 + 1)
+    ends = np.append(ends[ends < records], records)
+    return np.diff(ends, prepend=0)
+
+
+def write_dataset(root: Path, parts: dict[str, np.ndarray]) -> Path:
+    """A dataset directory with one shard, shard-n10, and a held-out set holding rubbish. The games
+    have the lengths of game_lengths()."""
     files = {}
     (root / "shard-n10").mkdir(parents=True)
     (root / "heldout").mkdir()
     for part, records in parts.items():
-        first = np.arange(0, len(records), game_length)
-        table = np.stack([first // game_length, first, np.diff(first, append=len(records))], axis=1)
+        lengths = game_lengths(len(records))
+        table = np.stack([np.arange(len(lengths)), np.cumsum(lengths) - lengths, lengths], axis=1)
+        records = records.copy()
+        records["game_id"] = np.repeat(table[:, 0], lengths)
         records.tofile(root / "shard-n10" / f"{part}.bin")
         np.save(root / "shard-n10" / f"{part}.games.npy", table)
         for file in (f"shard-n10/{part}.bin", f"shard-n10/{part}.games.npy"):

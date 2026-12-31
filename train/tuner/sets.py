@@ -1,7 +1,8 @@
 """The data the tuner may read: one shard of a dataset that data.build wrote.
 
-train fits, val chooses the prior width, and test is the overfitting check. test opens once, and
-only when the weights file is on disk, so nothing it shows can change the tables. The held-out set
+train fits, val chooses the prior width, and test is the overfitting check. test opens only when the
+weights file is on disk, so nothing it shows can change the tables, and once in all, not once per
+run: a marker file beside it records the read and stops every later one. The held-out set
 of the shard comparison (D-034, D-036) is kept for comparing networks and is always refused.
 """
 
@@ -9,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -24,7 +26,10 @@ class Sets:
             raise ValueError(f"{shard!r} is not a shard; the tuner reads {', '.join(SHARDS)}")
         self.directory, self.shard = Path(directory), shard
         self._files = json.loads((self.directory / "dataset.json").read_text())["files"]
-        self._test_opened = False
+
+    @property
+    def marker(self) -> Path:
+        return self.directory / self.shard / "test-read.json"
 
     def path(self, part: str) -> Path:
         return self.directory / self.shard / f"{part}.bin"
@@ -49,14 +54,29 @@ class Sets:
             raise ValueError("the test part is read once, by a run whose tables are final")
         raise ValueError(f"{part!r} is not a part the tuner reads")
 
-    def open_test(self, weights: Path) -> tuple[Dataset, np.ndarray]:
+    def require_test_unread(self) -> None:
+        if self.marker.exists():
+            raise ValueError(f"the test part was already read: {self.marker}")
+
+    def open_test(self, weights: Path, table_hash: str, commit: str) -> tuple[Dataset, np.ndarray]:
         """The test part and the number of records of each of its games. `weights` is the file with
-        the final tables, which must exist."""
+        the final tables, which must exist. The other two arguments go into the marker."""
         if not weights.is_file():
             raise ValueError(f"no {weights}: the test part opens after the tables are final")
-        if self._test_opened:
-            raise ValueError("the test part was already read")
-        self._test_opened = True
+        marker = {
+            "test_sha256": self.sha256("test"),
+            "table_hash": table_hash,
+            "tuner_commit": commit,
+            "time": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+        # Before the read, so a crash during it leaves the marker: what the reader saw by then is
+        # not known. Mode "x" fails if the file exists, also when two runs get here together.
+        try:
+            with open(self.marker, "x") as handle:
+                handle.write(json.dumps(marker, indent=2) + "\n")
+        except FileExistsError:
+            self.require_test_unread()
+            raise
         return Dataset(self.directory, self.shard, "test"), self._game_lengths("test")
 
     def _game_lengths(self, part: str) -> np.ndarray:
