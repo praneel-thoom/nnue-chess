@@ -605,6 +605,54 @@ TEST(UciLoop, SearchSwitchesAreUnknownAndChangeNothing) {
   }
 }
 
+// The same for `go nodes`, the command of the matches: the last finished iteration and the move are
+// those of a direct search with the same node limit and all features on.
+TEST(UciLoop, GoNodesSearchesWithEveryFeature) {
+  constexpr const char* kFen =
+      "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+  constexpr std::uint64_t kNodes = 100000;
+  constexpr SearchFeatures kAllOn = {
+      .pvs = true, .null_move = true, .lmr = true, .aspiration = true};
+  struct Outcome {
+    std::uint64_t iteration_nodes = 0;
+    int iteration_score = 0;
+    std::string move;
+  };
+  const auto direct = [&](SearchFeatures features) {
+    Outcome outcome;
+    Position pos = parse(kFen);
+    TranspositionTable tt(16);
+    SearchLimits limits;
+    limits.nodes = kNodes;
+    limits.features = features;
+    limits.on_iteration = [&outcome](const SearchResult& r) {
+      outcome.iteration_nodes = r.nodes;
+      outcome.iteration_score = r.score;
+    };
+    outcome.move = Position::to_uci(search(pos, limits, tt).best_move);
+    return outcome;
+  };
+  const Outcome on = direct(kAllOn);
+  using Feature = bool SearchFeatures::*;
+  for (const Feature feature : {&SearchFeatures::pvs, &SearchFeatures::null_move,
+                                &SearchFeatures::lmr, &SearchFeatures::aspiration}) {
+    SearchFeatures one_off = kAllOn;
+    one_off.*feature = false;
+    ASSERT_NE(direct(one_off).iteration_nodes, on.iteration_nodes)
+        << "precondition: each feature must change the tree here";
+  }
+
+  Session s;
+  GoOutput go;
+  s.play([&](Session& session) {
+    session.send(std::string("position fen ") + kFen);
+    go = go_and_wait(session, "go nodes " + std::to_string(kNodes));
+  });
+  EXPECT_EQ(last_field(go, "nodes"), std::to_string(on.iteration_nodes));
+  EXPECT_EQ(last_field(go, "score"), format_score(on.iteration_score));
+  EXPECT_EQ(go.bestmove, "bestmove " + on.move);
+}
+
 TEST(UciLoop, UnknownOptionIsAnError) {
   Session s;
   s.play([](Session& session) {

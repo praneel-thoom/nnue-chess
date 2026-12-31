@@ -44,7 +44,9 @@ std::variant<GoParams, ParseError> parse_go(std::string_view args);
 
 // What a `go` asks of the search, given the side to move and the selected evaluation.
 struct GoPlan {
-  SearchLimits limits;  // depth, nodes and evaluator; the caller sets the rest
+  // Depth, nodes and evaluator. The features keep the defaults of SearchFeatures, since no option
+  // sets them; the caller sets the rest.
+  SearchLimits limits;
   // Milliseconds after which a timer stops the search: the smaller of movetime and the clock
   // budget. Empty if neither applies.
   std::optional<std::int64_t> deadline_ms;
@@ -60,8 +62,8 @@ GoPlan plan_go(const GoParams& params, Color side_to_move, Evaluator evaluator);
 std::variant<Position, ParseError> parse_position(std::string_view args);
 
 // The engine's options (docs/decisions.md D-021). The search features (SearchFeatures) are not
-// among them, so that no saved setting can weaken the engine unnoticed. A feature whose match is
-// still open gets an option of its own, only until the match is decided (D-046).
+// among them, so that no saved setting can switch one off unnoticed. A feature whose match is still
+// open gets an option of its own, only until the match is decided (D-046).
 inline constexpr int kHashDefaultMebibytes = 16;
 inline constexpr int kHashMinMebibytes = 1;
 // Far below TranspositionTable::kMaxMebibytes: a request comes from the user, and a failed

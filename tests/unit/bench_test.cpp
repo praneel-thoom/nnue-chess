@@ -1,5 +1,6 @@
 // The `bench` command. The mechanics are tested at a small depth, so that the tests stay fast in
-// the sanitizer build; the signature itself is defined by kBenchDepth.
+// the sanitizer build; the signature itself is defined by kBenchDepth. Only the comparison with
+// play through the UCI loop runs at that depth.
 #include "bench/bench.hpp"
 
 #include <gtest/gtest.h>
