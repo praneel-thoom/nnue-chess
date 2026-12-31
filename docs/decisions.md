@@ -714,7 +714,7 @@ Revisit when: late move reductions are removed (the runs and pins with them on t
 
 ## D-044 Aspiration windows behind a switch, off until their match (2026-12-30)
 
-Status: match accepted H1 on 2026-12-30 (see Verdict).
+Status: match accepted H1 on 2026-12-30; aspiration windows are on by default (see Verdict).
 
 Decision, search: with the feature on, an iteration of depth 4 or more first searches the root with the window (p - 30, p + 30), in centipawns, where p is the score of the last completed iteration. If the score is not above alpha, only alpha widens, to p - 120 and then to minus infinity. If it is not below beta, only beta widens, to p + 120 and then to infinity. The root is searched again until the score lies inside the window. The window is full from the start below depth 4 and when p is a mate score, and it is full for the rest of an iteration once one of its searches returned a mate score. The numbers were fixed before the feature was written and are not tuned against a test, a suite or the match.
 
