@@ -13,8 +13,8 @@ def test_reads_the_engine_header():
     entries = tables.read_header(TEXT)
     assert entries.shape == (2, 6, 64) and entries.size == 768
     # Midgame: pawn e4, knight a1, king g1. Endgame: pawn e7, king a1.
-    assert [entries[0, 0, 28], entries[0, 1, 0], entries[0, 5, 6]] == [18, -25, 20]
-    assert [entries[1, 0, 52], entries[1, 5, 0]] == [100, -30]
+    assert [entries[0, 0, 28], entries[0, 1, 0], entries[0, 5, 6]] == [-39, -152, 35]
+    assert [entries[1, 0, 52], entries[1, 5, 0]] == [146, -35]
 
 
 def test_header_round_trip():
@@ -56,7 +56,7 @@ def test_only_whole_numbers_are_written():
     [
         ("Table kRookEg", "Table kRookXg"),  # a table missing
         ("Table kRookEg", "Table kRookMg"),  # a table twice
-        ("     -25,  -20,", "     -20,"),  # 63 entries
+        ("    -152,  -79,", "     -79,"),  # 63 entries
         ("kPawnMg, kKnightMg,", "kKnightMg, kPawnMg,"),  # indexed in another order
     ],
 )

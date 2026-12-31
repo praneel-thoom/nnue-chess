@@ -1,62 +1,17 @@
-// Piece-square tables of the handcrafted evaluation (docs/decisions.md D-019).
+// Piece-square tables of the handcrafted evaluation, fitted to game results by
+// train/tuner/tune.py (docs/decisions.md D-047). Written by that program; not to be edited.
 //
-// The tables are written for this project. None is taken from a published source. Each one is
-// produced by the formula below from a stated design rule, so the numbers can be regenerated and
-// reviewed without trusting the file. A unit test recomputes every entry from these formulas
-// (HceTables.MatchTheStatedFormulas). The values are untuned on purpose: Texel tuning replaces them
-// later, and the formulas and that test go with it.
+// command: python -m tuner.tune --run ../data/sets/cmp1 --shard shard-n10
+// tuner commit 04cf986e068881482308afca03208473bee97600
+// input shard-n10/train.bin sha256 ccb5456cb1f297a754ded1214e97e6d6d8a08ab5f462f6d11715c0138d359ca7
+// input shard-n10/val.bin sha256 6ce8a98663c3eae17a8aec8b0bdfbfaa6fd448ae212c658a3c57c4ac2c0ae519
+// input shard-n10/test.bin sha256 432a5b33b7e8bd65cd8cdb5e154c987298bb6ea595e8c0dc7e0f298a90997dd3
+// K_hce 195.1533, prior width 300
+// table hash 71f957bcb0f7d8e6
 //
-// Conventions. Values are centipawns, from the point of view of the piece's owner. Each table has
-// 64 entries indexed i = 8 * r + f, seen from the piece's own side:
-//   f  file, 0 to 7 for a to h
-//   r  relative rank, 0 to 7, where 0 is the piece's own back rank (rank 1 for White, 8 for Black)
-// A white piece on square s (a1 = 0) reads entry s, a black piece entry s ^ 56, which mirrors the
-// ranks. So each table below is printed with the back rank in the first row: it looks upside down
-// next to a diagram from White's side.
-//
-// Derived quantities:
-//   df   = f <= 3 ? 3 - f : f - 4     0 on the d and e files, 3 on the a and h files
-//   dr   = r <= 3 ? 3 - r : r - 4
-//   man  = df + dr                    0 to 6, king steps along files and ranks to the centre four
-//   cheb = max(df, dr)                0 to 3, the ring around the centre; 3 is the rim
-//   rim  = (df == 3 || dr == 3)
-//   mob  = 13 - 2 * cheb              squares a bishop attacks on an empty board (7 to 13)
-// Every formula uses df, never f, so every table is symmetric between the queenside and the
-// kingside. This is a deliberate simplification: both castling sides are treated alike.
-//
-// Rules and formulas:
-//   Pawn mg    P1: a pawn gains value as it advances, faster near promotion. P2: d and e pawns on
-//              the 4th and 5th ranks control the centre; c and f pawns there help less. Ranks 1
-//              and 8 cannot hold a pawn and are 0.
-//              r in {0, 7}: 0, else 2 * (r - 1)^2 + (r in {3, 4} ? 5 * max(0, 2 - df) : 0)
-//   Pawn eg    P1 with a larger weight, since promotion decides more games with fewer pieces left.
-//              r in {0, 7}: 0, else 4 * (r - 1)^2
-//   Knight mg  N1: a knight reaches more squares nearer the centre. N2: a knight on the rim loses a
-//              further amount.
-//              15 - 5 * man - 10 * rim
-//   Knight eg  N1 and N2 with smaller weights.
-//              10 - 4 * man - 5 * rim
-//   Bishop mg  B1: a bishop's value grows with the length of its diagonals (mob). B2: a bishop
-//              still on its own back rank is undeveloped.
-//              3 * (mob - 7) - 10 * (r == 0)
-//   Bishop eg  B1 with a smaller weight; development no longer matters.
-//              2 * (mob - 7)
-//   Rook mg    R1: a rook on the 7th rank attacks pawns on their start squares and confines the
-//              king. R2: the d and e files are opened first by central pawn exchanges.
-//              20 * (r == 6) + 5 * (df == 0)
-//   Rook eg    R1 with a smaller weight. A rook's range on an empty board does not depend on its
-//              square, so there is no centre term.
-//              10 * (r == 6)
-//   Queen mg   Q1: mild centralisation, small because a central queen is exposed to minor pieces.
-//              2 * (3 - cheb)
-//   Queen eg   Q1 with a larger weight: with fewer attackers the queen's range counts more.
-//              5 * (3 - cheb)
-//   King mg    K1: on the back rank the king is sheltered behind its pawns on the wings: best on
-//              the b and g files where castling puts it, then a and h, then c and f, worst on d
-//              and e. K2: each rank off the back rank costs 20, up to three ranks.
-//              W[df] - 20 * min(r, 3), with W = {-10, 0, 20, 10} for df = 0, 1, 2, 3
-//   King eg    K3: in the endgame the king is an active piece and belongs in the centre.
-//              30 - 10 * man
+// Values are centipawns, from the point of view of the piece's owner. Entry 8 * r + f is for
+// file f (0 to 7 for a to h) and relative rank r, where 0 is the piece's own back rank. A
+// white piece on square s (a1 = 0) reads entry s, a black piece entry s ^ 56.
 #pragma once
 
 #include <array>
@@ -68,123 +23,123 @@ using Table = std::array<int, 64>;
 // clang-format off
 inline constexpr Table kPawnMg = {
        0,    0,    0,    0,    0,    0,    0,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
-       2,    2,    2,    2,    2,    2,    2,    2,
-       8,    8,   13,   18,   18,   13,    8,    8,
-      18,   18,   23,   28,   28,   23,   18,   18,
-      32,   32,   32,   32,   32,   32,   32,   32,
-      50,   50,   50,   50,   50,   50,   50,   50,
+     -86,  -61,  -65,  -88,  -81,  -44,  -36,  -67,
+     -72,  -54,  -55,  -59,  -51,  -50,  -29,  -60,
+     -77,  -57,  -53,  -43,  -39,  -48,  -56,  -70,
+     -69,  -47,  -49,  -25,  -20,  -48,  -44,  -71,
+     -57,  -34,  -36,  -12,    1,    5,  -32,  -44,
+      36,   15,   31,   54,   37,   23,    2,   -2,
        0,    0,    0,    0,    0,    0,    0,    0,
 };
 inline constexpr Table kPawnEg = {
        0,    0,    0,    0,    0,    0,    0,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
-       4,    4,    4,    4,    4,    4,    4,    4,
-      16,   16,   16,   16,   16,   16,   16,   16,
-      36,   36,   36,   36,   36,   36,   36,   36,
-      64,   64,   64,   64,   64,   64,   64,   64,
-     100,  100,  100,  100,  100,  100,  100,  100,
+      83,   61,   56,   48,   47,   45,   46,   43,
+      61,   51,   38,   35,   37,   34,   31,   39,
+      63,   52,   34,   25,    9,   24,   33,   44,
+      86,   75,   50,   39,   32,   37,   54,   69,
+     150,  118,  125,   96,   69,   80,   97,  118,
+     213,  240,  203,  157,  146,  166,  197,  170,
        0,    0,    0,    0,    0,    0,    0,    0,
 };
 inline constexpr Table kKnightMg = {
-     -25,  -20,  -15,  -10,  -10,  -15,  -20,  -25,
-     -20,   -5,    0,    5,    5,    0,   -5,  -20,
-     -15,    0,    5,   10,   10,    5,    0,  -15,
-     -10,    5,   10,   15,   15,   10,    5,  -10,
-     -10,    5,   10,   15,   15,   10,    5,  -10,
-     -15,    0,    5,   10,   10,    5,    0,  -15,
-     -20,   -5,    0,    5,    5,    0,   -5,  -20,
-     -25,  -20,  -15,  -10,  -10,  -15,  -20,  -25,
+    -152,  -79,  -71,  -55,  -68,  -71,  -67,  -45,
+     -90,  -82,  -75,  -66,  -62,  -48,  -31,  -47,
+     -73,  -68,  -48,  -46,  -41,  -37,  -43,  -58,
+     -73,  -46,  -43,  -22,  -22,  -21,  -23,  -31,
+     -56,  -41,  -23,   -9,  -21,   15,  -27,   -3,
+     -27,  -36,   -7,   30,   41,   50,   -7,   38,
+     -78,  -60,  -23,  -15,  -21,   32,   -9,  -32,
+    -138,  -79, -100,  -75,  -75, -167,  -96, -107,
 };
 inline constexpr Table kKnightEg = {
-     -19,  -15,  -11,   -7,   -7,  -11,  -15,  -19,
-     -15,   -6,   -2,    2,    2,   -2,   -6,  -15,
-     -11,   -2,    2,    6,    6,    2,   -2,  -11,
-      -7,    2,    6,   10,   10,    6,    2,   -7,
-      -7,    2,    6,   10,   10,    6,    2,   -7,
-     -11,   -2,    2,    6,    6,    2,   -2,  -11,
-     -15,   -6,   -2,    2,    2,   -2,   -6,  -15,
-     -19,  -15,  -11,   -7,   -7,  -11,  -15,  -19,
+     -42,  -89,  -43,  -50,  -21,  -64,  -87, -105,
+     -26,  -58,  -16,  -11,  -16,  -51,  -84,  -87,
+     -64,  -30,   -9,  -20,  -13,  -11,  -30,  -31,
+     -42,  -29,   11,  -14,   -7,   23,  -30,  -51,
+     -22,    2,    1,   -1,    0,  -20,   13,  -45,
+     -72,   -8,  -24,  -19,  -23,  -44,  -14,  -85,
+     -38,  -14,  -27,  -35,  -34,  -49,  -71,  -46,
+    -146,  -30,  -29,  -50,  -63,  -68,  -67, -123,
 };
 inline constexpr Table kBishopMg = {
-     -10,  -10,  -10,  -10,  -10,  -10,  -10,  -10,
-       0,    6,    6,    6,    6,    6,    6,    0,
-       0,    6,   12,   12,   12,   12,    6,    0,
-       0,    6,   12,   18,   18,   12,    6,    0,
-       0,    6,   12,   18,   18,   12,    6,    0,
-       0,    6,   12,   12,   12,   12,    6,    0,
-       0,    6,    6,    6,    6,    6,    6,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
+    -126,  -79,  -55,  -81,  -53,  -64,  -41,  -83,
+     -39,  -40,  -41,  -45,  -37,  -46,  -21,  -51,
+     -53,   -7,  -38,  -51,  -55,  -21,  -32,  -44,
+     -47,  -23,  -11,   -2,    5,  -17,  -22,  -35,
+     -52,  -39,  -17,   18,    9,    2,  -34,  -40,
+     -74,    4,   -6,    6,   19,   43,  -17,  -30,
+     -51,  -41,  -34,  -59,    4,   -6,  -56,  -34,
+     -25,  -51,  -76,  -57,  -35, -113,  -43,  -53,
 };
 inline constexpr Table kBishopEg = {
-       0,    0,    0,    0,    0,    0,    0,    0,
-       0,    4,    4,    4,    4,    4,    4,    0,
-       0,    4,    8,    8,    8,    8,    4,    0,
-       0,    4,    8,   12,   12,    8,    4,    0,
-       0,    4,    8,   12,   12,    8,    4,    0,
-       0,    4,    8,    8,    8,    8,    4,    0,
-       0,    4,    4,    4,    4,    4,    4,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
+       3,  -27,  -53,    3,   -9,  -38,  -25,  -10,
+     -21,  -18,   -9,   -4,   -5,  -14,  -34,  -15,
+     -28,    2,   15,   32,   27,    2,   -9,  -18,
+     -19,   -4,   23,   10,    2,    8,   -5,  -19,
+     -12,   24,   24,   -7,    5,   10,   24,   -1,
+       7,    2,   -6,    7,    1,  -13,    9,    2,
+      -1,   14,   22,    5,    9,   -5,    9,  -31,
+     -10,   34,    2,   10,    7,   17,   29,   13,
 };
 inline constexpr Table kRookMg = {
-       0,    0,    0,    5,    5,    0,    0,    0,
-       0,    0,    0,    5,    5,    0,    0,    0,
-       0,    0,    0,    5,    5,    0,    0,    0,
-       0,    0,    0,    5,    5,    0,    0,    0,
-       0,    0,    0,    5,    5,    0,    0,    0,
-       0,    0,    0,    5,    5,    0,    0,    0,
-      20,   20,   20,   25,   25,   20,   20,   20,
-       0,    0,    0,    5,    5,    0,    0,    0,
+    -196, -179, -165, -173, -164, -153, -185, -195,
+    -210, -174, -186, -183, -176, -134, -133, -200,
+    -212, -163, -175, -189, -177, -171, -146, -187,
+    -194, -189, -184, -187, -159, -158, -127, -171,
+    -172, -167, -172, -134, -115, -124, -125, -157,
+    -110, -108, -127,  -79,  -69,  -77,  -75, -104,
+    -103,  -97,  -50,  -35,   -1,  -53,  -84, -106,
+    -129,  -67,  -87,  -78,  -66,  -70, -102, -107,
 };
 inline constexpr Table kRookEg = {
-       0,    0,    0,    0,    0,    0,    0,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
-      10,   10,   10,   10,   10,   10,   10,   10,
-       0,    0,    0,    0,    0,    0,    0,    0,
+     108,  116,  106,  122,  107,  110,  122,   76,
+     103,  115,  112,  116,  103,   91,   95,   86,
+     118,  122,  119,  130,  110,  119,  107,  101,
+     135,  145,  148,  143,  119,  124,  113,  116,
+     140,  151,  150,  135,  137,  128,  128,  124,
+     129,  125,  138,  121,  111,  116,  124,  123,
+     124,  127,  108,   92,   75,   98,  111,  126,
+     152,  129,  138,  124,  113,  125,  138,  143,
 };
 inline constexpr Table kQueenMg = {
-       0,    0,    0,    0,    0,    0,    0,    0,
-       0,    2,    2,    2,    2,    2,    2,    0,
-       0,    2,    4,    4,    4,    4,    2,    0,
-       0,    2,    4,    6,    6,    4,    2,    0,
-       0,    2,    4,    6,    6,    4,    2,    0,
-       0,    2,    4,    4,    4,    4,    2,    0,
-       0,    2,    2,    2,    2,    2,    2,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
+     -41,  -27,  -10,   -6,   -3,   11,   -1,  -18,
+     -45,  -16,   -9,    0,    4,   -6,  -18,  -38,
+     -32,  -12,  -13,  -12,  -26,   -4,    6,  -22,
+     -14,  -28,  -15,  -18,   -1,   -3,    2,    4,
+      -6,  -28,  -37,   -5,   -6,   21,    3,    9,
+      -5,  -13,   -2,   12,   33,   84,   26,   39,
+     -22,  -17,  -23,    0,    3,   21,   24,   18,
+     -34,  -34,  -52,  -49,   35,   10,   61,   16,
 };
 inline constexpr Table kQueenEg = {
-       0,    0,    0,    0,    0,    0,    0,    0,
-       0,    5,    5,    5,    5,    5,    5,    0,
-       0,    5,   10,   10,   10,   10,    5,    0,
-       0,    5,   10,   15,   15,   10,    5,    0,
-       0,    5,   10,   15,   15,   10,    5,    0,
-       0,    5,   10,   10,   10,   10,    5,    0,
-       0,    5,    5,    5,    5,    5,    5,    0,
-       0,    0,    0,    0,    0,    0,    0,    0,
+     115,   64,   59,   28,   82,   18,   98,   18,
+     131,   80,   98,  104,  106,  116,  152,  117,
+     129,  119,  152,  152,  185,  173,  161,  177,
+     124,  204,  193,  228,  230,  202,  227,  165,
+     116,  212,  255,  248,  263,  239,  239,  225,
+     142,  197,  205,  244,  234,  189,  241,  188,
+     185,  180,  240,  238,  281,  244,  193,  184,
+     168,  220,  230,  247,  226,  187,  137,  183,
 };
 inline constexpr Table kKingMg = {
-      10,   20,    0,  -10,  -10,    0,   20,   10,
-     -10,    0,  -20,  -30,  -30,  -20,    0,  -10,
-     -30,  -20,  -40,  -50,  -50,  -40,  -20,  -30,
-     -50,  -40,  -60,  -70,  -70,  -60,  -40,  -50,
-     -50,  -40,  -60,  -70,  -70,  -60,  -40,  -50,
-     -50,  -40,  -60,  -70,  -70,  -60,  -40,  -50,
-     -50,  -40,  -60,  -70,  -70,  -60,  -40,  -50,
-     -50,  -40,  -60,  -70,  -70,  -60,  -40,  -50,
+      30,   46,   19,  -20,   34,   -4,   35,   50,
+      24,    7,  -16,  -16,  -27,  -10,    8,    8,
+     -26,  -43,  -34,  -58,  -63,  -64,  -19,  -72,
+     -66,  -16,  -62,  -74,  -48,  -23,  -46, -107,
+     -88,  -74,  -72, -149, -166,  -36,  -86,  -74,
+    -113, -105,  -29,  -67,  -83,  -63,  -95,  -47,
+     -81,  -30,  -22,   -8,    4,  -64,  -58,  -13,
+     -30,  -39,  -19,  -67,  -62,  -45,  -30,    0,
 };
 inline constexpr Table kKingEg = {
-     -30,  -20,  -10,    0,    0,  -10,  -20,  -30,
-     -20,  -10,    0,   10,   10,    0,  -10,  -20,
-     -10,    0,   10,   20,   20,   10,    0,  -10,
-       0,   10,   20,   30,   30,   20,   10,    0,
-       0,   10,   20,   30,   30,   20,   10,    0,
-     -10,    0,   10,   20,   20,   10,    0,  -10,
-     -20,  -10,    0,   10,   10,    0,  -10,  -20,
-     -30,  -20,  -10,    0,    0,  -10,  -20,  -30,
+     -35,  -81,  -79,  -69,  -94,  -76,  -66,  -80,
+     -63,  -30,  -41,  -38,  -36,  -36,  -40,  -46,
+     -27,  -24,  -21,  -25,  -14,   -6,  -24,  -15,
+     -18,   -9,  -20,  -27,  -25,   -7,    0,    5,
+       2,   19,  -12,  -17,  -11,   -2,   34,   20,
+      47,   68,   33,   -2,    2,   52,   81,   49,
+      39,   70,   43,   28,   39,   74,   97,   75,
+     -29,   44,   26,   23,   55,   88,  132,   -1,
 };
 // clang-format on
 

@@ -19,9 +19,11 @@ namespace {
 
 using testing::flip_fen;
 
-constexpr Evaluator kEvaluators[] = {Evaluator::kMaterial, Evaluator::kHce};
+// The untuned HCE is here while the option TunedHCE can select it (docs/decisions.md D-048).
+constexpr Evaluator kEvaluators[] = {Evaluator::kMaterial, Evaluator::kHce, Evaluator::kUntunedHce};
 
 std::string evaluator_name(Evaluator e) {
+  if (e == Evaluator::kUntunedHce) return "untuned HCE";
   return e == Evaluator::kHce ? "HCE" : "material";
 }
 

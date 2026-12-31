@@ -33,9 +33,12 @@ bool is_legal(const Position& pos, Move move) {
   return false;
 }
 
+// The node limits tried are 1 to this. The tests below check that the search they are about ends
+// within it; the largest of those needs 1257 nodes.
+constexpr std::uint64_t kMaxNodes = 1500;
+
 void expect_legal_at_every_node_limit(SearchFeatures features,
                                       const std::vector<const char*>& more_fens = {}) {
-  constexpr std::uint64_t kMaxNodes = 1000;
   std::vector<const char*> fens = {
       "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
       "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
@@ -114,7 +117,7 @@ TEST(SearchLegal, EveryNodeLimitWithNullMove) {
   const std::uint64_t on = nodes_at_depth_4(kOn);
   ASSERT_NE(on,
             nodes_at_depth_4({.pvs = true, .null_move = false, .lmr = false, .aspiration = false}));
-  ASSERT_LE(on, 1000U);
+  ASSERT_LE(on, kMaxNodes);
   expect_legal_at_every_node_limit(kOn);
 }
 
@@ -136,7 +139,7 @@ TEST(SearchLegal, EveryNodeLimitWithLmr) {
   const std::uint64_t on = nodes_at_depth_5(kOn);
   ASSERT_NE(on,
             nodes_at_depth_5({.pvs = true, .null_move = true, .lmr = false, .aspiration = false}));
-  ASSERT_LE(on, 1000U);
+  ASSERT_LE(on, kMaxNodes);
   expect_legal_at_every_node_limit(kOn, {kKnightEnding});
 }
 
@@ -169,7 +172,7 @@ TEST(SearchLegal, EveryNodeLimitWithAspiration) {
       tt.clear();
       const SearchResult after = search(*pos, limits, tt);
       ASSERT_GE(c.rises ? after.score - before : before - after.score, 30);
-      ASSERT_LE(after.nodes, 1000U);
+      ASSERT_LE(after.nodes, kMaxNodes);
       limits.features.aspiration = false;
       tt.clear();
       ASSERT_NE(after.nodes, search(*pos, limits, tt).nodes);

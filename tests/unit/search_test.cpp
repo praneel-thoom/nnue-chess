@@ -447,7 +447,8 @@ struct ScoreChange {
   int min_change;
   int max_change;
   BestMove best_move;
-  // The exact changes are sums of piece values, which the HCE does not reproduce.
+  // The exact changes are sums of piece values, which the HCE does not reproduce. Two ordinary rows
+  // held by the HCE before its tables were tuned and no longer do (docs/decisions.md D-048).
   bool material_only = false;
 };
 
@@ -464,13 +465,14 @@ const std::vector<ScoreChange>& score_changes() {
        BestMove::kStays},
       {"falls by more than 120, other move", "2k5/2P5/1K1P4/8/1P3p1N/8/8/8 b - - 0 1", 4,
        -kMateJump, -121, BestMove::kChanges},
-      {"rises by 31 to 119", "1k6/1P6/8/P7/8/8/5KP1/8 b - - 0 1", 4, 31, 119, BestMove::kStays},
+      {"rises by 31 to 119", "1k6/1P6/8/P7/8/8/5KP1/8 b - - 0 1", 4, 31, 119, BestMove::kStays,
+       true},
       {"rises by 31 to 119, other move", "8/p7/b7/P7/2P5/3pk3/8/7K b - - 0 1", 4, 31, 119,
        BestMove::kChanges},
       {"rises by more than 120", "7k/8/P5PP/8/6pp/8/8/Kr6 w - - 0 1", 4, 121, kMateJump,
        BestMove::kStays},
       {"rises by more than 120, other move", "8/6P1/3Pp3/1k6/7K/8/8/8 w - - 0 1", 4, 121, kMateJump,
-       BestMove::kChanges},
+       BestMove::kChanges, true},
       {"falls by just 30", "1B6/8/8/5pP1/8/K3rp2/8/k7 w - - 0 1", 4, -30, -30, BestMove::kStays,
        true},
       {"falls by just 120", "8/8/3P4/6P1/P3P2K/5N2/2P5/2k5 b - - 0 1", 4, -120, -120,
@@ -870,7 +872,7 @@ TEST(SearchNullMove, KeepsTheDrawRulesAndEnPassant) {
        5},
       {"clock 95", "4k3/8/8/8/8/8/8/K2R4 w - - 95 80", {}, 6},
       {"clock 96", "4k3/8/8/8/8/8/8/K2R4 w - - 96 80", {}, 5},
-      {"clock 95, both sides may pass", "4k1n1/8/8/8/8/8/4P3/4K1N1 w - - 95 80", {}, 5},
+      {"clock 95, both sides may pass", "4k1n1/8/8/8/8/8/3P4/4K1N1 w - - 95 80", {}, 5},
       {"en passant, white pushes", "4k1n1/8/8/8/3p4/8/4P3/4K1N1 w - - 0 1", {}, 5},
       {"en passant, black pushes", "4kn2/3p4/8/4P3/8/8/8/4KN2 b - - 0 1", {}, 5},
   };
@@ -1290,7 +1292,7 @@ TEST(SearchAspiration, NodesOfFailedSearchesAreCounted) {
       // fifth search has the full window. By the HCE, depth 5 of the second fails low, then high
       // twice, and its count would differ if the low side went back to its first step.
       {"fails high, then low", "5n2/P7/B5n1/8/K7/6P1/2k5/8 b - - 0 1", 6},
-      {"fails low, then high", "5q2/3B2P1/8/5p2/1k6/p5R1/P3p2P/4n1K1 b - - 0 1", 6},
+      {"fails low, then high", "5R2/1p4q1/6K1/1nQ2p2/6k1/8/5qp1/8 w - - 0 1", 6},
   };
   // One depth more than the change, so that the next iteration has to start with a new window.
   for (const ScoreChange& c : score_changes()) cases.push_back({c.why, c.fen, c.depth + 1});

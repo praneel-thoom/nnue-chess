@@ -202,7 +202,7 @@ void UciEngine::go(std::string_view args) {
   const GoParams& params = std::get<GoParams>(parsed);
   for (const std::string& token : params.ignored) write("info string ignored: " + token);
 
-  GoPlan plan = plan_go(params, pos_.side_to_move(), evaluator_);
+  GoPlan plan = plan_go(params, pos_.side_to_move(), evaluator());
   plan.limits.stop = &stop_;
   plan.limits.on_iteration = [this, start](const SearchResult& r) {
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start);
@@ -250,6 +250,8 @@ void UciEngine::set_option(std::string_view args) {
     write("info string error: " + error->message);
   } else if (const auto* hash = std::get_if<HashOption>(&value)) {
     set_hash(hash->mebibytes);
+  } else if (const auto* tuned = std::get_if<TunedHceOption>(&value)) {
+    tuned_hce_ = tuned->tuned;
   } else {
     evaluator_ = std::get<EvaluatorOption>(value).evaluator;
   }
