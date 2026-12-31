@@ -146,16 +146,39 @@ def test_k_is_recovered():
     assert fit.fit_k(evaluations, drawn, 5000) == pytest.approx(173, abs=4)
 
 
-def test_k_that_does_not_exist_is_refused():
-    evaluations = np.array([100, -100, 50, -50])
-    for results in (
-        1 - chance(evaluations),  # the better side loses: K would be negative
-        (evaluations > 0).astype(np.float64),  # the better side always wins: K would be 0
-    ):
-        with pytest.raises(fit.FitError):
-            fit.fit_k(evaluations, results, 4)
-    with pytest.raises(fit.FitError):
-        fit.fit_k(np.zeros(4), np.array([0, 1, 0.5, 1]), 4)  # no evaluation says anything
+@pytest.mark.parametrize(
+    ("evaluations", "results"),
+    [
+        ([1, -1], [1, 0]),  # the better side always wins: K would be 0
+        ([100, -100, 50, -50], [1, 0, 1, 0]),
+        ([100, -100, 0], [1, 0, 0.5]),  # an evaluation of 0 has the same loss for every K
+        ([100, -100, 50, -50], [0, 1, 0, 1]),  # the better side always loses
+        ([100, -100, 50], [0, 1, 1]),  # it loses more than it wins: K would be negative
+        ([100, -100], [1, 1]),  # the evaluation says nothing: K would be infinite
+        ([100, 50], [0.5, 0.5]),
+        ([0, 0], [1, 0]),
+    ],
+)
+def test_k_that_does_not_exist_is_refused(evaluations, results):
+    with pytest.raises(fit.FitError, match="no K"):
+        fit.fit_k(np.array(evaluations), np.array(results, dtype=np.float64), len(results))
+
+
+def test_one_result_against_the_evaluation_is_enough_for_k():
+    # Four of five decided the way of the evaluation: sigmoid(100 / K) = 4 / 5, K = 100 / log(4).
+    found = fit.fit_k(np.full(5, 100), np.array([1.0, 1, 1, 1, 0]), 5)
+    assert found == pytest.approx(100 / np.log(4), abs=0.01)
+    # A draw also keeps K above 0: (1 + 1 + 0.5) / 3 = 5 / 6.
+    found = fit.fit_k(np.full(3, 100), np.array([1.0, 1, 0.5]), 3)
+    assert found == pytest.approx(100 / np.log(5), abs=0.01)
+
+
+def test_the_limits_of_the_stop_rule():
+    """Fixed in docs/decisions.md D-047 before any run on real data."""
+    assert fit.DECREASE_PER_GAME == 1e-9
+    assert fit.LARGEST_CHANGE == 0.01
+    assert fit.MAX_ITERATIONS == 50
+    assert fit.MAX_HALVINGS == 20
 
 
 def quadratic(point):

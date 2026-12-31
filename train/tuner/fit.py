@@ -2,8 +2,9 @@
 
 A position with evaluation e from the side to move and result r (0, 0.5 or 1) has the loss
 -r * log(p) - (1 - r) * log(1 - p) with p = sigmoid(e / K). This is convex in 1 / K, and with fixed K
-in the tables, since e is linear in them. So there is one optimum to find, without a learning rate, a
-random order or a seed.
+in the tables, since e is linear in them. Convex alone does not mean one optimum: a constant added to
+all king entries of a phase changes no loss. With the prior around the present tables there is exactly
+one, found without a learning rate, a random order or a seed.
 """
 
 from __future__ import annotations
@@ -111,6 +112,7 @@ def fit_k(evaluation: np.ndarray, result: np.ndarray, games: int) -> float:
     """The K with the lowest summed loss for fixed evaluations. Fitted as x = 1 / K, in which the loss
     is convex."""
     evaluation = evaluation.astype(np.float64)
+    _require_k(evaluation, result)
     per_game = games / len(evaluation)  # see TableObjective
 
     def objective(x: np.ndarray) -> Derivatives:
@@ -124,12 +126,27 @@ def fit_k(evaluation: np.ndarray, result: np.ndarray, games: int) -> float:
         )
 
     def change(x: np.ndarray, step: np.ndarray) -> float:
-        # A K that is not positive has no meaning, so the fit must not stop there.
+        # The minimum is at a positive x, but a step can pass 0 on the way. K has no meaning there.
         if x[0] <= 0 or x[0] + step[0] <= 0:
             return np.inf
         return abs(1 / (x[0] + step[0]) - 1 / x[0])
 
     return float(1 / minimise(objective, np.array([1 / START_K]), games, change).point[0])
+
+
+def _require_k(evaluation: np.ndarray, result: np.ndarray) -> None:
+    """Raises unless the loss has its minimum at a finite x = 1 / K above 0. Without this, Newton's
+    method can creep towards an infinite x and meet the stop rule on the way."""
+    # The slope of the loss at x = 0, where every p is 1/2, is the negative of this sum. The loss is
+    # convex, so its minimum is above 0 only if it falls there.
+    if not ((result - 0.5) * evaluation).sum() > 0:
+        raise FitError("no K: the results do not follow the evaluation")
+    # For large x a record's loss tends to 0 if the better side won and grows without bound if it
+    # did not. If all won, the loss falls forever, and one record that grows is enough to stop it.
+    # A record with evaluation 0 has the same loss for every x.
+    decided = evaluation != 0
+    if np.array_equal(result[decided], evaluation[decided] > 0):
+        raise FitError("no K: the better side won every game")
 
 
 class TableObjective:
