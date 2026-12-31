@@ -758,7 +758,7 @@ Decision, existing runs: every feature set in the three suites states aspiration
 
 Decision, windows without pruning: with null move pruning and late move reductions off, and PVS off and on, every case of the three suites must be found exactly at the usual depth with aspiration windows on. All are. So the promise of INV-S2, which covers the mate suite with null move pruning and late move reductions off, also holds with the windows on.
 
-Decision, everything on: the search that the match of D-044 tests gets pins of its own, beside those without the windows, also where the two are equal (`Aspiration/*` in `tests/oracle/mate_suite_test.cpp`, `ExtraDepthWithEverythingOn` in the other two). The windows prune nothing themselves, but they change the bounds that decide where null move pruning and late move reductions act, so the numbers can move in either direction. Compared with the default search:
+Decision, everything on: the search that the match of D-044 tests gets pins of its own, beside those without the windows, also where the two are equal (`Aspiration/*` in `tests/oracle/mate_suite_test.cpp`, `ExtraDepthWithEverythingOn` in the other two). The windows prune nothing themselves, but they change the bounds that decide where null move pruning and late move reductions act, so the numbers can move in either direction. Compared with the search without the windows, which was the default until the verdict of D-044:
 
 - Mate suite: `mate4_rook_cut` needs 1 instead of 2 extra plies by the HCE with a table. By material with a table it is still not found, as in D-043. Every other number is the same, those of the child runs included.
 - Zugzwang suite: every number is the same.
@@ -781,4 +781,6 @@ These positions were chosen for late quiet moves, so they say nothing about how 
 
 Rejected: raising the limit of 4; other constants because of these numbers; leaving out the runs that show a cost.
 
-Revisit when: the match of D-044 is decided. If aspiration windows become the default, the numbers in INV-S2 are those of this entry; if they are removed, the runs and pins with them on go too. Also when another feature that prunes, reduces or changes the windows is added.
+Spec edit (2026-12-30): INV-S2 now gives the numbers of this entry, with null move pruning, late move reductions and aspiration windows all on: 0 to 2 extra plies in the mate suite, 0 to 4 in the zugzwang suite and 1 to 4 in the late quiet move suite. These ranges are the same as without the windows. The row names the mates that are not found within 4 extra plies: `mate4_rook_cut` by material with a table, `knight_rook_knight` in every configuration, `knight_queen` by the HCE with the table off, and, new with the windows, `three_rooks_bishop` by material with the table off, where a mate in four ends the search. The runs behind the promise are unchanged, and the promise now names aspiration windows as a third switch that is off. The numbers without the windows stay in D-043 and stay pinned. Reason: aspiration windows are on by default since the verdict of D-044, and the old row did not mention them.
+
+Revisit when: aspiration windows are removed (the runs and pins with them on then go too), or another feature that prunes, reduces or changes the windows is added.
