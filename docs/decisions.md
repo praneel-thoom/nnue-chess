@@ -789,19 +789,23 @@ Revisit when: aspiration windows are removed (the runs and pins with them on the
 
 Decision: the UCI `check` options `PVS`, `NullMove`, `LMR` and `Aspiration` are removed. Their matches are decided (D-038, D-040, D-042, D-044), and all four features are on by default. The engine offers `Hash` and `Evaluator` only and plays with the defaults of `SearchFeatures`. The struct stays, and tests set it directly. The search, the defaults and the `bench` total do not change.
 
-Supersedes: the sentences of D-038, D-040, D-042 and D-044 that say UCI offers the option. Their verdicts, search rules and tests stand. The option list of D-021 is accurate again.
+Supersedes: in the "Decision, switch" paragraphs of D-038, D-040, D-042 and D-044, that UCI offers the option. In the "Decision, match" paragraphs of D-038 and D-044, that the config keeps its meaning when a default changes: this needs an engine that still lists the options. The verdicts, search rules and tests of these entries stand. The option list of D-021 is accurate again.
 
 Decision, removed names: `setoption` with one of them is an unknown option like any other. The engine writes one `info string error: setoption: unknown option <name>` and searches as before.
 
 Decision, later features: `sprt/run.sh` plays one binary against itself, so a feature under test needs an option of its own. The change that adds the feature adds one `check` option for it, and the option is removed once its match is decided. The same holds for a match about a constant of the four features.
 
-Decision, old configs: the configs in `sprt/configs/` stay as they were played. A config that names a removed option can be replayed only at the engine commit in its results file. At a later commit it does not do what it says: fastchess leaves out an option that the engine does not list, prints a warning and plays on, so both sides play the same search. By the code, run mode and `--canary` stop on this, because the canary fails when an option of the config was not sent (D-037). `--determinism` runs no canary and does not stop. That fastchess leaves the option out was seen in a local run of v1.8.3-alpha; its output is not stored in the repository.
+Decision, old configs: the configs in `sprt/configs/` stay as they were played. To repeat a match, use the engine commit in its results file. At a later commit a config can go wrong in two ways:
+
+- The engine still lists the options, but a feature that the config does not name is now on by default. `08a1-pvs.conf` then plays both sides with the later features on, which is not the recorded match. Nothing warns about this.
+- From this change on, the engine does not list the options. fastchess then does not send them, prints a warning and plays on, so both sides play the same search. By the code, run mode and `--canary` stop on this, because the canary fails when an option of the config was not sent (D-037). `--determinism` runs no canary and does not stop. That fastchess does not send the option was seen in a local run of v1.8.3-alpha; its output is not stored in the repository.
 
 Decision, tests:
 
 - `UciText.SearchSwitchesAreUnknownOptions` and `UciLoop.SearchSwitchesAreUnknownAndChangeNothing` pin the error for each removed name, and that the search afterwards is the one with all four features on.
 - `Bench.DefaultUciPlayEqualsTheBench` searches the `bench` positions through the UCI loop with no option sent, and requires the nodes, score and move of `bench` for each. `bench` does not use that loop, so its total alone would not show a feature lost there.
+- `UciLoop.GoNodesSearchesWithEveryFeature` and `UciText.PlanGoKeepsEverySearchFeatureOn` do the same for `go nodes`, the command of the matches, and for the other limits.
 
-Rejected: options that the engine accepts but does not list, because fastchess would not send them; keeping the options, because a saved setting could weaken the engine unnoticed, and each one is another setting to keep equal in every match; deleting the old configs, which record what was played.
+Rejected: options that the engine accepts but does not list, because fastchess would not send them; keeping the options, because a saved setting could switch a feature off unnoticed, and each one is another setting to keep equal in every match; deleting the old configs, which record what was played.
 
 Revisit when: a feature needs a new match, or `sprt/run.sh` can compare two binaries.
