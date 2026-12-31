@@ -198,6 +198,43 @@ TEST(Bench, IgnoresTheOptionsAndKeepsTheGameState) {
   EXPECT_EQ(without_times, reference);
 }
 
+// One "nodes N score S bestmove M" per bench position, and the sum of the nodes.
+struct Played {
+  std::vector<std::string> lines;
+  std::uint64_t total = 0;
+};
+
+// Searches the bench positions at the depth of the signature through the UCI loop, after sending
+// `options`. The output of the options themselves is not expected: none of them may print anything.
+Played play_bench_positions(const std::vector<std::string>& options) {
+  std::vector<std::string> commands = options;
+  for (const BenchPosition& entry : kBenchPositions) {
+    const std::string setup = entry.setup;
+    commands.push_back("ucinewgame");
+    commands.push_back("position " + (setup.rfind("startpos", 0) == 0 ? setup : "fen " + setup));
+    commands.push_back("go depth " + std::to_string(kBenchDepth));
+  }
+  // The last info line of a search and the bestmove after it.
+  const std::regex info(R"(info depth \d+ score ((?:cp|mate) -?\d+) nodes (\d+) .*)");
+  Played played;
+  std::string nodes = "0";
+  std::string score;
+  for (const std::string& line : uci_session(commands)) {
+    std::smatch m;
+    if (std::regex_match(line, m, info)) {
+      score = m[1].str();
+      nodes = m[2].str();
+    } else {
+      EXPECT_EQ(line.rfind("bestmove ", 0), 0U) << line;
+      played.lines.push_back("nodes " + nodes + " score " + score + " " + line);
+      played.total += std::stoull(nodes);
+      nodes = "0";
+      score.clear();
+    }
+  }
+  return played;
+}
+
 // Matches play through the UCI loop, but `bench` does not use it, so a feature lost there would
 // leave the signature as it is. Here an engine that was sent no option searches the bench positions
 // at the depth of the signature, and must give the same nodes, score and move for each.
@@ -222,34 +259,7 @@ TEST(Bench, DefaultUciPlayEqualsTheBench) {
     ASSERT_NE(total, run.total);
   }
 
-  std::vector<std::string> commands;
-  for (const BenchPosition& entry : kBenchPositions) {
-    const std::string setup = entry.setup;
-    commands.push_back("ucinewgame");
-    commands.push_back("position " + (setup.rfind("startpos", 0) == 0 ? setup : "fen " + setup));
-    commands.push_back("go depth " + std::to_string(kBenchDepth));
-  }
-  const std::vector<std::string> out = uci_session(commands);
-
-  // One "nodes N score S bestmove M" per search: the last info line and the bestmove after it.
-  const std::regex info(R"(info depth \d+ score ((?:cp|mate) -?\d+) nodes (\d+) .*)");
-  std::vector<std::string> played;
-  std::uint64_t sum = 0;
-  std::string nodes = "0";
-  std::string score;
-  for (const std::string& line : out) {
-    std::smatch m;
-    if (std::regex_match(line, m, info)) {
-      score = m[1].str();
-      nodes = m[2].str();
-    } else {
-      ASSERT_EQ(line.rfind("bestmove ", 0), 0U) << line;
-      played.push_back("nodes " + nodes + " score " + score + " " + line);
-      sum += std::stoull(nodes);
-      nodes = "0";
-      score.clear();
-    }
-  }
+  const Played played = play_bench_positions({});
 
   const std::regex bench_line(R"(bench \d+/16 depth \d+ (nodes .* bestmove \S+) fen .+)");
   std::vector<std::string> expected;
@@ -258,8 +268,15 @@ TEST(Bench, DefaultUciPlayEqualsTheBench) {
     if (std::regex_match(line, m, bench_line)) expected.push_back(m[1].str());
   }
   ASSERT_EQ(expected.size(), kBenchPositions.size());
-  EXPECT_EQ(played, expected);
-  EXPECT_EQ(sum, run.total);
+  EXPECT_EQ(played.lines, expected);
+  EXPECT_EQ(played.total, run.total);
+}
+
+// With TunedHCE=false the engine is the one from before the tuning, so the bench positions still
+// give the total that bench/signature.txt had then. This is the base side of the match
+// (docs/decisions.md D-048), and it goes with the option.
+TEST(Bench, TheUntunedTablesKeepTheFormerTotal) {
+  EXPECT_EQ(play_bench_positions({"setoption name TunedHCE value false"}).total, 2401069U);
 }
 
 TEST(Bench, BadDepthInTheUciLoop) {

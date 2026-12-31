@@ -230,13 +230,19 @@ OptionValue parse_setoption(std::string_view args) {
     if (equals_ignoring_case(value, "Material")) return EvaluatorOption{Evaluator::kMaterial};
     return ParseError{"setoption: Evaluator is HCE or Material"};
   }
+  if (equals_ignoring_case(name, "TunedHCE")) {
+    if (equals_ignoring_case(value, "true")) return TunedHceOption{true};
+    if (equals_ignoring_case(value, "false")) return TunedHceOption{false};
+    return ParseError{"setoption: TunedHCE is true or false"};
+  }
   return ParseError{"setoption: unknown option " + name};
 }
 
 std::vector<std::string> option_lines() {
   return {"option name Hash type spin default " + std::to_string(kHashDefaultMebibytes) + " min " +
               std::to_string(kHashMinMebibytes) + " max " + std::to_string(kHashMaxMebibytes),
-          "option name Evaluator type combo default HCE var HCE var Material"};
+          "option name Evaluator type combo default HCE var HCE var Material",
+          "option name TunedHCE type check default true"};
 }
 
 }  // namespace engine::uci

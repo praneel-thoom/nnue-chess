@@ -356,10 +356,11 @@ TEST(DatagenGame, LabelsMatchFreshSearches) {
 }
 
 // A position in which depth 1 needs more than 5,000 nodes: quiescence searches every capture with
-// no pruning (D-015), and many pieces are attacked. Found in a selfplay game at 5,000 nodes, where
-// the search completed no iteration and the game went on with the first legal move, Ke2 (D-032).
+// no pruning (D-015), and many pieces are attacked. From a selfplay game at 5,000 nodes with the
+// tuned tables, where the search completed no iteration and the depth-1 fallback chose the move.
+// The position of D-032 no longer serves: with these tables its depth 1 takes 2,198 nodes.
 constexpr const char* kDepthOneOverBudget =
-    "rn1qkb2/pbp1ppp1/5Pr1/3p3p/2p1P3/P4P1P/1P1P4/RNBQKBNR w KQq - 0 9";
+    "r1b1kb1r/p4ppp/2p4n/1B1pn3/1P2P3/5PqP/P1PK2P1/RNBQ2NR w kq - 0 11";
 
 TEST(DatagenGame, FallbackSearchesDepthOneWhenTheBudgetCompletesNone) {
   std::optional<Position> pos = Position::from_fen(kDepthOneOverBudget);
@@ -513,7 +514,7 @@ TEST(DatagenGame, GoldenHashOfAFourGameRun) {
   const std::uint64_t hash = fnv1a(text);
   std::printf("depth-1 fallbacks in the four games: %d\n", fallbacks);
   std::printf("datagen golden hash: %016llx\n", static_cast<unsigned long long>(hash));
-  EXPECT_EQ(hash, 0x74f23d3eb1dea44eULL);
+  EXPECT_EQ(hash, 0x447bee0cafd89257ULL);
 }
 
 }  // namespace

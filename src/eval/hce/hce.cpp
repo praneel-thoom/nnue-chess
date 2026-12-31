@@ -4,6 +4,7 @@
 #include <cstddef>
 
 #include "eval/hce/pst_tables.hpp"
+#include "eval/hce/untuned_tables.hpp"
 #include "eval/material.hpp"
 #include "search/score.hpp"
 
@@ -27,7 +28,8 @@ constexpr int largest_piece_value() {
 
 constexpr int largest_entry() {
   int largest = 0;
-  for (const auto* tables : {&pst::kMidgame, &pst::kEndgame}) {
+  for (const auto* tables :
+       {&pst::kMidgame, &pst::kEndgame, &pst::untuned::kMidgame, &pst::untuned::kEndgame}) {
     for (const pst::Table& table : *tables) {
       for (const int v : table) largest = std::max(largest, v < 0 ? -v : v);
     }
@@ -55,12 +57,14 @@ constexpr int phase_weight(PieceType type) {
 
 }  // namespace
 
-int pst_mg(PieceType type, Color color, Square sq) {
-  return pst::kMidgame[static_cast<std::size_t>(static_cast<int>(type))][index(color, sq)];
+int pst_mg(PieceType type, Color color, Square sq, HceTables tables) {
+  const auto& midgame = tables == HceTables::kTuned ? pst::kMidgame : pst::untuned::kMidgame;
+  return midgame[static_cast<std::size_t>(static_cast<int>(type))][index(color, sq)];
 }
 
-int pst_eg(PieceType type, Color color, Square sq) {
-  return pst::kEndgame[static_cast<std::size_t>(static_cast<int>(type))][index(color, sq)];
+int pst_eg(PieceType type, Color color, Square sq, HceTables tables) {
+  const auto& endgame = tables == HceTables::kTuned ? pst::kEndgame : pst::untuned::kEndgame;
+  return endgame[static_cast<std::size_t>(static_cast<int>(type))][index(color, sq)];
 }
 
 int game_phase(const Position& pos) {
@@ -76,7 +80,7 @@ int game_phase(const Position& pos) {
   return std::min(phase, kMaxPhase);
 }
 
-int evaluate_hce(const Position& pos) {
+int evaluate_hce(const Position& pos, HceTables tables) {
   // Own minus enemy, from the side to move, as in evaluate_material: both colours run through the
   // same code. A colour flip swaps which colour's pieces count as own, so mg and eg come out the
   // same (see the taper below).
@@ -90,8 +94,8 @@ int evaluate_hce(const Position& pos) {
       chess::Bitboard pieces = pos.raw().pieces(type, color);
       while (pieces) {
         const Square sq(static_cast<int>(pieces.pop()));
-        mg += sign * pst_mg(type, color, sq);
-        eg += sign * pst_eg(type, color, sq);
+        mg += sign * pst_mg(type, color, sq, tables);
+        eg += sign * pst_eg(type, color, sq, tables);
       }
     }
   }
@@ -106,8 +110,8 @@ int evaluate_hce(const Position& pos) {
   // Material is added outside the division: its values are the same in both phases, so it needs
   // no taper, and keeping it out makes evaluate_hce - evaluate_material exactly the tapered table
   // part, which a test checks.
-  const int tables = (mg * phase + eg * (kMaxPhase - phase)) / kMaxPhase;
-  return evaluate_material(pos) + tables;
+  const int tapered = (mg * phase + eg * (kMaxPhase - phase)) / kMaxPhase;
+  return evaluate_material(pos) + tapered;
 }
 
 }  // namespace engine

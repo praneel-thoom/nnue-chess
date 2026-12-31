@@ -24,29 +24,30 @@ def test_equals_the_shared_fixture():
 
 
 def test_literals_worked_out_by_hand():
-    # Kings only: phase 0, the endgame entry of e4 is 30, that of e1 is 0.
-    assert scores(["4k3/8/8/8/4K3/8/8/8 w - - 0 1", "4k3/8/8/8/4K3/8/8/8 b - - 0 1"]) == [30, -30]
-    # A black pawn on e5 stands on its own 4th rank: 100 + 16.
-    assert scores(["4k3/8/8/4p3/8/8/8/4K3 b - - 0 1"]) == [116]
-    # Phase 24 after 1. e4: 18 for White in the midgame table, seen by Black.
-    assert scores(["rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]) == [-18]
+    # Kings only: phase 0, the endgame entry of e4 is -25, that of e1 is -94.
+    assert scores(["4k3/8/8/8/4K3/8/8/8 w - - 0 1", "4k3/8/8/8/4K3/8/8/8 b - - 0 1"]) == [69, -69]
+    # A black pawn on e5 stands on its own 4th rank: 100 + 9.
+    assert scores(["4k3/8/8/4p3/8/8/8/4K3 b - - 0 1"]) == [109]
+    # Phase 24 after 1. e4: the pawn goes from -81 to -39 in the midgame table, seen by Black.
+    assert scores(["rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]) == [-42]
 
 
 def test_division_truncates_toward_zero():
     # Phase 1, knight on c6 (its third rank), pawn on e5, both black. Kings on e1 and e8 cancel.
-    # Midgame 5 + 18 = 23, endgame 2 + 16 = 18: (23 + 18 * 23) / 24 = 437 / 24 = 18.2.
+    # Midgame -48 - 39 = -87, endgame -9 + 9 = 0: (-87 + 0 * 23) / 24 = -3.6.
     fens = ["4k3/8/2n5/4p3/8/8/8/4K3 b - - 0 1", "4k3/8/2n5/4p3/8/8/8/4K3 w - - 0 1"]
-    # Floor division would give -439 for the second.
-    assert scores(fens) == [420 + 18, -(420 + 18)]
+    # Floor division would give 416 for the first.
+    assert scores(fens) == [420 - 3, -(420 - 3)]
 
 
 def test_phase_is_capped_after_promotions():
     # Three extra white queens on a2, b2 and c2 give 24 + 12 = 36 before the cap. At phase 24 only
-    # the midgame tables count: queens 0 + 2 + 2, less the pawns' 0. Material 2700 - 300.
+    # the midgame tables count: queens -45 - 16 - 9, less the pawns' -86 - 61 - 65. Material
+    # 2700 - 300.
     fen = "rnbqkbnr/pppppppp/8/8/8/8/QQQPPPPP/RNBQKBNR w KQkq - 0 1"
     batch = make_batch(records_of([fen]))
     assert hce.features(batch).phase.tolist() == [24]
-    assert scores([fen]) == [2404]
+    assert scores([fen]) == [2400 - 70 + 212]
 
 
 def test_agrees_with_the_slow_version_on_random_tables():
