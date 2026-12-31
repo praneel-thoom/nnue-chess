@@ -86,3 +86,7 @@ def evaluate(batch: Batch, tables: np.ndarray) -> np.ndarray:
     # C++ integer division truncates toward zero and Python's // rounds down. They differ on every
     # negative sum that is not a multiple of 24, so the division is done on the absolute value.
     return material + np.sign(total) * (np.abs(total) // MAX_PHASE)
+
+
+def phases(batch: Batch) -> np.ndarray:
+    return _material_and_phase(_pieces(batch), len(batch.offsets))[1]
