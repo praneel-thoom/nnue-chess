@@ -46,7 +46,9 @@ def test_derivatives_equal_finite_differences(records):
         slope = (up.value - down.value) / 2e-3
         assert at.gradient @ direction == pytest.approx(slope, rel=1e-6)
         bend = (up.gradient - down.gradient) / 2e-3
-        np.testing.assert_allclose(at.hessian @ direction, bend, rtol=0, atol=1e-6 * abs(bend).max())
+        np.testing.assert_allclose(
+            at.hessian @ direction, bend, rtol=0, atol=1e-6 * abs(bend).max()
+        )
 
 
 def test_objective_by_hand():
@@ -176,6 +178,7 @@ def test_both_conditions_of_the_stop_rule_are_needed():
         return fit.Derivatives(1e-12 * float(point @ point), 2e-12 * point, np.eye(1) * 2e-12)
 
     assert fit.minimise(flat, np.array([1.0]), 1, largest).iterations == 1
+
     # A step of 0.001, but a large gain: not converged.
     def steep(point):
         return fit.Derivatives(1e6 * float(point @ point), 2e6 * point, np.eye(1) * 2e6)
