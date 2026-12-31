@@ -3,6 +3,7 @@ the tables are final."""
 
 import json
 import re
+import shutil
 
 import numpy as np
 import pytest
@@ -19,6 +20,13 @@ COMMIT = "c" * 40
 def committed_source(monkeypatch):
     """A run refuses changed source files, which would stop these tests during every edit."""
     monkeypatch.setattr(tune, "source_commit", lambda: COMMIT)
+
+
+@pytest.fixture(autouse=True)
+def reads(tmp_path, monkeypatch):
+    """The marker directory. Every test has its own, never the one of real runs."""
+    monkeypatch.setattr(sets, "READS", tmp_path / "reads")
+    return tmp_path / "reads"
 
 
 @pytest.fixture
@@ -90,16 +98,43 @@ def test_the_test_part_needs_final_tables_and_opens_once(directory, opened, tmp_
     assert len(dataset) == 40 and lengths.tolist() == game_lengths(40).tolist()
     # Another process has another object. The file is what both see.
     for later in (chosen, sets.Sets(directory, "shard-n10")):
-        with pytest.raises(ValueError, match="test-read.json"):
+        with pytest.raises(ValueError, match="already read"):
             later.open_test(weights, "ab12", COMMIT)
-        with pytest.raises(ValueError, match="test-read.json"):
+        with pytest.raises(ValueError, match="already read"):
             later.require_test_unread()
     assert opened == ["shard-n10/test"]
 
 
-def test_the_marker_says_what_read_the_test_part(directory, tmp_path):
+def test_a_copy_of_a_read_test_part_is_refused(directory, opened, tmp_path):
+    """The marker belongs to the bytes, not to the directory they are in."""
+    copy = tmp_path / "copy"
+    shutil.copytree(directory, copy)
+    weights = tmp_path / "weights.json"
+    weights.write_text("{}")
+    sets.Sets(directory, "shard-n10").open_test(weights, "ab12", COMMIT)
+    opened.clear()
+    copied = sets.Sets(copy, "shard-n10")
+    with pytest.raises(ValueError, match="already read"):
+        copied.require_test_unread()
+    with pytest.raises(ValueError, match="already read"):
+        copied.open_test(weights, "ab12", COMMIT)
+    assert opened == []
+
+
+def test_another_test_part_is_not_refused(directory, tmp_path):
+    other = write_dataset(
+        tmp_path / "other",
+        {name: random_records(np.random.default_rng(9), 40) for name in ("train", "val", "test")},
+    )
+    weights = tmp_path / "weights.json"
+    weights.write_text("{}")
+    sets.Sets(directory, "shard-n10").open_test(weights, "ab12", COMMIT)
+    sets.Sets(other, "shard-n10").require_test_unread()
+
+
+def test_the_marker_says_what_read_the_test_part(directory, reads, tmp_path):
     chosen = sets.Sets(directory, "shard-n10")
-    assert chosen.marker == directory / "shard-n10" / "test-read.json"
+    assert chosen.marker == reads / f"{chosen.sha256('test')}.json"
     (tmp_path / "weights.json").write_text("{}")
     chosen.open_test(tmp_path / "weights.json", "ab12", COMMIT)
     marker = json.loads(chosen.marker.read_text())
@@ -158,7 +193,7 @@ def command(directory, out, *more) -> list[str]:
 
 def test_a_run_opens_the_test_part_after_the_tables_are_written(played, tmp_path, monkeypatch):
     out = tmp_path / "out"
-    marker = played / "shard-n10" / "test-read.json"
+    marker = sets.Sets(played, "shard-n10").marker
     seen = []
 
     class Spy(sets.Dataset):
@@ -185,7 +220,7 @@ def test_a_run_opens_the_test_part_after_the_tables_are_written(played, tmp_path
 
 def test_after_one_read_only_fits_are_possible(played, tmp_path, opened, capsys):
     assert tune.main(command(played, tmp_path / "one")) in (0, 1)
-    marker = played / "shard-n10" / "test-read.json"
+    marker = sets.Sets(played, "shard-n10").marker
     before = marker.read_text()
     opened.clear()
     capsys.readouterr()
@@ -200,13 +235,13 @@ def test_after_one_read_only_fits_are_possible(played, tmp_path, opened, capsys)
     assert marker.read_text() == before
 
 
-def test_a_fit_alone_never_reads_the_test_part(played, tmp_path, opened):
+def test_a_fit_alone_never_reads_the_test_part(played, reads, tmp_path, opened):
     out = tmp_path / "out"
     for part in ("test.bin", "test.games.npy"):
         (played / "shard-n10" / part).unlink()  # it is not even needed
     assert tune.main(command(played, out, "--fit-only")) == 0
     assert opened == ["shard-n10/train", "shard-n10/val"]
-    assert not (played / "shard-n10" / "test-read.json").exists()
+    assert not reads.exists()
     assert sorted(p.name for p in out.iterdir()) == ["report.txt", "weights.json"]
     report = (out / "report.txt").read_text().splitlines()
     assert "held-out check: not run (--fit-only)" in report

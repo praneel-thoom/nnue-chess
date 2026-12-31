@@ -8,8 +8,8 @@
 the loss on val, writes the weights, and only then reads the test part for the overfitting check. The
 new directory holds weights.json and report.txt, and pst_tables.hpp if the check passed. A run that
 stops before the tables are final writes nothing. The test part can be read once in all: a run that
-does so leaves <dataset dir>/<shard>/test-read.json, and later runs stop at once if it exists. With
---fit-only the run ends before the check, for repeating a fit.
+does so leaves data/test-reads/<SHA-256 of the test part>.json, and later runs on the same bytes,
+wherever they are, stop at once. With --fit-only the run ends before the check, for repeating a fit.
 
 --check-parity compares this program's evaluation with the engine's (tests/tools/eval_dump.cpp) on
 every record. --time-pass measures one pass of the fit over the data and changes nothing.

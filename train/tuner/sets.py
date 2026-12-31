@@ -2,7 +2,8 @@
 
 train fits, val chooses the prior width, and test is the overfitting check. test opens only when the
 weights file is on disk, so nothing it shows can change the tables, and once in all, not once per
-run: a marker file beside it records the read and stops every later one. The held-out set
+run: a marker file named by its SHA-256 records the read and stops every later one, also from a copy
+of the dataset in another directory. The held-out set
 of the shard comparison (D-034, D-036) is kept for comparing networks and is always refused.
 """
 
@@ -18,6 +19,9 @@ import numpy as np
 from data.build import SHARDS
 from data.loader import Dataset
 
+# One marker for each test part that was read. Outside the datasets, which can be copied or rebuilt.
+READS = Path(__file__).resolve().parents[2] / "data" / "test-reads"
+
 
 class Sets:
     def __init__(self, directory: Path, shard: str):
@@ -29,7 +33,9 @@ class Sets:
 
     @property
     def marker(self) -> Path:
-        return self.directory / self.shard / "test-read.json"
+        # The hash is the one in dataset.json. A wrong one gets nobody to the data: the loader checks
+        # the file against it before it hands out a record.
+        return READS / f"{self.sha256('test')}.json"
 
     def path(self, part: str) -> Path:
         return self.directory / self.shard / f"{part}.bin"
@@ -65,12 +71,14 @@ class Sets:
             raise ValueError(f"no {weights}: the test part opens after the tables are final")
         marker = {
             "test_sha256": self.sha256("test"),
+            "file": f"{self.shard}/test.bin",
             "table_hash": table_hash,
             "tuner_commit": commit,
             "time": datetime.now(UTC).isoformat(timespec="seconds"),
         }
         # Before the read, so a crash during it leaves the marker: what the reader saw by then is
         # not known. Mode "x" fails if the file exists, also when two runs get here together.
+        READS.mkdir(parents=True, exist_ok=True)
         try:
             with open(self.marker, "x") as handle:
                 handle.write(json.dumps(marker, indent=2) + "\n")

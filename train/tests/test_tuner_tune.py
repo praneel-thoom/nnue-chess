@@ -9,7 +9,7 @@ import pytest
 from tuner_samples import HEADER, as_records, play, random_records, write_dataset
 
 from data.loader import make_batch
-from tuner import fit, hce, tables, tune
+from tuner import fit, hce, sets, tables, tune
 from tuner.check import heldout_check
 
 PRESENT = tables.read_header(HEADER.read_text())
@@ -18,11 +18,21 @@ REAL_SOURCE_COMMIT = tune.source_commit
 
 
 @pytest.fixture(scope="module", autouse=True)
-def committed_source():
-    """A run refuses changed source files, which would stop these tests during every edit."""
+def committed_source(tmp_path_factory):
+    """A run refuses changed source files, which would stop these tests during every edit. The marker
+    directory is for the fixtures that run once for this file, and never the one of real runs."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(tune, "source_commit", lambda: COMMIT)
+        patch.setattr(sets, "READS", tmp_path_factory.mktemp("module") / "reads")
         yield
+
+
+@pytest.fixture(autouse=True)
+def reads(tmp_path, monkeypatch):
+    """A marker directory for each test. The sets here share their test part, so the first run would
+    otherwise stop the others."""
+    monkeypatch.setattr(sets, "READS", tmp_path / "reads")
+    return tmp_path / "reads"
 
 
 def parts(better: bool = True) -> dict[str, np.ndarray]:
@@ -42,8 +52,6 @@ def parts(better: bool = True) -> dict[str, np.ndarray]:
 
 @pytest.fixture(scope="module")
 def make_set(tmp_path_factory):
-    """Each run with the held-out check needs a dataset of its own: the test part is read once."""
-
     def make(better: bool = True):
         return write_dataset(tmp_path_factory.mktemp("tune") / "set", parts(better))
 
@@ -151,7 +159,6 @@ def test_every_number_of_a_run_is_the_one_its_rule_gives(result, directory):
 
 
 def test_a_repeated_fit_gives_the_same_tables(result, directory, tmp_path):
-    # The dataset is the one of the full run, whose test part can no longer be read.
     assert run(directory, tmp_path / "two", "--fit-only") == 0
     one, two = read_weights(result[1]), read_weights(tmp_path / "two")
     assert one["table_hash"] == two["table_hash"] and one["rounded"] == two["rounded"]
@@ -170,22 +177,24 @@ def test_a_failed_check_gives_no_header_and_changes_no_table(result, make_set, t
     np.testing.assert_allclose(one["fitted"], two["fitted"], rtol=0, atol=1e-6)
 
 
-def test_a_fit_that_does_not_converge_writes_nothing(make_set, tmp_path, monkeypatch, capsys):
+def test_a_fit_that_does_not_converge_writes_nothing(
+    make_set, reads, tmp_path, monkeypatch, capsys
+):
     monkeypatch.setattr(fit, "MAX_ITERATIONS", 1)
     directory = make_set()
     assert run(directory, tmp_path / "out") == 2
     assert "not converged" in capsys.readouterr().err
     assert not (tmp_path / "out").exists()
-    assert not (directory / "shard-n10" / "test-read.json").exists()
+    assert not reads.exists()
 
 
-def test_tables_above_the_entry_limit_write_nothing(make_set, tmp_path, monkeypatch, capsys):
+def test_tables_above_the_entry_limit_write_nothing(make_set, reads, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(tables, "LARGEST_ENTRY", 20)
     directory = make_set()
     assert run(directory, tmp_path / "out") == 2
     assert "above the engine's limit" in capsys.readouterr().err
     assert not (tmp_path / "out").exists()
-    assert not (directory / "shard-n10" / "test-read.json").exists()
+    assert not reads.exists()
 
 
 def test_the_lowest_validation_loss_wins_and_a_tie_goes_to_the_smaller_width():
