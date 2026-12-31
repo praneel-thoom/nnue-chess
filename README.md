@@ -81,7 +81,7 @@ Options:
 | `PVS` | `true`, `false` (principal variation search) | `true` |
 | `NullMove` | `true`, `false` (null move pruning; does next to nothing without `PVS`) | `true` |
 | `LMR` | `true`, `false` (late move reductions; does nothing without `PVS`) | `true` |
-| `Aspiration` | `true`, `false` (aspiration windows) | `false` |
+| `Aspiration` | `true`, `false` (aspiration windows) | `true` |
 
 The clock rule for `wtime` and `btime` is temporary until clock management is added.
 

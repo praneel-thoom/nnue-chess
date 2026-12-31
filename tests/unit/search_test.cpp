@@ -737,13 +737,12 @@ TEST(SearchProperty, TheDefaultEvaluatorIsTheHce) {
   EXPECT_EQ(SearchLimits{}.evaluator, Evaluator::kHce);
 }
 
-// A feature becomes a default only after its match (docs/decisions.md D-038). Aspiration windows
-// have not had theirs (D-044).
+// A feature becomes a default only after its match (docs/decisions.md D-038).
 TEST(SearchProperty, AcceptedFeaturesAreOnByDefault) {
   EXPECT_TRUE(SearchLimits{}.features.pvs);
   EXPECT_TRUE(SearchLimits{}.features.null_move);
   EXPECT_TRUE(SearchLimits{}.features.lmr);
-  EXPECT_FALSE(SearchLimits{}.features.aspiration);
+  EXPECT_TRUE(SearchLimits{}.features.aspiration);
 }
 
 // PVS changes no score, so only the node count shows that the switch reaches the search.

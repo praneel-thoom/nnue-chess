@@ -48,7 +48,7 @@ struct SearchFeatures {
   // of the one before, and is searched again with a wider one if its score is not inside. It prunes
   // nothing by itself: without a table, null move pruning and late move reductions it changes only
   // node counts, never the score. It works with and without PVS.
-  bool aspiration = false;
+  bool aspiration = true;
 };
 
 // The limits of one search, and the settings that are chosen per search: the evaluation and the
