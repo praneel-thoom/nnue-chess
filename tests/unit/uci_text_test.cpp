@@ -241,62 +241,20 @@ TEST(UciText, SetoptionEvaluator) {
   }
 }
 
-TEST(UciText, SetoptionPvs) {
-  const auto pvs_of = [](const char* args) -> std::optional<bool> {
-    const OptionValue v = parse_setoption(args);
-    if (!std::holds_alternative<PvsOption>(v)) return std::nullopt;
-    return std::get<PvsOption>(v).on;
-  };
-  EXPECT_EQ(pvs_of("name PVS value true"), true);
-  EXPECT_EQ(pvs_of("name PVS value false"), false);
-  EXPECT_EQ(pvs_of("name pvs value TRUE"), true);
-  for (const char* args : {"name PVS", "name PVS value", "name PVS value 1", "name PVS value on"}) {
-    EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
-  }
-}
-
-TEST(UciText, SetoptionNullMove) {
-  const auto null_move_of = [](const char* args) -> std::optional<bool> {
-    const OptionValue v = parse_setoption(args);
-    if (!std::holds_alternative<NullMoveOption>(v)) return std::nullopt;
-    return std::get<NullMoveOption>(v).on;
-  };
-  EXPECT_EQ(null_move_of("name NullMove value true"), true);
-  EXPECT_EQ(null_move_of("name NullMove value false"), false);
-  EXPECT_EQ(null_move_of("name nullmove value TRUE"), true);
-  for (const char* args : {"name NullMove", "name NullMove value", "name NullMove value 1",
-                           "name NullMove value on", "name Null Move value true"}) {
-    EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
-  }
-}
-
-TEST(UciText, SetoptionLmr) {
-  const auto lmr_of = [](const char* args) -> std::optional<bool> {
-    const OptionValue v = parse_setoption(args);
-    if (!std::holds_alternative<LmrOption>(v)) return std::nullopt;
-    return std::get<LmrOption>(v).on;
-  };
-  EXPECT_EQ(lmr_of("name LMR value true"), true);
-  EXPECT_EQ(lmr_of("name LMR value false"), false);
-  EXPECT_EQ(lmr_of("name lmr value TRUE"), true);
-  for (const char* args : {"name LMR", "name LMR value", "name LMR value 1", "name LMR value on",
-                           "name L MR value true"}) {
-    EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
-  }
-}
-
-TEST(UciText, SetoptionAspiration) {
-  const auto aspiration_of = [](const char* args) -> std::optional<bool> {
-    const OptionValue v = parse_setoption(args);
-    if (!std::holds_alternative<AspirationOption>(v)) return std::nullopt;
-    return std::get<AspirationOption>(v).on;
-  };
-  EXPECT_EQ(aspiration_of("name Aspiration value true"), true);
-  EXPECT_EQ(aspiration_of("name Aspiration value false"), false);
-  EXPECT_EQ(aspiration_of("name aspiration value TRUE"), true);
-  for (const char* args : {"name Aspiration", "name Aspiration value", "name Aspiration value 1",
-                           "name Aspiration value on", "name Aspiration Windows value true"}) {
-    EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
+// These were options while the matches of their features were open (docs/decisions.md D-046). A
+// name that is still parsed but no longer does anything would be the dangerous case: a match would
+// then play two equal sides without an error.
+TEST(UciText, SearchSwitchesAreUnknownOptions) {
+  for (const std::string name :
+       {"PVS", "NullMove", "LMR", "Aspiration", "pvs", "nullmove", "lmr", "aspiration"}) {
+    for (const char* value : {"true", "false"}) {
+      const std::string args = "name " + name + " value " + value;
+      SCOPED_TRACE(args);
+      const OptionValue v = parse_setoption(args);
+      const auto* error = std::get_if<ParseError>(&v);
+      ASSERT_NE(error, nullptr);
+      EXPECT_EQ(error->message, "setoption: unknown option " + name);
+    }
   }
 }
 
@@ -307,13 +265,10 @@ TEST(UciText, SetoptionUnknown) {
 }
 
 TEST(UciText, OptionLines) {
-  EXPECT_EQ(option_lines(), (std::vector<std::string>{
-                                "option name Hash type spin default 16 min 1 max 1024",
-                                "option name Evaluator type combo default HCE var HCE var Material",
-                                "option name PVS type check default true",
-                                "option name NullMove type check default true",
-                                "option name LMR type check default true",
-                                "option name Aspiration type check default true"}));
+  EXPECT_EQ(option_lines(),
+            (std::vector<std::string>{
+                "option name Hash type spin default 16 min 1 max 1024",
+                "option name Evaluator type combo default HCE var HCE var Material"}));
 }
 
 // The size that `info string Hash` reports is the size the table allocates for the request.

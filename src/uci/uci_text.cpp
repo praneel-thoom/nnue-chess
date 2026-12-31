@@ -230,42 +230,13 @@ OptionValue parse_setoption(std::string_view args) {
     if (equals_ignoring_case(value, "Material")) return EvaluatorOption{Evaluator::kMaterial};
     return ParseError{"setoption: Evaluator is HCE or Material"};
   }
-  if (equals_ignoring_case(name, "PVS")) {
-    if (equals_ignoring_case(value, "true")) return PvsOption{true};
-    if (equals_ignoring_case(value, "false")) return PvsOption{false};
-    return ParseError{"setoption: PVS is true or false"};
-  }
-  if (equals_ignoring_case(name, "NullMove")) {
-    if (equals_ignoring_case(value, "true")) return NullMoveOption{true};
-    if (equals_ignoring_case(value, "false")) return NullMoveOption{false};
-    return ParseError{"setoption: NullMove is true or false"};
-  }
-  if (equals_ignoring_case(name, "LMR")) {
-    if (equals_ignoring_case(value, "true")) return LmrOption{true};
-    if (equals_ignoring_case(value, "false")) return LmrOption{false};
-    return ParseError{"setoption: LMR is true or false"};
-  }
-  if (equals_ignoring_case(name, "Aspiration")) {
-    if (equals_ignoring_case(value, "true")) return AspirationOption{true};
-    if (equals_ignoring_case(value, "false")) return AspirationOption{false};
-    return ParseError{"setoption: Aspiration is true or false"};
-  }
   return ParseError{"setoption: unknown option " + name};
 }
 
 std::vector<std::string> option_lines() {
   return {"option name Hash type spin default " + std::to_string(kHashDefaultMebibytes) + " min " +
               std::to_string(kHashMinMebibytes) + " max " + std::to_string(kHashMaxMebibytes),
-          "option name Evaluator type combo default HCE var HCE var Material",
-          // The defaults are those of SearchFeatures, so that the two cannot differ.
-          std::string("option name PVS type check default ") +
-              (SearchFeatures{}.pvs ? "true" : "false"),
-          std::string("option name NullMove type check default ") +
-              (SearchFeatures{}.null_move ? "true" : "false"),
-          std::string("option name LMR type check default ") +
-              (SearchFeatures{}.lmr ? "true" : "false"),
-          std::string("option name Aspiration type check default ") +
-              (SearchFeatures{}.aspiration ? "true" : "false")};
+          "option name Evaluator type combo default HCE var HCE var Material"};
 }
 
 }  // namespace engine::uci

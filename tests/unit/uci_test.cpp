@@ -229,16 +229,12 @@ TEST(UciLoop, UciListsTheOptions) {
     session.sync();
   });
   const std::vector<std::string> out = s.out();
-  ASSERT_GE(out.size(), 9U);
+  ASSERT_GE(out.size(), 5U);
   EXPECT_EQ(out[0], "id name nnue-chess");
   EXPECT_TRUE(starts_with(out[1], "id author "));
   EXPECT_EQ(out[2], "option name Hash type spin default 16 min 1 max 1024");
   EXPECT_EQ(out[3], "option name Evaluator type combo default HCE var HCE var Material");
-  EXPECT_EQ(out[4], "option name PVS type check default true");
-  EXPECT_EQ(out[5], "option name NullMove type check default true");
-  EXPECT_EQ(out[6], "option name LMR type check default true");
-  EXPECT_EQ(out[7], "option name Aspiration type check default true");
-  EXPECT_EQ(out[8], "uciok");
+  EXPECT_EQ(out[4], "uciok");
   EXPECT_EQ(out.back(), "readyok");
 }
 
@@ -551,100 +547,62 @@ TEST(UciLoop, EvaluatorOptionSelectsTheEvaluation) {
   EXPECT_EQ(s.engine().evaluator(), Evaluator::kHce);
 }
 
-// Default, off, and on again: the switch must reach the search in both directions, and an engine
-// that is told nothing must search with PVS on.
-TEST(UciLoop, PvsOptionSwitchesTheSearch) {
-  const SearchResult off = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.pvs = false});
-  const SearchResult on = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.pvs = true});
-  ASSERT_NE(off.nodes, on.nodes) << "precondition: PVS must change the tree here";
-
-  Session s;
-  GoOutput by_default, switched_off, switched_on;
-  s.play([&](Session& session) {
-    session.send("position startpos");
-    by_default = go_and_wait(session, "go depth 5");
-    session.send("ucinewgame");
-    session.send("setoption name PVS value false");
-    switched_off = go_and_wait(session, "go depth 5");
-    session.send("ucinewgame");
-    session.send("setoption name PVS value true");
-    switched_on = go_and_wait(session, "go depth 5");
-  });
-  EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(on.nodes));
-  EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
-  EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
-}
-
-// As for PVS: by default, off, and on again.
-TEST(UciLoop, NullMoveOptionSwitchesTheSearch) {
-  const SearchResult off = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.null_move = false});
-  const SearchResult on = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.null_move = true});
-  ASSERT_NE(off.nodes, on.nodes) << "precondition: null move must change the tree here";
-
-  Session s;
-  GoOutput by_default, switched_off, switched_on;
-  s.play([&](Session& session) {
-    session.send("position startpos");
-    by_default = go_and_wait(session, "go depth 5");
-    session.send("ucinewgame");
-    session.send("setoption name NullMove value false");
-    switched_off = go_and_wait(session, "go depth 5");
-    session.send("ucinewgame");
-    session.send("setoption name NullMove value true");
-    switched_on = go_and_wait(session, "go depth 5");
-  });
-  EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(on.nodes));
-  EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
-  EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
-}
-
-// As for PVS: by default, off, and on again.
-TEST(UciLoop, LmrOptionSwitchesTheSearch) {
-  const SearchResult off = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.lmr = false});
-  const SearchResult on = direct_search(kStartFen, 5, Evaluator::kHce, 16, {.lmr = true});
-  ASSERT_NE(off.nodes, on.nodes) << "precondition: LMR must change the tree here";
-
-  Session s;
-  GoOutput by_default, switched_off, switched_on;
-  s.play([&](Session& session) {
-    session.send("position startpos");
-    by_default = go_and_wait(session, "go depth 5");
-    session.send("ucinewgame");
-    session.send("setoption name LMR value false");
-    switched_off = go_and_wait(session, "go depth 5");
-    session.send("ucinewgame");
-    session.send("setoption name LMR value true");
-    switched_on = go_and_wait(session, "go depth 5");
-  });
-  EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(on.nodes));
-  EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
-  EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
-}
-
-// As for PVS: by default, off, and on again. Not the start position, where the windows make no
-// difference up to this depth.
-TEST(UciLoop, AspirationOptionSwitchesTheSearch) {
-  constexpr const char* kFen =
+// The search features are no options (docs/decisions.md D-046). An engine that is told to switch
+// one off reports one error and searches with all of them on, exactly as one that is told nothing.
+// The expected features are written out, so that a changed default cannot hide on both sides.
+TEST(UciLoop, SearchSwitchesAreUnknownAndChangeNothing) {
+  constexpr SearchFeatures kAllOn = {
+      .pvs = true, .null_move = true, .lmr = true, .aspiration = true};
+  // Aspiration windows make no difference on the start position up to this depth.
+  constexpr const char* kAspirationFen =
       "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
-  const SearchResult off = direct_search(kFen, 5, Evaluator::kHce, 16, {.aspiration = false});
-  const SearchResult on = direct_search(kFen, 5, Evaluator::kHce, 16, {.aspiration = true});
-  ASSERT_NE(off.nodes, on.nodes) << "precondition: aspiration must change the tree here";
+  using Feature = bool SearchFeatures::*;
+  struct Switch {
+    const char* name;
+    Feature feature;
+    const char* fen;
+  };
+  constexpr Switch kSwitches[] = {
+      {"PVS", &SearchFeatures::pvs, kStartFen},
+      {"NullMove", &SearchFeatures::null_move, kStartFen},
+      {"LMR", &SearchFeatures::lmr, kStartFen},
+      {"Aspiration", &SearchFeatures::aspiration, kAspirationFen},
+  };
+  for (const Switch& entry : kSwitches) {
+    SCOPED_TRACE(entry.name);
+    SearchFeatures one_off = kAllOn;
+    one_off.*entry.feature = false;
+    const SearchResult on = direct_search(entry.fen, 5, Evaluator::kHce, 16, kAllOn);
+    const SearchResult off = direct_search(entry.fen, 5, Evaluator::kHce, 16, one_off);
+    ASSERT_NE(off.nodes, on.nodes) << "precondition: the feature must change the tree here";
 
-  Session s;
-  GoOutput by_default, switched_off, switched_on;
-  s.play([&](Session& session) {
-    session.send(std::string("position fen ") + kFen);
-    by_default = go_and_wait(session, "go depth 5");
-    session.send("ucinewgame");
-    session.send("setoption name Aspiration value false");
-    switched_off = go_and_wait(session, "go depth 5");
-    session.send("ucinewgame");
-    session.send("setoption name Aspiration value true");
-    switched_on = go_and_wait(session, "go depth 5");
-  });
-  EXPECT_EQ(last_field(by_default, "nodes"), std::to_string(on.nodes));
-  EXPECT_EQ(last_field(switched_off, "nodes"), std::to_string(off.nodes));
-  EXPECT_EQ(last_field(switched_on, "nodes"), std::to_string(on.nodes));
+    for (const bool send_option : {false, true}) {
+      SCOPED_TRACE(send_option ? "sent value false" : "sent no option");
+      Session s;
+      GoOutput go;
+      std::vector<std::string> reply;
+      s.play([&](Session& session) {
+        if (send_option) {
+          session.send(std::string("setoption name ") + entry.name + " value false");
+        }
+        session.sync();
+        reply = session.out();
+        session.send(std::string("position fen ") + entry.fen);
+        go = go_and_wait(session, "go depth 5");
+      });
+      // The whole output up to the search: the error, if any, and the answer to isready.
+      std::vector<std::string> expected = {"readyok"};
+      if (send_option) {
+        expected.insert(expected.begin(),
+                        std::string("info string error: setoption: unknown option ") + entry.name);
+      }
+      EXPECT_EQ(reply, expected);
+      EXPECT_EQ(last_field(go, "depth"), "5");
+      EXPECT_EQ(last_field(go, "nodes"), std::to_string(on.nodes));
+      EXPECT_EQ(last_field(go, "score"), format_score(on.score));
+      EXPECT_EQ(go.bestmove, "bestmove " + Position::to_uci(on.best_move));
+    }
+  }
 }
 
 TEST(UciLoop, UnknownOptionIsAnError) {

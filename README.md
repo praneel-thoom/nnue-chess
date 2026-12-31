@@ -21,7 +21,7 @@ selfplay (engine + HCE, fixed nodes)
   -> search integration and SPRT against the handcrafted evaluation
 ```
 
-**Search.** Negamax with alpha-beta pruning, iterative deepening, a transposition table and quiescence search.
+**Search.** Negamax with alpha-beta pruning, iterative deepening, a transposition table and quiescence search, with principal variation search, null move pruning, late move reductions and aspiration windows.
 
 **Network.** 768 sparse inputs per perspective (piece type, color and square, mirrored for black), a shared 256-unit feature transformer, clipped ReLU, and a single output from both perspectives concatenated. Only the features that change are updated after each move, so evaluation is a few vector additions and one dot product.
 
@@ -78,10 +78,6 @@ Options:
 | :- | :- | :- |
 | `Hash` | 1 to 1024 (MiB) | 16 |
 | `Evaluator` | `HCE`, `Material` | `HCE` |
-| `PVS` | `true`, `false` (principal variation search) | `true` |
-| `NullMove` | `true`, `false` (null move pruning; does next to nothing without `PVS`) | `true` |
-| `LMR` | `true`, `false` (late move reductions; does nothing without `PVS`) | `true` |
-| `Aspiration` | `true`, `false` (aspiration windows) | `true` |
 
 The clock rule for `wtime` and `btime` is temporary until clock management is added.
 
