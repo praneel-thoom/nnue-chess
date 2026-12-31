@@ -142,7 +142,7 @@ def test_k_is_recovered():
     exact = fit.fit_k(evaluations, chance(evaluations, 173.0), 5000)
     assert exact == pytest.approx(173, abs=0.01)
     drawn = (rng.random(50000) < chance(evaluations, 173.0)).astype(np.float64)
-    # The standard error of K here is about 1 cp.
+    # The standard error of K here is about 1.5 cp (K^2 over the root of the sum of p (1 - p) e^2).
     assert fit.fit_k(evaluations, drawn, 5000) == pytest.approx(173, abs=4)
 
 
