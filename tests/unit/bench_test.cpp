@@ -139,7 +139,7 @@ std::vector<std::string> uci_session(const std::vector<std::string>& commands) {
     if (command.rfind("go", 0) != 0) continue;
     ++gos;
     std::unique_lock lock(mutex);
-    // Backstop only; a search at these depths takes milliseconds.
+    // Backstop only; every search here takes far less, also under sanitizers.
     const bool done = cv.wait_for(lock, std::chrono::seconds(60), [&] { return bestmoves == gos; });
     EXPECT_TRUE(done) << "no bestmove after " << command;
   }
@@ -195,6 +195,70 @@ TEST(Bench, IgnoresTheOptionsAndKeepsTheGameState) {
     reference.push_back(std::regex_replace(line, timing, ""));
   }
   EXPECT_EQ(without_times, reference);
+}
+
+// Matches play through the UCI loop, but `bench` does not use it, so a feature lost there would
+// leave the signature as it is. Here an engine that was sent no option searches the bench positions
+// at the depth of the signature, and must give the same nodes, score and move for each.
+TEST(Bench, DefaultUciPlayEqualsTheBench) {
+  ASSERT_EQ(uci::kHashDefaultMebibytes, kBenchTableMebibytes);
+  const BenchRun run = bench(kBenchDepth);
+
+  // Precondition: without any one feature the total differs, so its loss cannot go unnoticed.
+  using Feature = bool SearchFeatures::*;
+  for (const Feature feature : {&SearchFeatures::pvs, &SearchFeatures::null_move,
+                                &SearchFeatures::lmr, &SearchFeatures::aspiration}) {
+    std::uint64_t total = 0;
+    for (const BenchPosition& entry : kBenchPositions) {
+      Position pos = bench_position(entry).value();
+      TranspositionTable tt(kBenchTableMebibytes);
+      SearchLimits limits;
+      limits.depth = kBenchDepth;
+      limits.features = {.pvs = true, .null_move = true, .lmr = true, .aspiration = true};
+      limits.features.*feature = false;
+      total += search(pos, limits, tt).nodes;
+    }
+    ASSERT_NE(total, run.total);
+  }
+
+  std::vector<std::string> commands;
+  for (const BenchPosition& entry : kBenchPositions) {
+    const std::string setup = entry.setup;
+    commands.push_back("ucinewgame");
+    commands.push_back("position " + (setup.rfind("startpos", 0) == 0 ? setup : "fen " + setup));
+    commands.push_back("go depth " + std::to_string(kBenchDepth));
+  }
+  const std::vector<std::string> out = uci_session(commands);
+
+  // One "nodes N score S bestmove M" per search: the last info line and the bestmove after it.
+  const std::regex info(R"(info depth \d+ score ((?:cp|mate) -?\d+) nodes (\d+) .*)");
+  std::vector<std::string> played;
+  std::uint64_t sum = 0;
+  std::string nodes = "0";
+  std::string score;
+  for (const std::string& line : out) {
+    std::smatch m;
+    if (std::regex_match(line, m, info)) {
+      score = m[1].str();
+      nodes = m[2].str();
+    } else {
+      ASSERT_EQ(line.rfind("bestmove ", 0), 0U) << line;
+      played.push_back("nodes " + nodes + " score " + score + " " + line);
+      sum += std::stoull(nodes);
+      nodes = "0";
+      score.clear();
+    }
+  }
+
+  const std::regex bench_line(R"(bench \d+/16 depth \d+ (nodes .* bestmove \S+) fen .+)");
+  std::vector<std::string> expected;
+  for (const std::string& line : lines_of(run.out)) {
+    std::smatch m;
+    if (std::regex_match(line, m, bench_line)) expected.push_back(m[1].str());
+  }
+  ASSERT_EQ(expected.size(), kBenchPositions.size());
+  EXPECT_EQ(played, expected);
+  EXPECT_EQ(sum, run.total);
 }
 
 TEST(Bench, BadDepthInTheUciLoop) {

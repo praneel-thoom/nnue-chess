@@ -28,9 +28,9 @@ struct SearchResult {
   std::uint64_t nodes = 0;
 };
 
-// Parts of the search that can be switched on one by one, so that each can be tested, and played in
-// a match, against the same search without it. A feature is on by default only after its match
-// accepted it.
+// Parts of the search that can be switched on one by one, so that each can be tested against the
+// same search without it. A feature is on by default only after its match accepted it. UCI cannot
+// switch them: these defaults are what the engine plays with (docs/decisions.md D-046).
 struct SearchFeatures {
   // Principal variation search: every move after the first is searched with a zero window, and
   // again with the full one if that score lies strictly inside it. It usually saves nodes and never

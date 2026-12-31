@@ -59,7 +59,9 @@ GoPlan plan_go(const GoParams& params, Color side_to_move, Evaluator evaluator);
 // it, so that they count for repetition. On failure the message names the bad FEN or move.
 std::variant<Position, ParseError> parse_position(std::string_view args);
 
-// The engine's options (docs/decisions.md D-021).
+// The engine's options (docs/decisions.md D-021). The search features (SearchFeatures) are not
+// among them, so that no saved setting can weaken the engine unnoticed. A feature whose match is
+// still open gets an option of its own, only until the match is decided (D-046).
 inline constexpr int kHashDefaultMebibytes = 16;
 inline constexpr int kHashMinMebibytes = 1;
 // Far below TranspositionTable::kMaxMebibytes: a request comes from the user, and a failed
@@ -72,24 +74,7 @@ struct HashOption {
 struct EvaluatorOption {
   Evaluator evaluator;
 };
-// The search feature of that name (SearchFeatures::pvs).
-struct PvsOption {
-  bool on;
-};
-// SearchFeatures::null_move.
-struct NullMoveOption {
-  bool on;
-};
-// SearchFeatures::lmr.
-struct LmrOption {
-  bool on;
-};
-// SearchFeatures::aspiration.
-struct AspirationOption {
-  bool on;
-};
-using OptionValue = std::variant<HashOption, EvaluatorOption, PvsOption, NullMoveOption, LmrOption,
-                                 AspirationOption, ParseError>;
+using OptionValue = std::variant<HashOption, EvaluatorOption, ParseError>;
 
 // `args` is the rest of the line after "setoption". Option names and combo values are compared
 // without case, as UCI asks.

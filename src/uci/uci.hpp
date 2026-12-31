@@ -81,7 +81,6 @@ class UciEngine {
   TranspositionTable tt_;
   int hash_mebibytes_;
   Evaluator evaluator_ = Evaluator::kHce;
-  SearchFeatures features_;
 };
 
 // Reads commands from `in` on a reader thread and runs them on the calling thread until `quit` or

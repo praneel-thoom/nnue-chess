@@ -203,7 +203,6 @@ void UciEngine::go(std::string_view args) {
   for (const std::string& token : params.ignored) write("info string ignored: " + token);
 
   GoPlan plan = plan_go(params, pos_.side_to_move(), evaluator_);
-  plan.limits.features = features_;
   plan.limits.stop = &stop_;
   plan.limits.on_iteration = [this, start](const SearchResult& r) {
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start);
@@ -251,14 +250,6 @@ void UciEngine::set_option(std::string_view args) {
     write("info string error: " + error->message);
   } else if (const auto* hash = std::get_if<HashOption>(&value)) {
     set_hash(hash->mebibytes);
-  } else if (const auto* pvs = std::get_if<PvsOption>(&value)) {
-    features_.pvs = pvs->on;
-  } else if (const auto* null_move = std::get_if<NullMoveOption>(&value)) {
-    features_.null_move = null_move->on;
-  } else if (const auto* lmr = std::get_if<LmrOption>(&value)) {
-    features_.lmr = lmr->on;
-  } else if (const auto* aspiration = std::get_if<AspirationOption>(&value)) {
-    features_.aspiration = aspiration->on;
   } else {
     evaluator_ = std::get<EvaluatorOption>(value).evaluator;
   }
