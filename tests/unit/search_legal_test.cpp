@@ -34,7 +34,7 @@ bool is_legal(const Position& pos, Move move) {
 }
 
 // The node limits tried are 1 to this. The tests below check that the search they are about ends
-// within it; the largest of those needs 1257 nodes.
+// within it.
 constexpr std::uint64_t kMaxNodes = 1500;
 
 void expect_legal_at_every_node_limit(SearchFeatures features,

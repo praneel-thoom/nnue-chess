@@ -913,7 +913,7 @@ Decision, match: `sprt/configs/11-tuned-hce.conf`, bounds [0, 10], 25,000 nodes 
 Rules of D-019 that the tuned tables do not keep. That entry's formulas, its formula test, the tests of its rules and of the symmetry between the wings go, as it foresaw. Its other decisions stand.
 
 - Pawns: a step forward does not always gain, in 7 of 40 cases in the midgame and 12 of 40 in the endgame.
-- Knights: a rim square is not always below every inner one, and in the endgame d4 is below c3.
+- Knights: a rim square is not always below every inner one, and in the endgame d4 is below c3 and a4 equals a1.
 - Bishops: in the endgame c3 is above d4, and a1 above b2.
 - Rooks: in the endgame the 7th rank is not the best one. In the midgame it still is.
 - Queens: in the midgame the value does not fall evenly from the centre. In the endgame it does.
@@ -926,6 +926,7 @@ Decision, tests that depended on the former tables:
 
 - Literal scores and `tests/data/hce_fixture.txt` were worked out again from the new tables, not taken from the engine. The Python evaluation and the engine agree on all 196,582 records of `val`.
 - Orientation, taper, colour symmetry and the negated score for the other side to move are tested with both sets of tables. The symmetry oracle has the untuned HCE as a third evaluator while the option exists.
+- `SearchProperty.CutoffsKeepTheTreeSmall`: new node limits for the four rows under the HCE, 6,300, 580, 14,400 and 317,000, by the rule stated there. With the old ones the test still passed, but it no longer failed for two of the faults that its rows are there for. With the new ones it does.
 - `SearchScoreChange`: two ordinary rows no longer change by the stated amount, or with the stated move, under the HCE. They stay for material only.
 - `SearchAspiration.NodesOfFailedSearchesAreCounted`: the position that failed low and then high under the HCE no longer does. Its replacement is the first of a random search, and the test fails with it if a fail high resets the low side.
 - `SearchNullMove.KeepsTheDrawRulesAndEnPassant`: in the row with clock 95 where both sides may pass, null move pruning now misses the exact score. The search without it gives the exact score, so the draw rule is not at fault: the decision has become a close one. The pawn moves from e2 to d2, where both evaluators agree with the plain search.
@@ -936,12 +937,26 @@ Known change, mates: the promise of INV-S2 holds. Without pruning and reductions
 
 - `bishop_queen_knight` and `bishop_rook` need no extra depth, before 2 and 3 to 4.
 - `knight_queen` with the table off is found with 4 extra plies, before not at all.
-- `mate3_black` needs 1 instead of 0, and `mate4_promotion` with a table 1 instead of 0.
+- `mate3_black` needs 1 instead of 0. `mate4_promotion` with a table needs 1 instead of 0, and so does its child position with a filled table.
 - **`three_rooks_bishop` is no longer found within the limit, with and without a table, before 2.** The search ends with a mate in four instead of the mate in three, as D-045 describes for material.
 
-The pins of the three suites and the numbers in INV-S2 still describe the former tables. They change only if the match accepts H1, in a commit that touches nothing under `src/`. Until then those runs fail on this branch. The limit of 4 is not raised.
+Without the aspiration windows two more numbers change that are the same with them: `mate4_rook_cut` with a table needs 1 instead of 2, and `queen_rook_knight` with the table off 2 instead of 1.
+
+The pins of the three suites and the numbers in INV-S2 still describe the former tables. They change only if the match accepts H1, in a commit that touches nothing under `src/`. Until then these 15 oracle runs fail on this branch, and no others. The limit of 4 is not raised.
+
+| Suite | Runs | Cases |
+| :- | :- | :- |
+| Mate | Null move and reductions (`Lmr`) | `mate3_black`, `mate4_promotion`, `mate4_rook_cut` |
+| Mate | Everything on (`Aspiration`) | `mate3_black`, `mate4_promotion` |
+| Zugzwang | Null move | `bishop_queen_knight`, `bishop_rook` |
+| Zugzwang | Null move and reductions | `bishop_queen_knight`, `bishop_rook`, `knight_queen` |
+| Zugzwang | Everything on | `bishop_queen_knight`, `bishop_rook`, `knight_queen` |
+| Late quiet move | Null move and reductions | `queen_rook_knight` |
+| Late quiet move | Everything on | `three_rooks_bishop` |
 
 Consequence for the tuner: it starts from `pst_tables.hpp`, so a new run is pulled towards the tuned tables. To repeat this run, use the commit named in the header, with `--fit-only`.
+
+Supersedes: in D-019, the formulas, the values, the symmetry between the wings and the formula test; in D-046, that the engine offers `Hash` and `Evaluator` only, until `TunedHCE` is removed.
 
 Rejected: a wider prior after seeing that 300 won; a second tuning run with other settings; editing single entries that look odd; adopting the tables on the prediction result alone.
 

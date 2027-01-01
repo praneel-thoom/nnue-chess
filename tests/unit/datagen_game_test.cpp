@@ -358,7 +358,7 @@ TEST(DatagenGame, LabelsMatchFreshSearches) {
 // A position in which depth 1 needs more than 5,000 nodes: quiescence searches every capture with
 // no pruning (D-015), and many pieces are attacked. From a selfplay game at 5,000 nodes with the
 // tuned tables, where the search completed no iteration and the depth-1 fallback chose the move.
-// The position of D-032 no longer serves: with these tables its depth 1 takes 2,198 nodes.
+// The position of D-032 no longer serves: with these tables its depth 1 fits into the budget.
 constexpr const char* kDepthOneOverBudget =
     "r1b1kb1r/p4ppp/2p4n/1B1pn3/1P2P3/5PqP/P1PK2P1/RNBQ2NR w kq - 0 11";
 
