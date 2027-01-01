@@ -27,7 +27,7 @@ selfplay (engine + HCE, fixed nodes)
 
 **Quantization.** Feature transformer weights and accumulators are int16; the output layer accumulates in int32. Overflow bounds are checked when a network is loaded. Integer arithmetic makes the scalar, NEON and AVX2 paths agree bit for bit.
 
-**Baseline.** A tapered handcrafted evaluation: material plus midgame and endgame piece-square tables, written from stated rules and not yet tuned. Texel tuning on the network's training data and terms for pawn structure, king safety and mobility are planned before the comparison, so that it measures representation rather than tuning.
+**Baseline.** A tapered handcrafted evaluation: material plus midgame and endgame piece-square tables. The tables are Texel-tuned on part of the network's training data, and they replaced hand-written ones after an SPRT at fixed nodes (D-048). Material values are not tuned. Terms for pawn structure, king safety and mobility are planned before the comparison, so that it measures representation rather than tuning.
 
 ## Correctness
 
