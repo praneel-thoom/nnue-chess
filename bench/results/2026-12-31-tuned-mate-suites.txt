@@ -1,7 +1,7 @@
 # Extra depth of known mates with the tuned tables: the pins set after the match, and why three_rooks_bishop is lost by the HCE (D-048)
-# date: 2026-12-31
+# date: first run 2026-12-31, this output 2027-01-01, with the runs without table answers added
 # machine: Apple M5 Pro, Apple clang version 21.0.0 (clang-2100.5.3.3)
-# src of commit: 764a46e89748046dd91a1a316bab7c9fa5067c83 (src/ equal to 0f280312b6d3395a80ab5c4a4dbfbf354dae3ea6, the commit of the match)
+# src of commit: dfe7610024525185716adaecc2ce6cba5c966bfc (src/ equal to 0f280312b6d3395a80ab5c4a4dbfbf354dae3ea6, the commit of the match)
 #
 # Part 1: the three suites with the new pins. The measured numbers are those of part 5 of 2026-12-31-texel-tuning.txt, but for one: the child of mate4_promotion by the HCE needs 0 and not 1. The child run starts from a table that the parent filled at its pinned depth, and part 5 still used the former pin there, one ply less
 # command: build/tests/mate_suite_test --gtest_filter='Lmr/*:Aspiration/*WithEverythingOn/*' | grep -E '^(extra depth|not found)|PASSED|FAILED'
@@ -112,9 +112,9 @@ extra depth three_rooks_bishop base 5 material/off none material/table 4 hce/off
 # Part 2: why three_rooks_bishop is lost by the HCE
 # Position n7/5R2/R1b1PR2/2pP2Kb/4P3/3p3k/7B/8 w - - 0 1, depth limit 9, PVS, null move pruning and late move reductions on. 31995 is the mate in three, 31993 a mate in four
 # program: a throwaway copy of src/search/search.cpp, not part of the repository, that prints the searches of the root and, from depth 7 on, the root moves that raise alpha, every search of the key move f6f2 and, where f6f2 is searched with an open window, Black's best replies with White's second moves that raise alpha or are made by the bishop on h2. A null move cutoff is printed where it answers the last search of such a second move
-# SHA-256 of the traced copy: 7d3ae311a1dca09481fb4903843819fea32d957921d9ae7ed24310d60897084a
+# SHA-256 of the traced copy: 95449e459d5d07ef7cd89ba023725dd91f680c1a0b4e248e4b8c2953f5d6490e
 # compiled with c++ -std=c++20 -O3 -DNDEBUG -DNNUE_SIMD_NEON=1 and linked with build/libengine_core.a. Arguments: evaluator, table in MiB, aspiration windows, variant. 'plain' is the unchanged engine; every 'trace' without a variant gives its result, node count included
-# variants, each from depth 7 on: no-null-move-below-f6f2 and no-reductions-below-f6f2 switch that feature off after f6f2; no-table-answer-after-f6f2 does not let a table entry answer the position after f6f2. previous-move-first: every repeated search starts with the best move of the previous iteration
+# variants, each from depth 7 on: no-null-move-below-f6f2 and no-reductions-below-f6f2 switch that feature off after f6f2; no-table-answer-after-f6f2 does not let a table entry answer the position after f6f2. no-table-answer-...-in-the-last-test does the same one ply after f6f2, two plies after it, or at both, but only while f6f2 is tested against a mate score. previous-move-first: every repeated search starts with the best move of the previous iteration
 # filter: depths 1 to 6 are left out, so the node counts do not add up to the total. The variants also leave out the lines below the root moves
 # plain hce 0 1
 result depth 8 score 31993 move a6a2 nodes 1041132
@@ -445,9 +445,50 @@ depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 24233
   root move 9 a6a2 alpha 1588 score 1674 raises alpha
 depth 7 search 2 window 1521 1671 score 1674 move a6a2 nodes 17642
   root move 0 a6a2 alpha 1521 score 31993 raises alpha
+      two plies after f6f2: answered by the table, entry depth 5 exact score 1588, window 31993 31994
+    after f6f2: reply c6a4 refutes, depth 6 window -31994 -31993 score -1588
   root move 5 f6f2 alpha 31993 score 1588 rejected
 depth 7 search 3 window 1521 32001 score 31993 move a6a2 nodes 159069
 result depth 7 score 31993 move a6a2 nodes 252342
+# trace hce 16 1 no-table-answer-one-ply-after-f6f2-in-the-last-test
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 4 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 24233
+  root move 0 f6f2 alpha 1521 score 1588 raises alpha
+  root move 9 a6a2 alpha 1588 score 1674 raises alpha
+depth 7 search 2 window 1521 1671 score 1674 move a6a2 nodes 17642
+  root move 0 a6a2 alpha 1521 score 31993 raises alpha
+      two plies after f6f2: answered by the table, entry depth 5 exact score 1588, window 31993 31994
+    after f6f2: reply c6a4 refutes, depth 6 window -31994 -31993 score -1588
+  root move 5 f6f2 alpha 31993 score 1588 rejected
+depth 7 search 3 window 1521 32001 score 31993 move a6a2 nodes 159069
+result depth 7 score 31993 move a6a2 nodes 252342
+# trace hce 16 1 no-table-answer-two-plies-after-f6f2-in-the-last-test
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 4 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 24233
+  root move 0 f6f2 alpha 1521 score 1588 raises alpha
+  root move 9 a6a2 alpha 1588 score 1674 raises alpha
+depth 7 search 2 window 1521 1671 score 1674 move a6a2 nodes 17642
+  root move 0 a6a2 alpha 1521 score 31993 raises alpha
+    after f6f2: answered by the table, entry depth 6 exact score -1588, window -31994 -31993
+  root move 5 f6f2 alpha 31993 score 1588 rejected
+depth 7 search 3 window 1521 32001 score 31993 move a6a2 nodes 158701
+result depth 7 score 31993 move a6a2 nodes 251974
+# trace hce 16 1 no-table-answer-one-or-two-plies-after-f6f2-in-the-last-test
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 4 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 24233
+  root move 0 f6f2 alpha 1521 score 1588 raises alpha
+  root move 9 a6a2 alpha 1588 score 1674 raises alpha
+depth 7 search 2 window 1521 1671 score 1674 move a6a2 nodes 17642
+  root move 0 a6a2 alpha 1521 score 31993 raises alpha
+  root move 5 f6f2 alpha 31993 score 31995 raises alpha
+depth 7 search 3 window 1521 32001 score 31995 move f6f2 nodes 143368
+result depth 7 score 31995 move f6f2 nodes 236641
 # the second moves that mate in two after f6f2 and each of Black's replies named above and the longest defence a8b6, by the prover in tests/support/mate_prover.hpp, which shares no code with the search
 after f6f2 h5f7: mate in two by h2d6 h2e5 h2f4
 after f6f2 c6a4: mate in two by h2d6 h2e5 h2f4
