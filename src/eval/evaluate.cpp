@@ -11,8 +11,6 @@ int evaluate(const Position& pos, Evaluator evaluator) {
   switch (evaluator) {
     case Evaluator::kMaterial:
       return evaluate_material(pos);
-    case Evaluator::kUntunedHce:
-      return evaluate_hce(pos, HceTables::kUntuned);
     case Evaluator::kHce:
       break;
   }

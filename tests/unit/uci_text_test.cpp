@@ -257,28 +257,26 @@ TEST(UciText, SetoptionEvaluator) {
   }
 }
 
-TEST(UciText, SetoptionTunedHce) {
-  const auto tuned_of = [](const char* args) {
-    const OptionValue v = parse_setoption(args);
-    const auto* tuned = std::get_if<TunedHceOption>(&v);
-    EXPECT_NE(tuned, nullptr) << args;
-    return tuned == nullptr ? std::string("no option") : std::string(tuned->tuned ? "on" : "off");
-  };
-  EXPECT_EQ(tuned_of("name TunedHCE value true"), "on");
-  EXPECT_EQ(tuned_of("name TunedHCE value false"), "off");
-  EXPECT_EQ(tuned_of("name tunedhce value False"), "off");
-  for (const char* args : {"name TunedHCE", "name TunedHCE value", "name TunedHCE value 0",
-                           "name TunedHCE value off", "name TunedHCE value true false"}) {
-    EXPECT_TRUE(std::holds_alternative<ParseError>(option(args))) << args;
-  }
-}
-
 // These were options while the matches of their features were open (docs/decisions.md D-046). A
 // name that is still parsed but no longer does anything would be the dangerous case: a match would
 // then play two equal sides without an error.
 TEST(UciText, SearchSwitchesAreUnknownOptions) {
   for (const std::string name :
        {"PVS", "NullMove", "LMR", "Aspiration", "pvs", "nullmove", "lmr", "aspiration"}) {
+    for (const char* value : {"true", "false"}) {
+      const std::string args = "name " + name + " value " + value;
+      SCOPED_TRACE(args);
+      const OptionValue v = parse_setoption(args);
+      const auto* error = std::get_if<ParseError>(&v);
+      ASSERT_NE(error, nullptr);
+      EXPECT_EQ(error->message, "setoption: unknown option " + name);
+    }
+  }
+}
+
+// The same for the option that chose between the tuned and the former tables (D-048).
+TEST(UciText, TunedHceIsAnUnknownOption) {
+  for (const std::string name : {"TunedHCE", "tunedhce"}) {
     for (const char* value : {"true", "false"}) {
       const std::string args = "name " + name + " value " + value;
       SCOPED_TRACE(args);
@@ -297,10 +295,10 @@ TEST(UciText, SetoptionUnknown) {
 }
 
 TEST(UciText, OptionLines) {
-  EXPECT_EQ(option_lines(), (std::vector<std::string>{
-                                "option name Hash type spin default 16 min 1 max 1024",
-                                "option name Evaluator type combo default HCE var HCE var Material",
-                                "option name TunedHCE type check default true"}));
+  EXPECT_EQ(option_lines(),
+            (std::vector<std::string>{
+                "option name Hash type spin default 16 min 1 max 1024",
+                "option name Evaluator type combo default HCE var HCE var Material"}));
 }
 
 // The size that `info string Hash` reports is the size the table allocates for the request.
