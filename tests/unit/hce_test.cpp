@@ -1,6 +1,6 @@
-// Handcrafted evaluation: the hashes of the tuned and the untuned tables, orientation, phase,
-// taper, and symmetry between the colours (INV-S5). Expected scores were worked out by hand from
-// the entries in src/eval/hce/pst_tables.hpp and untuned_tables.hpp, not taken from the engine.
+// Handcrafted evaluation: the hash of the tables, orientation, phase, taper, and symmetry
+// between the colours (INV-S5). Expected scores were worked out by hand from the entries in
+// src/eval/hce/pst_tables.hpp, not taken from the engine.
 #include "eval/hce/hce.hpp"
 
 #include <gtest/gtest.h>
@@ -29,32 +29,26 @@ using testing::flip_fen;
 constexpr std::array<PieceType, 6> kTypes = {PieceType::PAWN, PieceType::KNIGHT, PieceType::BISHOP,
                                              PieceType::ROOK, PieceType::QUEEN,  PieceType::KING};
 
-constexpr std::array<HceTables, 2> kBothTables = {HceTables::kTuned, HceTables::kUntuned};
-
-const char* name_of(HceTables tables) {
-  return tables == HceTables::kTuned ? "tuned" : "untuned";
-}
-
 Position parse(const char* fen) {
   std::optional<Position> pos = Position::from_fen(fen);
   EXPECT_TRUE(pos.has_value()) << fen;
   return pos.has_value() ? *pos : Position::startpos();
 }
 
-int evaluate(const char* fen, HceTables tables = HceTables::kTuned) {
-  return evaluate_hce(parse(fen), tables);
+int evaluate(const char* fen) {
+  return evaluate_hce(parse(fen));
 }
 
 // 64-bit FNV-1a over the 768 entries in decimal, each followed by a newline: midgame before
 // endgame, then piece type, then square. The same as table_hash() in train/tuner/tables.py, so the
 // value can be compared with the one in the tuner's report.
-std::string table_hash(HceTables tables) {
+std::string table_hash() {
   std::uint64_t hash = 0xCBF29CE484222325U;
   for (const bool midgame : {true, false}) {
     for (const PieceType type : kTypes) {
       for (int i = 0; i < 64; ++i) {
-        const int entry = midgame ? pst_mg(type, Color::WHITE, Square(i), tables)
-                                  : pst_eg(type, Color::WHITE, Square(i), tables);
+        const int entry =
+            midgame ? pst_mg(type, Color::WHITE, Square(i)) : pst_eg(type, Color::WHITE, Square(i));
         for (const char c : std::to_string(entry) + "\n") {
           // Through unsigned char: a negative char would set the upper 56 bits. All characters here
           // are ASCII, but the hash is defined on bytes.
@@ -72,28 +66,17 @@ std::string table_hash(HceTables tables) {
 // update this value to make the test pass: other tables are another evaluation, which needs a
 // tuning run or a stated reason, an SPRT and a decisions entry of its own.
 TEST(HceTables, TunedValuesAreFrozen) {
-  EXPECT_EQ(table_hash(HceTables::kTuned), "71f957bcb0f7d8e6");
-}
-
-// The tables from before the tuning, the other side of the same match. The tuner printed this hash
-// for the tables it started from.
-TEST(HceTables, UntunedValuesAreFrozen) {
-  EXPECT_EQ(table_hash(HceTables::kUntuned), "cdd38d9a3db27265");
+  EXPECT_EQ(table_hash(), "71f957bcb0f7d8e6");
 }
 
 // The literal scores below are for given squares, so tables read upside down for both colours fail
 // them. This test adds the relation between the colours.
 TEST(HceTables, BlackReadsTheRanksMirrored) {
-  for (const HceTables tables : kBothTables) {
-    for (const PieceType type : kTypes) {
-      for (int i = 0; i < 64; ++i) {
-        SCOPED_TRACE(std::string(name_of(tables)) + " " + std::string(type) + " index " +
-                     std::to_string(i));
-        EXPECT_EQ(pst_mg(type, Color::BLACK, Square(i), tables),
-                  pst_mg(type, Color::WHITE, Square(i ^ 56), tables));
-        EXPECT_EQ(pst_eg(type, Color::BLACK, Square(i), tables),
-                  pst_eg(type, Color::WHITE, Square(i ^ 56), tables));
-      }
+  for (const PieceType type : kTypes) {
+    for (int i = 0; i < 64; ++i) {
+      SCOPED_TRACE(std::string(type) + " index " + std::to_string(i));
+      EXPECT_EQ(pst_mg(type, Color::BLACK, Square(i)), pst_mg(type, Color::WHITE, Square(i ^ 56)));
+      EXPECT_EQ(pst_eg(type, Color::BLACK, Square(i)), pst_eg(type, Color::WHITE, Square(i ^ 56)));
     }
   }
 }
@@ -127,26 +110,6 @@ TEST(Hce, OpeningMoves) {
   EXPECT_EQ(evaluate_hce(pos), -30);
 }
 
-// The same positions with the tables from before the tuning, worked out from their formulas. They
-// show that kUntuned reaches the evaluation; the hash above covers every entry.
-TEST(Hce, UntunedLiterals) {
-  constexpr HceTables kOld = HceTables::kUntuned;
-  EXPECT_EQ(evaluate("4k3/8/8/8/8/8/8/4K3 w - - 0 1", kOld), 0);
-  EXPECT_EQ(evaluate("4k3/8/8/8/4K3/8/8/8 w - - 0 1", kOld), 30);
-  EXPECT_EQ(evaluate("4k3/8/8/8/4K3/8/8/8 b - - 0 1", kOld), -30);
-  EXPECT_EQ(evaluate("4k3/8/8/8/8/8/8/K7 w - - 0 1", kOld), -30);
-  EXPECT_EQ(evaluate("4k3/8/8/8/8/4P3/8/4K3 w - - 0 1", kOld), 104);
-  EXPECT_EQ(evaluate("4k3/8/4P3/8/8/8/8/4K3 w - - 0 1", kOld), 164);
-  EXPECT_EQ(evaluate("4k3/8/8/4p3/8/8/8/4K3 b - - 0 1", kOld), 116);
-  EXPECT_EQ(evaluate("4k3/8/8/8/4P3/8/8/4K3 w - - 0 1", kOld), 116);
-  Position pos = Position::startpos();
-  pos.make(*pos.parse_uci("e2e4"));
-  EXPECT_EQ(evaluate_hce(pos, kOld), -18);
-  pos = Position::startpos();
-  pos.make(*pos.parse_uci("g1f3"));
-  EXPECT_EQ(evaluate_hce(pos, kOld), -25);
-}
-
 TEST(Hce, Phase) {
   EXPECT_EQ(game_phase(Position::startpos()), kMaxPhase);
   EXPECT_EQ(kMaxPhase, 24);
@@ -165,7 +128,7 @@ struct Sums {
 };
 
 // From the side to move, computed from the accessors and the board, independently of hce.cpp.
-Sums table_sums(const Position& pos, HceTables tables = HceTables::kTuned) {
+Sums table_sums(const Position& pos) {
   Sums sums;
   const Color us = pos.side_to_move();
   for (int i = 0; i < 64; ++i) {
@@ -173,8 +136,8 @@ Sums table_sums(const Position& pos, HceTables tables = HceTables::kTuned) {
     if (piece == Piece::NONE) continue;
     const PieceType type = piece.type();
     const int sign = piece.color() == us ? 1 : -1;
-    sums.mg += sign * pst_mg(type, piece.color(), Square(i), tables);
-    sums.eg += sign * pst_eg(type, piece.color(), Square(i), tables);
+    sums.mg += sign * pst_mg(type, piece.color(), Square(i));
+    sums.eg += sign * pst_eg(type, piece.color(), Square(i));
     if (type == PieceType::KNIGHT || type == PieceType::BISHOP) sums.phase += 1;
     if (type == PieceType::ROOK) sums.phase += 2;
     if (type == PieceType::QUEEN) sums.phase += 4;
@@ -184,21 +147,18 @@ Sums table_sums(const Position& pos, HceTables tables = HceTables::kTuned) {
 }
 
 TEST(Hce, TaperEndpoints) {
-  for (const HceTables tables : kBothTables) {
-    SCOPED_TRACE(name_of(tables));
-    // Phase 24: the midgame sum.
-    const Position full = parse("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
-    const Sums at_full = table_sums(full, tables);
-    ASSERT_EQ(at_full.phase, 24);
-    EXPECT_NE(at_full.mg, at_full.eg);
-    EXPECT_EQ(evaluate_hce(full, tables) - evaluate_material(full), at_full.mg);
-    // Phase 0: the endgame sum.
-    const Position bare = parse("4k3/pppp1ppp/8/8/4P3/8/PPPP1PPP/4K3 b - - 0 1");
-    const Sums at_bare = table_sums(bare, tables);
-    ASSERT_EQ(at_bare.phase, 0);
-    EXPECT_NE(at_bare.mg, at_bare.eg);
-    EXPECT_EQ(evaluate_hce(bare, tables) - evaluate_material(bare), at_bare.eg);
-  }
+  // Phase 24: the midgame sum.
+  const Position full = parse("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+  const Sums at_full = table_sums(full);
+  ASSERT_EQ(at_full.phase, 24);
+  EXPECT_NE(at_full.mg, at_full.eg);
+  EXPECT_EQ(evaluate_hce(full) - evaluate_material(full), at_full.mg);
+  // Phase 0: the endgame sum.
+  const Position bare = parse("4k3/pppp1ppp/8/8/4P3/8/PPPP1PPP/4K3 b - - 0 1");
+  const Sums at_bare = table_sums(bare);
+  ASSERT_EQ(at_bare.phase, 0);
+  EXPECT_NE(at_bare.mg, at_bare.eg);
+  EXPECT_EQ(evaluate_hce(bare) - evaluate_material(bare), at_bare.eg);
 }
 
 // Material sits outside the taper, so the difference is exactly the tapered table part.
@@ -206,13 +166,11 @@ TEST(Hce, IsMaterialPlusTheTaperedTables) {
   int positions = 0;
   testing::for_each_random_game(4, [&](Position& pos, std::uint64_t seed) {
     testing::play_random_game(pos, seed, [&](Position& p) {
-      for (const HceTables tables : kBothTables) {
-        const Sums s = table_sums(p, tables);
-        EXPECT_EQ(game_phase(p), s.phase) << p.fen();
-        EXPECT_EQ(evaluate_hce(p, tables) - evaluate_material(p),
-                  (s.mg * s.phase + s.eg * (24 - s.phase)) / 24)
-            << name_of(tables) << " " << p.fen();
-      }
+      const Sums s = table_sums(p);
+      EXPECT_EQ(game_phase(p), s.phase) << p.fen();
+      EXPECT_EQ(evaluate_hce(p) - evaluate_material(p),
+                (s.mg * s.phase + s.eg * (24 - s.phase)) / 24)
+          << p.fen();
       ++positions;
     });
   });
@@ -283,9 +241,7 @@ TEST(Hce, SameScoreForHandFlippedPairs) {
   for (const auto& [fen, flipped] : kPairs) {
     SCOPED_TRACE(fen);
     EXPECT_EQ(flip_fen(fen), flipped);
-    for (const HceTables tables : kBothTables) {
-      EXPECT_EQ(evaluate(fen, tables), evaluate(flipped, tables)) << name_of(tables);
-    }
+    EXPECT_EQ(evaluate(fen), evaluate(flipped));
   }
 }
 
@@ -297,10 +253,7 @@ TEST(Hce, SameScoreForTheFlippedPosition) {
       const std::string fen = p.fen();
       const std::optional<Position> flipped = Position::from_fen(flip_fen(fen));
       ASSERT_TRUE(flipped.has_value()) << flip_fen(fen);
-      for (const HceTables tables : kBothTables) {
-        EXPECT_EQ(evaluate_hce(p, tables), evaluate_hce(*flipped, tables))
-            << name_of(tables) << " " << fen;
-      }
+      EXPECT_EQ(evaluate_hce(p), evaluate_hce(*flipped)) << fen;
       ++positions;
     });
   });
@@ -323,24 +276,20 @@ std::optional<Position> other_side_to_move(const std::string& fen) {
 // side-to-move (tempo) term.
 TEST(Hce, TheOtherSideToMoveGetsTheNegatedScore) {
   int positions = 0;
-  std::array<int, 2> not_multiples = {};
+  int not_multiples = 0;
   testing::for_each_random_game(4, [&](Position& pos, std::uint64_t seed) {
     testing::play_random_game(pos, seed, [&](Position& p) {
       if (p.in_check()) return;
       const std::optional<Position> other = other_side_to_move(p.fen());
       ASSERT_TRUE(other.has_value()) << p.fen();
-      for (std::size_t i = 0; i < kBothTables.size(); ++i) {
-        const HceTables tables = kBothTables[i];
-        EXPECT_EQ(evaluate_hce(*other, tables), -evaluate_hce(p, tables))
-            << name_of(tables) << " " << p.fen();
-        const Sums s = table_sums(p, tables);
-        if ((s.mg * s.phase + s.eg * (24 - s.phase)) % 24 != 0) ++not_multiples[i];
-      }
+      EXPECT_EQ(evaluate_hce(*other), -evaluate_hce(p)) << p.fen();
+      const Sums s = table_sums(p);
+      if ((s.mg * s.phase + s.eg * (24 - s.phase)) % 24 != 0) ++not_multiples;
       ++positions;
     });
   });
   EXPECT_GT(positions, 1000);
-  for (const int count : not_multiples) EXPECT_GT(count, 100);
+  EXPECT_GT(not_multiples, 100);
 }
 
 }  // namespace

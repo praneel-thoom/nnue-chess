@@ -76,13 +76,7 @@ struct HashOption {
 struct EvaluatorOption {
   Evaluator evaluator;
 };
-// TunedHCE, default true. With false the HCE reads the tables from before the tuning. An option
-// only until the match between the two is decided, since a match plays one binary against itself
-// (D-048).
-struct TunedHceOption {
-  bool tuned;
-};
-using OptionValue = std::variant<HashOption, EvaluatorOption, TunedHceOption, ParseError>;
+using OptionValue = std::variant<HashOption, EvaluatorOption, ParseError>;
 
 // `args` is the rest of the line after "setoption". Option names and combo values are compared
 // without case, as UCI asks.

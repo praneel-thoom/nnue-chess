@@ -229,13 +229,12 @@ TEST(UciLoop, UciListsTheOptions) {
     session.sync();
   });
   const std::vector<std::string> out = s.out();
-  ASSERT_GE(out.size(), 6U);
+  ASSERT_GE(out.size(), 5U);
   EXPECT_EQ(out[0], "id name nnue-chess");
   EXPECT_TRUE(starts_with(out[1], "id author "));
   EXPECT_EQ(out[2], "option name Hash type spin default 16 min 1 max 1024");
   EXPECT_EQ(out[3], "option name Evaluator type combo default HCE var HCE var Material");
-  EXPECT_EQ(out[4], "option name TunedHCE type check default true");
-  EXPECT_EQ(out[5], "uciok");
+  EXPECT_EQ(out[4], "uciok");
   EXPECT_EQ(out.back(), "readyok");
 }
 
@@ -548,53 +547,28 @@ TEST(UciLoop, EvaluatorOptionSelectsTheEvaluation) {
   EXPECT_EQ(s.engine().evaluator(), Evaluator::kHce);
 }
 
-// TunedHCE chooses the tables of the HCE, in both directions, and has no effect on Material
-// whichever option was set last (docs/decisions.md D-048). If it did not reach the search, the
-// match would play two equal sides.
-TEST(UciLoop, TunedHceOptionSelectsTheTables) {
-  const SearchResult tuned = direct_search(kStartFen, 3, Evaluator::kHce);
-  const SearchResult untuned = direct_search(kStartFen, 3, Evaluator::kUntunedHce);
-  const SearchResult material = direct_search(kStartFen, 3, Evaluator::kMaterial);
-  ASSERT_NE(tuned.score, untuned.score) << "precondition: the tables must differ here";
-  ASSERT_NE(material.score, tuned.score) << "precondition";
-  ASSERT_NE(material.score, untuned.score) << "precondition";
-
-  struct Step {
-    std::vector<const char*> options;
-    const SearchResult* expected;
-    Evaluator evaluator;
-  };
-  const Step steps[] = {
-      {{}, &tuned, Evaluator::kHce},
-      {{"setoption name TunedHCE value false"}, &untuned, Evaluator::kUntunedHce},
-      {{"setoption name TunedHCE value true"}, &tuned, Evaluator::kHce},
-      // An invalid value is an error and keeps the setting.
-      {{"setoption name TunedHCE value false", "setoption name TunedHCE value maybe"},
-       &untuned,
-       Evaluator::kUntunedHce},
-      {{"setoption name Evaluator value Material"}, &material, Evaluator::kMaterial},
-      {{"setoption name TunedHCE value true"}, &material, Evaluator::kMaterial},
-      {{"setoption name TunedHCE value false"}, &material, Evaluator::kMaterial},
-      // The setting made under Material applies once the HCE is back.
-      {{"setoption name Evaluator value HCE"}, &untuned, Evaluator::kUntunedHce},
-  };
+// The option that chose between the tuned and the former tables is gone (docs/decisions.md D-048).
+// An engine that is told to switch the tuned ones off reports one error and plays them all the
+// same. The expected score and nodes come from a direct search, whose tables the hash in
+// HceTables.TunedValuesAreFrozen pins.
+TEST(UciLoop, TunedHceIsUnknownAndChangesNothing) {
+  const SearchResult hce = direct_search(kStartFen, 3, Evaluator::kHce);
   Session s;
+  GoOutput go;
+  std::vector<std::string> reply;
   s.play([&](Session& session) {
+    session.send("setoption name TunedHCE value false");
+    session.sync();
+    reply = session.out();
     session.send("position startpos");
-    int number = 0;
-    for (const Step& step : steps) {
-      SCOPED_TRACE("step " + std::to_string(++number));
-      session.send("ucinewgame");
-      for (const char* option : step.options) session.send(option);
-      const GoOutput go = go_and_wait(session, "go depth 3");
-      EXPECT_EQ(last_field(go, "score"), format_score(step.expected->score));
-      EXPECT_EQ(last_field(go, "nodes"), std::to_string(step.expected->nodes));
-      EXPECT_EQ(go.bestmove, "bestmove " + Position::to_uci(step.expected->best_move));
-      // Safe while run() is active: the search is over, and no command is queued.
-      EXPECT_EQ(session.engine().evaluator(), step.evaluator);
-    }
+    go = go_and_wait(session, "go depth 3");
   });
-  EXPECT_EQ(lines_with(s.out(), "info string error").size(), 1U);
+  EXPECT_EQ(reply, (std::vector<std::string>{
+                       "info string error: setoption: unknown option TunedHCE", "readyok"}));
+  EXPECT_EQ(last_field(go, "score"), format_score(hce.score));
+  EXPECT_EQ(last_field(go, "nodes"), std::to_string(hce.nodes));
+  EXPECT_EQ(go.bestmove, "bestmove " + Position::to_uci(hce.best_move));
+  EXPECT_EQ(s.engine().evaluator(), Evaluator::kHce);
 }
 
 // The search features are no options (docs/decisions.md D-046). An engine that is told to switch

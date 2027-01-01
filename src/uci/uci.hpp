@@ -46,11 +46,7 @@ class UciEngine {
   // For tests. Call only while run() is not executing.
   const Position& position() const { return pos_; }
   int hash_mebibytes() const { return hash_mebibytes_; }
-  // What the next search evaluates with, from both options. TunedHCE chooses between the tables of
-  // the HCE, so it has no effect on Material, whichever of the two options was set last.
-  Evaluator evaluator() const {
-    return evaluator_ == Evaluator::kHce && !tuned_hce_ ? Evaluator::kUntunedHce : evaluator_;
-  }
+  Evaluator evaluator() const { return evaluator_; }
 
  private:
   void write(std::string_view line);
@@ -84,8 +80,7 @@ class UciEngine {
   Position pos_;
   TranspositionTable tt_;
   int hash_mebibytes_;
-  Evaluator evaluator_ = Evaluator::kHce;  // the option Evaluator: kHce or kMaterial
-  bool tuned_hce_ = true;                  // the option TunedHCE
+  Evaluator evaluator_ = Evaluator::kHce;
 };
 
 // Reads commands from `in` on a reader thread and runs them on the calling thread until `quit` or
