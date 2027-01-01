@@ -1,0 +1,456 @@
+# Extra depth of known mates with the tuned tables: the pins set after the match, and why three_rooks_bishop is lost by the HCE (D-048)
+# date: 2026-12-31
+# machine: Apple M5 Pro, Apple clang version 21.0.0 (clang-2100.5.3.3)
+# src of commit: 764a46e89748046dd91a1a316bab7c9fa5067c83 (src/ equal to 0f280312b6d3395a80ab5c4a4dbfbf354dae3ea6, the commit of the match)
+#
+# Part 1: the three suites with the new pins. The measured numbers are those of part 5 of 2026-12-31-texel-tuning.txt, but for one: the child of mate4_promotion by the HCE needs 0 and not 1. The child run starts from a table that the parent filled at its pinned depth, and part 5 still used the former pin there, one ply less
+# command: build/tests/mate_suite_test --gtest_filter='Lmr/*:Aspiration/*WithEverythingOn/*' | grep -E '^(extra depth|not found)|PASSED|FAILED'
+extra depth mate1_castling base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_en_passant base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_knight_promotion base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_white base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_black base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_quiet_rook base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_quiet_rook base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_black base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_black base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_promotion base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_promotion base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_bishop_knight base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_bishop_knight base 3 material/filled table 0 hce/filled table 0
+extra depth mate4_promotion base 7 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate4_promotion base 5 material/filled table 0 hce/filled table 0
+extra depth mate4_smothered_black base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate4_smothered_black base 5 material/filled table 0 hce/filled table 0
+not found mate4_rook_cut material/table depth limit 11 completed depth 9 score 31991
+extra depth mate4_rook_cut base 7 material/off 2 material/table none hce/off 1 hce/table 1
+extra depth of the child mate4_rook_cut base 5 material/filled table 1 hce/filled table 0
+extra depth mated2 base 4 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated3 base 6 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth stalemate_trap base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_castling base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_en_passant base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate1_knight_promotion base 1 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_white base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate2_black base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mate3_quiet_rook base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_quiet_rook base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_black base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate3_black base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_promotion base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_promotion base 3 material/filled table 0 hce/filled table 0
+extra depth mate3_bishop_knight base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate3_bishop_knight base 3 material/filled table 0 hce/filled table 0
+extra depth mate4_promotion base 7 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth of the child mate4_promotion base 5 material/filled table 0 hce/filled table 0
+extra depth mate4_smothered_black base 7 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth of the child mate4_smothered_black base 5 material/filled table 0 hce/filled table 0
+not found mate4_rook_cut material/table depth limit 11 completed depth 9 score 31991
+extra depth mate4_rook_cut base 7 material/off 2 material/table none hce/off 1 hce/table 1
+extra depth of the child mate4_rook_cut base 5 material/filled table 1 hce/filled table 0
+extra depth mated2 base 4 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth mated3 base 6 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth stalemate_trap base 3 material/off 0 material/table 0 hce/off 0 hce/table 0
+[  PASSED  ] 34 tests.
+# command: build/tests/zugzwang_suite_test --gtest_filter='Suite/*WithNullMove*:Suite/*WithEverythingOn/*' | grep -E '^(extra depth|not found)|PASSED|FAILED'
+extra depth pawns_queen base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_blocked base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth bishop_queen_knight base 5 material/off 2 material/table 2 hce/off 0 hce/table 0
+extra depth bishop_rook base 5 material/off 3 material/table 3 hce/off 0 hce/table 0
+extra depth knight_queen base 5 material/off 4 material/table 4 hce/off 4 hce/table 4
+not found knight_rook_knight material/off depth limit 9 completed depth 9 score 820
+not found knight_rook_knight material/table depth limit 9 completed depth 9 score 820
+not found knight_rook_knight hce/off depth limit 9 completed depth 9 score 942
+not found knight_rook_knight hce/table depth limit 9 completed depth 9 score 942
+extra depth knight_rook_knight base 5 material/off none material/table none hce/off none hce/table none
+extra depth pawns_queen both base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_queen lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook both base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_blocked both base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth pawns_blocked lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth bishop_queen_knight both base 5 material/off 2 material/table 2 hce/off 0 hce/table 0
+extra depth bishop_queen_knight lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth bishop_rook both base 5 material/off 4 material/table 4 hce/off 0 hce/table 0
+extra depth bishop_rook lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth knight_queen both base 5 material/off 4 material/table 4 hce/off 4 hce/table 4
+extra depth knight_queen lmr_alone base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+not found knight_rook_knight both material/off depth limit 9 completed depth 9 score 820
+not found knight_rook_knight both material/table depth limit 9 completed depth 9 score 820
+not found knight_rook_knight both hce/off depth limit 9 completed depth 9 score 936
+not found knight_rook_knight both hce/table depth limit 9 completed depth 9 score 936
+extra depth knight_rook_knight both base 5 material/off none material/table none hce/off none hce/table none
+extra depth knight_rook_knight lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth pawns_queen base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_rook base 5 material/off 0 material/table 0 hce/off 0 hce/table 0
+extra depth pawns_blocked base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth bishop_queen_knight base 5 material/off 2 material/table 2 hce/off 0 hce/table 0
+extra depth bishop_rook base 5 material/off 4 material/table 4 hce/off 0 hce/table 0
+extra depth knight_queen base 5 material/off 4 material/table 4 hce/off 4 hce/table 4
+not found knight_rook_knight material/off depth limit 9 completed depth 9 score 820
+not found knight_rook_knight material/table depth limit 9 completed depth 9 score 820
+not found knight_rook_knight hce/off depth limit 9 completed depth 9 score 936
+not found knight_rook_knight hce/table depth limit 9 completed depth 9 score 936
+extra depth knight_rook_knight base 5 material/off none material/table none hce/off none hce/table none
+[  PASSED  ] 21 tests.
+# command: build/tests/late_quiet_suite_test --gtest_filter='Suite/*WithReductions/*:Suite/*WithEverythingOn/*' | grep -E '^(extra depth|not found)|PASSED|FAILED'
+extra depth queen_rooks_knight both base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rooks_knight lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rook_knight both base 5 material/off 1 material/table 4 hce/off 2 hce/table 4
+extra depth queen_rook_knight lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth three_rooks_bishop both base 5 material/off 2 material/table 2 hce/off 2 hce/table 2
+extra depth three_rooks_bishop lmr_alone base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rooks_knight base 5 material/off 1 material/table 1 hce/off 1 hce/table 1
+extra depth queen_rook_knight base 5 material/off 3 material/table 4 hce/off 3 hce/table 4
+not found three_rooks_bishop material/off depth limit 9 completed depth 7 score 31993
+not found three_rooks_bishop hce/off depth limit 9 completed depth 8 score 31993
+not found three_rooks_bishop hce/table depth limit 9 completed depth 7 score 31993
+extra depth three_rooks_bishop base 5 material/off none material/table 4 hce/off none hce/table none
+[  PASSED  ] 6 tests.
+#
+# Part 2: why three_rooks_bishop is lost by the HCE
+# Position n7/5R2/R1b1PR2/2pP2Kb/4P3/3p3k/7B/8 w - - 0 1, depth limit 9, PVS, null move pruning and late move reductions on. 31995 is the mate in three, 31993 a mate in four
+# program: a throwaway copy of src/search/search.cpp, not part of the repository, that prints the searches of the root and, from depth 7 on, the root moves that raise alpha, every search of the key move f6f2 and, where f6f2 is searched with an open window, Black's best replies with White's second moves that raise alpha or are made by the bishop on h2. A null move cutoff is printed where it answers the last search of such a second move
+# SHA-256 of the traced copy: 7d3ae311a1dca09481fb4903843819fea32d957921d9ae7ed24310d60897084a
+# compiled with c++ -std=c++20 -O3 -DNDEBUG -DNNUE_SIMD_NEON=1 and linked with build/libengine_core.a. Arguments: evaluator, table in MiB, aspiration windows, variant. 'plain' is the unchanged engine; every 'trace' without a variant gives its result, node count included
+# variants, each from depth 7 on: no-null-move-below-f6f2 and no-reductions-below-f6f2 switch that feature off after f6f2; no-table-answer-after-f6f2 does not let a table entry answer the position after f6f2. previous-move-first: every repeated search starts with the best move of the previous iteration
+# filter: depths 1 to 6 are left out, so the node counts do not add up to the total. The variants also leave out the lines below the root moves
+# plain hce 0 1
+result depth 8 score 31993 move a6a2 nodes 1041132
+# trace hce 0 1
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 5 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 45595
+    after f6f2: reply c5c4 depth 6 window -1671 -1521 score -1667 is black's best so far
+      second move 17 h2g1 depth 3 reduction 1 alpha 1670 beta 1671 score 947 rejected
+      second move 18 h2g3 depth 3 reduction 1 alpha 1670 beta 1671 score 960 rejected
+      second move 19 h2f4 depth 3 reduction 1 alpha 1670 beta 1671 score 1481 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1087
+      second move 20 h2e5 depth 3 reduction 1 alpha 1670 beta 1671 score 1488 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1096
+      second move 21 h2d6 depth 3 reduction 1 alpha 1670 beta 1671 score 1489 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1096
+      second move 22 h2c7 depth 3 reduction 1 alpha 1670 beta 1671 score 1133 rejected
+      second move 23 h2b8 depth 3 reduction 1 alpha 1670 beta 1671 score 1439 rejected
+      second move 17 h2g1 depth 4 reduction 1 alpha 1670 beta 1671 score 1451 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1057
+      second move 18 h2g3 depth 4 reduction 1 alpha 1670 beta 1671 score 1464 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1071
+      second move 19 h2f4 depth 4 reduction 1 alpha 1670 beta 1671 score 1481 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1087
+      second move 20 h2e5 depth 4 reduction 1 alpha 1670 beta 1671 score 1488 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1096
+      second move 21 h2d6 depth 4 reduction 1 alpha 1670 beta 1671 score 1489 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1096
+      second move 22 h2c7 depth 4 reduction 1 alpha 1670 beta 1671 score 1483 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1088
+      second move 23 h2b8 depth 4 reduction 1 alpha 1670 beta 1671 score 1484 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1088
+      second move 0 d5c6 depth 4 reduction 0 alpha 1521 beta 1671 score 1667 raises alpha
+      second move 17 h2g1 depth 4 reduction 1 alpha 1667 beta 1671 score 1451 rejected
+        null move cutoff for black, depth 3 beta -1667 evaluation -1057
+      second move 18 h2g3 depth 4 reduction 1 alpha 1667 beta 1671 score 1464 rejected
+        null move cutoff for black, depth 3 beta -1667 evaluation -1071
+      second move 19 h2f4 depth 4 reduction 1 alpha 1667 beta 1671 score 1481 rejected
+        null move cutoff for black, depth 3 beta -1667 evaluation -1087
+      second move 20 h2e5 depth 4 reduction 1 alpha 1667 beta 1671 score 1488 rejected
+        null move cutoff for black, depth 3 beta -1667 evaluation -1096
+      second move 21 h2d6 depth 4 reduction 1 alpha 1667 beta 1671 score 1489 rejected
+        null move cutoff for black, depth 3 beta -1667 evaluation -1096
+      second move 22 h2c7 depth 4 reduction 1 alpha 1667 beta 1671 score 1483 rejected
+        null move cutoff for black, depth 3 beta -1667 evaluation -1088
+      second move 23 h2b8 depth 4 reduction 1 alpha 1667 beta 1671 score 1484 rejected
+        null move cutoff for black, depth 3 beta -1667 evaluation -1088
+    after f6f2: reply c6a4 depth 6 window -1667 -1521 score -1588 is black's best so far
+      second move 13 h2g1 depth 2 reduction 1 alpha 1666 beta 1667 score 977 rejected
+      second move 14 h2g3 depth 2 reduction 1 alpha 1666 beta 1667 score 991 rejected
+      second move 15 h2f4 depth 2 reduction 1 alpha 1666 beta 1667 score 1007 rejected
+      second move 16 h2e5 depth 2 reduction 1 alpha 1666 beta 1667 score 1013 rejected
+      second move 17 h2d6 depth 2 reduction 1 alpha 1666 beta 1667 score 1013 rejected
+      second move 18 h2c7 depth 2 reduction 1 alpha 1666 beta 1667 score 1012 rejected
+      second move 19 h2b8 depth 2 reduction 1 alpha 1666 beta 1667 score 1016 rejected
+      second move 13 h2g1 depth 4 reduction 1 alpha 1666 beta 1667 score 1411 rejected
+        null move cutoff for black, depth 3 beta -1666 evaluation -1090
+      second move 14 h2g3 depth 4 reduction 1 alpha 1666 beta 1667 score 1424 rejected
+        null move cutoff for black, depth 3 beta -1666 evaluation -1103
+      second move 15 h2f4 depth 4 reduction 1 alpha 1666 beta 1667 score 1440 rejected
+        null move cutoff for black, depth 3 beta -1666 evaluation -1119
+      second move 16 h2e5 depth 4 reduction 1 alpha 1666 beta 1667 score 1448 rejected
+        null move cutoff for black, depth 3 beta -1666 evaluation -1128
+      second move 17 h2d6 depth 4 reduction 1 alpha 1666 beta 1667 score 1448 rejected
+        null move cutoff for black, depth 3 beta -1666 evaluation -1128
+      second move 18 h2c7 depth 4 reduction 1 alpha 1666 beta 1667 score 1443 rejected
+        null move cutoff for black, depth 3 beta -1666 evaluation -1120
+      second move 19 h2b8 depth 4 reduction 1 alpha 1666 beta 1667 score 1444 rejected
+        null move cutoff for black, depth 3 beta -1666 evaluation -1120
+      second move 2 g5h5 depth 4 reduction 0 alpha 1521 beta 1667 score 1588 raises alpha
+      second move 13 h2g1 depth 4 reduction 1 alpha 1588 beta 1667 score 1411 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1090
+      second move 14 h2g3 depth 4 reduction 1 alpha 1588 beta 1667 score 1424 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1103
+      second move 15 h2f4 depth 4 reduction 1 alpha 1588 beta 1667 score 1440 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1119
+      second move 16 h2e5 depth 4 reduction 1 alpha 1588 beta 1667 score 1448 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1128
+      second move 17 h2d6 depth 4 reduction 1 alpha 1588 beta 1667 score 1448 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1128
+      second move 18 h2c7 depth 4 reduction 1 alpha 1588 beta 1667 score 1443 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1120
+      second move 19 h2b8 depth 4 reduction 1 alpha 1588 beta 1667 score 1444 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1120
+  root move 0 f6f2 alpha 1521 score 1588 raises alpha
+depth 7 search 2 window 1521 1671 score 1588 move f6f2 nodes 72396
+  root move 0 f6f2 alpha 1558 score 1618 raises alpha
+depth 8 search 1 window 1558 1618 score 1618 move f6f2 nodes 25206
+  root move 0 f6f2 alpha 1558 score 1709 raises alpha
+depth 8 search 2 window 1558 1708 score 1709 move f6f2 nodes 38169
+    after f6f2: reply h5f7 depth 7 window -32001 -1558 score -1977 is black's best so far
+      second move 1 e6f7 depth 5 reduction 0 alpha 1558 beta 32001 score 1977 raises alpha
+      second move 16 h2g1 depth 5 reduction 2 alpha 1977 beta 32001 score 959 rejected
+        null move cutoff for black, depth 3 beta -1977 evaluation -560
+      second move 17 h2g3 depth 5 reduction 2 alpha 1977 beta 32001 score 973 rejected
+        null move cutoff for black, depth 3 beta -1977 evaluation -573
+      second move 18 h2f4 depth 5 reduction 2 alpha 1977 beta 32001 score 989 rejected
+        null move cutoff for black, depth 3 beta -1977 evaluation -590
+      second move 19 h2e5 depth 5 reduction 2 alpha 1977 beta 32001 score 995 rejected
+        null move cutoff for black, depth 3 beta -1977 evaluation -596
+      second move 20 h2d6 depth 5 reduction 2 alpha 1977 beta 32001 score 995 rejected
+        null move cutoff for black, depth 3 beta -1977 evaluation -597
+      second move 21 h2c7 depth 5 reduction 2 alpha 1977 beta 32001 score 994 rejected
+        null move cutoff for black, depth 3 beta -1977 evaluation -593
+      second move 22 h2b8 depth 5 reduction 2 alpha 1977 beta 32001 score 998 rejected
+        null move cutoff for black, depth 3 beta -1977 evaluation -596
+    after f6f2: reply c6e8 depth 7 window -1977 -1558 score -1757 is black's best so far
+      second move 15 h2g1 depth 5 reduction 2 alpha 1976 beta 1977 score 1409 rejected
+        null move cutoff for black, depth 3 beta -1976 evaluation -1089
+      second move 16 h2g3 depth 5 reduction 2 alpha 1976 beta 1977 score 1422 rejected
+        null move cutoff for black, depth 3 beta -1976 evaluation -1102
+      second move 17 h2f4 depth 5 reduction 2 alpha 1976 beta 1977 score 1439 rejected
+        null move cutoff for black, depth 3 beta -1976 evaluation -1118
+      second move 18 h2e5 depth 5 reduction 2 alpha 1976 beta 1977 score 1447 rejected
+        null move cutoff for black, depth 3 beta -1976 evaluation -1127
+      second move 19 h2d6 depth 5 reduction 2 alpha 1976 beta 1977 score 1447 rejected
+        null move cutoff for black, depth 3 beta -1976 evaluation -1127
+      second move 20 h2c7 depth 5 reduction 2 alpha 1976 beta 1977 score 1441 rejected
+        null move cutoff for black, depth 3 beta -1976 evaluation -1119
+      second move 21 h2b8 depth 5 reduction 2 alpha 1976 beta 1977 score 1442 rejected
+        null move cutoff for black, depth 3 beta -1976 evaluation -1119
+      second move 0 a6a8 depth 5 reduction 0 alpha 1558 beta 1977 score 1757 raises alpha
+      second move 15 h2g1 depth 5 reduction 2 alpha 1757 beta 1977 score 1409 rejected
+        null move cutoff for black, depth 3 beta -1757 evaluation -1089
+      second move 16 h2g3 depth 5 reduction 2 alpha 1757 beta 1977 score 1422 rejected
+        null move cutoff for black, depth 3 beta -1757 evaluation -1102
+      second move 17 h2f4 depth 5 reduction 2 alpha 1757 beta 1977 score 1439 rejected
+        null move cutoff for black, depth 3 beta -1757 evaluation -1118
+      second move 18 h2e5 depth 5 reduction 2 alpha 1757 beta 1977 score 1447 rejected
+        null move cutoff for black, depth 3 beta -1757 evaluation -1127
+      second move 19 h2d6 depth 5 reduction 2 alpha 1757 beta 1977 score 1447 rejected
+        null move cutoff for black, depth 3 beta -1757 evaluation -1127
+      second move 20 h2c7 depth 5 reduction 2 alpha 1757 beta 1977 score 1441 rejected
+        null move cutoff for black, depth 3 beta -1757 evaluation -1119
+      second move 21 h2b8 depth 5 reduction 2 alpha 1757 beta 1977 score 1442 rejected
+        null move cutoff for black, depth 3 beta -1757 evaluation -1119
+  root move 0 f6f2 alpha 1558 score 1757 raises alpha
+  root move 10 a6a2 alpha 1757 score 31993 raises alpha
+depth 8 search 3 window 1558 32001 score 31993 move a6a2 nodes 787681
+result depth 8 score 31993 move a6a2 nodes 1041132
+# plain hce 16 1
+result depth 7 score 31993 move a6a2 nodes 251974
+# trace hce 16 1
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 4 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 24233
+    after f6f2: reply c6a4 depth 6 window -1671 -1521 score -1588 is black's best so far
+      second move 13 h2g1 depth 2 reduction 1 alpha 1670 beta 1671 score 977 rejected
+      second move 14 h2g3 depth 2 reduction 1 alpha 1670 beta 1671 score 991 rejected
+      second move 15 h2f4 depth 2 reduction 1 alpha 1670 beta 1671 score 1007 rejected
+      second move 16 h2e5 depth 2 reduction 1 alpha 1670 beta 1671 score 1013 rejected
+      second move 17 h2d6 depth 2 reduction 1 alpha 1670 beta 1671 score 1013 rejected
+      second move 18 h2c7 depth 2 reduction 1 alpha 1670 beta 1671 score 1012 rejected
+      second move 19 h2b8 depth 2 reduction 1 alpha 1670 beta 1671 score 1016 rejected
+      second move 13 h2g1 depth 4 reduction 1 alpha 1670 beta 1671 score 1411 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1090
+      second move 14 h2g3 depth 4 reduction 1 alpha 1670 beta 1671 score 1424 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1103
+      second move 15 h2f4 depth 4 reduction 1 alpha 1670 beta 1671 score 1440 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1119
+      second move 16 h2e5 depth 4 reduction 1 alpha 1670 beta 1671 score 1448 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1128
+      second move 17 h2d6 depth 4 reduction 1 alpha 1670 beta 1671 score 1448 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1128
+      second move 18 h2c7 depth 4 reduction 1 alpha 1670 beta 1671 score 1443 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1120
+      second move 19 h2b8 depth 4 reduction 1 alpha 1670 beta 1671 score 1444 rejected
+        null move cutoff for black, depth 3 beta -1670 evaluation -1120
+      second move 0 g5h5 depth 4 reduction 0 alpha 1521 beta 1671 score 1588 raises alpha
+      second move 13 h2g1 depth 4 reduction 1 alpha 1588 beta 1671 score 1411 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1090
+      second move 14 h2g3 depth 4 reduction 1 alpha 1588 beta 1671 score 1424 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1103
+      second move 15 h2f4 depth 4 reduction 1 alpha 1588 beta 1671 score 1440 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1119
+      second move 16 h2e5 depth 4 reduction 1 alpha 1588 beta 1671 score 1448 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1128
+      second move 17 h2d6 depth 4 reduction 1 alpha 1588 beta 1671 score 1448 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1128
+      second move 18 h2c7 depth 4 reduction 1 alpha 1588 beta 1671 score 1443 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1120
+      second move 19 h2b8 depth 4 reduction 1 alpha 1588 beta 1671 score 1444 rejected
+        null move cutoff for black, depth 3 beta -1588 evaluation -1120
+  root move 0 f6f2 alpha 1521 score 1588 raises alpha
+  root move 9 a6a2 alpha 1588 score 1674 raises alpha
+depth 7 search 2 window 1521 1671 score 1674 move a6a2 nodes 17642
+  root move 0 a6a2 alpha 1521 score 31993 raises alpha
+    after f6f2: answered by the table, entry depth 6 exact score -1588, window -31994 -31993
+  root move 5 f6f2 alpha 31993 score 1588 rejected
+depth 7 search 3 window 1521 32001 score 31993 move a6a2 nodes 158701
+result depth 7 score 31993 move a6a2 nodes 251974
+# plain hce 0 0
+result depth 7 score 31995 move f6f2 nodes 407721
+# trace hce 0 0
+  root move 0 d5c6 alpha -32001 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+    after f6f2: reply h5f7 depth 6 window -32001 -1571 score -31995 is black's best so far
+      second move 1 e6f7 depth 4 reduction 0 alpha 1571 beta 32001 score 31993 raises alpha
+      second move 9 h2g1 depth 4 reduction 1 alpha 31993 beta 32001 score 1479 rejected
+      second move 11 h2f4 depth 4 reduction 1 alpha 31993 beta 32001 score 31995 raises alpha
+      second move 17 h2g3 depth 4 reduction 1 alpha 31995 beta 32001 score 1326 rejected
+      second move 18 h2e5 depth 4 reduction 1 alpha 31995 beta 32001 score 31995 rejected
+      second move 19 h2d6 depth 4 reduction 1 alpha 31995 beta 32001 score 31995 rejected
+      second move 20 h2c7 depth 4 reduction 1 alpha 31995 beta 32001 score 31991 rejected
+      second move 21 h2b8 depth 4 reduction 1 alpha 31995 beta 32001 score 31995 rejected
+  root move 6 f6f2 alpha 1571 score 31995 raises alpha
+depth 7 search 1 window -32001 32001 score 31995 move f6f2 nodes 323720
+result depth 7 score 31995 move f6f2 nodes 407721
+# plain hce 16 0
+result depth 7 score 31995 move f6f2 nodes 247281
+# trace hce 16 0
+  root move 0 d5c6 alpha -32001 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+    after f6f2: reply h5f7 depth 6 window -32001 -1571 score -31995 is black's best so far
+      second move 0 e6f7 depth 4 reduction 0 alpha 1571 beta 32001 score 31993 raises alpha
+      second move 10 h2g1 depth 4 reduction 1 alpha 31993 beta 32001 score 1479 rejected
+      second move 11 h2e5 depth 4 reduction 1 alpha 31993 beta 32001 score 31995 raises alpha
+      second move 12 h2f4 depth 4 reduction 1 alpha 31995 beta 32001 score 31995 rejected
+      second move 19 h2g3 depth 4 reduction 1 alpha 31995 beta 32001 score 1326 rejected
+      second move 20 h2d6 depth 4 reduction 1 alpha 31995 beta 32001 score 31995 rejected
+      second move 21 h2c7 depth 4 reduction 1 alpha 31995 beta 32001 score 31991 rejected
+      second move 22 h2b8 depth 4 reduction 1 alpha 31995 beta 32001 score 31995 rejected
+  root move 4 f6f2 alpha 1571 score 31995 raises alpha
+depth 7 search 1 window -32001 32001 score 31995 move f6f2 nodes 183781
+result depth 7 score 31995 move f6f2 nodes 247281
+# plain untuned 0 1 (the former tables)
+result depth 7 score 31995 move f6f2 nodes 409184
+# trace untuned 0 1
+  root move 0 a6a2 alpha 1854 score 1952 raises alpha
+depth 7 search 1 window 1854 1914 score 1952 move a6a2 nodes 5101
+  root move 0 a6a2 alpha 1854 score 2084 raises alpha
+depth 7 search 2 window 1854 2004 score 2084 move a6a2 nodes 9523
+  root move 0 a6a2 alpha 1854 score 31993 raises alpha
+  root move 7 f6f2 alpha 31993 score 31995 raises alpha
+depth 7 search 3 window 1854 32001 score 31995 move f6f2 nodes 330234
+result depth 7 score 31995 move f6f2 nodes 409184
+# plain untuned 16 1 (the former tables)
+result depth 7 score 31995 move f6f2 nodes 192864
+# trace untuned 16 1
+  root move 0 a6a2 alpha 1854 score 31993 raises alpha
+depth 7 search 1 window 1854 1914 score 31993 move a6a2 nodes 218
+  root move 0 a6a2 alpha -32001 score 31993 raises alpha
+  root move 7 f6f2 alpha 31993 score 31995 raises alpha
+depth 7 search 2 window -32001 32001 score 31995 move f6f2 nodes 160955
+result depth 7 score 31995 move f6f2 nodes 192864
+# trace hce 0 1 no-null-move-below-f6f2
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 5 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 42773
+  root move 0 f6f2 alpha 1521 score 1673 raises alpha
+depth 7 search 2 window 1521 1671 score 1673 move f6f2 nodes 14348
+  root move 0 f6f2 alpha 1521 score 31995 raises alpha
+depth 7 search 3 window 1521 32001 score 31995 move f6f2 nodes 271646
+result depth 7 score 31995 move f6f2 nodes 400852
+# trace hce 0 1 no-reductions-below-f6f2
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 5 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 47976
+  root move 0 f6f2 alpha 1521 score 1672 raises alpha
+depth 7 search 2 window 1521 1671 score 1672 move f6f2 nodes 17885
+  root move 0 f6f2 alpha 1521 score 31995 raises alpha
+depth 7 search 3 window 1521 32001 score 31995 move f6f2 nodes 413471
+result depth 7 score 31995 move f6f2 nodes 551417
+# trace hce 0 1 previous-move-first
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 5 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 45667
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 4 f6f2 alpha 1551 score 1588 raises alpha
+depth 7 search 2 window 1521 1671 score 1588 move f6f2 nodes 89849
+  root move 0 f6f2 alpha 1558 score 1618 raises alpha
+depth 8 search 1 window 1558 1618 score 1618 move f6f2 nodes 27669
+  root move 0 f6f2 alpha 1558 score 1709 raises alpha
+depth 8 search 2 window 1558 1708 score 1709 move f6f2 nodes 35454
+  root move 0 f6f2 alpha 1558 score 1757 raises alpha
+  root move 9 a6a2 alpha 1757 score 31993 raises alpha
+depth 8 search 3 window 1558 32001 score 31993 move a6a2 nodes 804164
+result depth 8 score 31993 move a6a2 nodes 1084898
+# trace hce 16 1 no-null-move-below-f6f2
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 4 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 18934
+  root move 0 f6f2 alpha 1521 score 1672 raises alpha
+depth 7 search 2 window 1521 1671 score 1672 move f6f2 nodes 6699
+  root move 0 f6f2 alpha 1521 score 31995 raises alpha
+depth 7 search 3 window 1521 32001 score 31995 move f6f2 nodes 150651
+result depth 7 score 31995 move f6f2 nodes 227682
+# trace hce 16 1 no-reductions-below-f6f2
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 4 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 18130
+  root move 0 f6f2 alpha 1521 score 1671 raises alpha
+depth 7 search 2 window 1521 1671 score 1671 move f6f2 nodes 8855
+  root move 0 f6f2 alpha 1521 score 31995 raises alpha
+depth 7 search 3 window 1521 32001 score 31995 move f6f2 nodes 270336
+result depth 7 score 31995 move f6f2 nodes 348719
+# trace hce 16 1 previous-move-first
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 4 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 24233
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+    after f6f2: answered by the table, entry depth 6 upper bound score -1581, window -1572 -1571
+  root move 4 f6f2 alpha 1571 score 1588 raises alpha
+  root move 9 a6a2 alpha 1588 score 1674 raises alpha
+depth 7 search 2 window 1521 1671 score 1674 move a6a2 nodes 17644
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 4 a6a2 alpha 1571 score 31993 raises alpha
+    after f6f2: answered by the table, entry depth 6 exact score -1588, window -31994 -31993
+  root move 5 f6f2 alpha 31993 score 1588 rejected
+depth 7 search 3 window 1521 32001 score 31993 move a6a2 nodes 155544
+result depth 7 score 31993 move a6a2 nodes 248820
+# trace hce 16 1 no-table-answer-after-f6f2
+  root move 0 d5c6 alpha 1521 score 1551 raises alpha
+  root move 3 g5h5 alpha 1551 score 1571 raises alpha
+  root move 4 f6f2 alpha 1571 score 1581 raises alpha
+depth 7 search 1 window 1521 1581 score 1581 move f6f2 nodes 24233
+  root move 0 f6f2 alpha 1521 score 1588 raises alpha
+  root move 9 a6a2 alpha 1588 score 1674 raises alpha
+depth 7 search 2 window 1521 1671 score 1674 move a6a2 nodes 17642
+  root move 0 a6a2 alpha 1521 score 31993 raises alpha
+  root move 5 f6f2 alpha 31993 score 1588 rejected
+depth 7 search 3 window 1521 32001 score 31993 move a6a2 nodes 159069
+result depth 7 score 31993 move a6a2 nodes 252342
+# the second moves that mate in two after f6f2 and each of Black's replies named above and the longest defence a8b6, by the prover in tests/support/mate_prover.hpp, which shares no code with the search
+after f6f2 h5f7: mate in two by h2d6 h2e5 h2f4
+after f6f2 c6a4: mate in two by h2d6 h2e5 h2f4
+after f6f2 c6e8: mate in two by h2d6 h2e5 h2f4
+after f6f2 c5c4: mate in two by h2d6 h2e5 h2f4
+after f6f2 a8b6: mate in two by h2b8 h2c7 h2d6 h2e5 h2f4

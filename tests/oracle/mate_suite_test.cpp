@@ -350,12 +350,12 @@ const std::map<std::string, Pin>& lmr_pins() {
   // The order is off, table, child.
   static const std::map<std::string, Pin> kPins = {
       {"mate3_quiet_rook", {{1, 1, 0}, {1, 1, 0}}},
-      {"mate3_black", {{1, 1, 0}, {0, 0, 0}}},
-      {"mate4_promotion", {{1, 1, 0}, {1, 0, 0}}},
+      {"mate3_black", {{1, 1, 0}, {1, 1, 0}}},
+      {"mate4_promotion", {{1, 1, 0}, {1, 1, 0}}},
       // Known limit: by material with a table, a mate in five is found at depth 9 and ends the
       // search, so the mate in four is not found at any depth limit. An expectation like the
       // others, not a skip.
-      {"mate4_rook_cut", {{2, testing::kNotFound, 1}, {1, 2, 0}}},
+      {"mate4_rook_cut", {{2, testing::kNotFound, 1}, {1, 1, 0}}},
       {"mated3", {{1, 1, 0}, {1, 1, 0}}},
   };
   return kPins;
@@ -422,8 +422,8 @@ const std::map<std::string, Pin>& everything_on_pins() {
   // The order is off, table, child.
   static const std::map<std::string, Pin> kPins = {
       {"mate3_quiet_rook", {{1, 1, 0}, {1, 1, 0}}},
-      {"mate3_black", {{1, 1, 0}, {0, 0, 0}}},
-      {"mate4_promotion", {{1, 1, 0}, {1, 0, 0}}},
+      {"mate3_black", {{1, 1, 0}, {1, 1, 0}}},
+      {"mate4_promotion", {{1, 1, 0}, {1, 1, 0}}},
       // Known limit, as without the windows: by material with a table, a mate in five ends the
       // search.
       {"mate4_rook_cut", {{2, testing::kNotFound, 1}, {1, 1, 0}}},
