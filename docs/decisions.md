@@ -858,11 +858,13 @@ Rejected: the search score or a blend as label; a gradient method with a learnin
 
 Revisit when: the small term set of D-002 is added, the training data is regenerated, or another shard is chosen for the network, since the evaluation and the network would then no longer be fitted to the same data.
 
-## D-048 Tuned piece-square tables, behind an option until their match (2026-12-31)
+## D-048 Tuned piece-square tables (2026-12-31)
+
+Status: match accepted H1 on 2026-12-31; the tuned tables are the default (see Verdict).
 
 The tuner of D-047 was run on the real data, and the engine now plays with its tables. Output of the runs, commands and all measured numbers: `bench/results/2026-12-31-texel-tuning.txt`.
 
-**This is a prediction result, not a strength result.** The tuned tables predict the results of selfplay games better than the former ones. Whether the engine plays better with them is not known until the match below is decided.
+**The tuning is a prediction result, not a strength result.** The tuned tables predict the results of selfplay games better than the former ones. Whether the engine plays better with them is a separate question, which the match below answers.
 
 Result of the run:
 
@@ -902,13 +904,15 @@ Material values are fixed (D-047), so the tables hold such shifts. An entry is t
 
 Decision, engine: `pst_tables.hpp` is the header that the tuner wrote, byte for byte. The former tables move to `untuned_tables.hpp`.
 
-Decision, option: a UCI `check` option `TunedHCE`, default true. With false the HCE reads the former tables and searches as the engine did before this change. `Evaluator=Material` ignores it. This applies the rule of D-046, one option for a feature under test, to a set of evaluation values, for the same reason: a match plays one binary against itself. The option and the former tables are removed once the match is decided.
+Decision, option: a UCI `check` option `TunedHCE`, default true. With false the HCE reads the former tables and searches as the engine did before this change. `Evaluator=Material` ignores it. This applies the rule of D-046, one option for a feature under test, to a set of evaluation values, for the same reason: a match plays one binary against itself. The option and the former tables are removed once the match is decided, as a task of its own after the merge: the engine that merges must have the sources and options of the one that played.
 
 Decision, bench: 2353560 with the tuned tables, 2401069 before. With `TunedHCE=false` the bench positions still give 2401069, which a test requires.
 
 Decision, frozen values: `HceTables.TunedValuesAreFrozen` pins the hash of the tuned tables, and `HceTables.UntunedValuesAreFrozen` that of the former ones. Other values need an SPRT and an entry of their own.
 
-Decision, match: `sprt/configs/11-tuned-hce.conf`, bounds [0, 10], 25,000 nodes per move, at most 20,000 pairs, openings 220,001 to 240,000, which no earlier match used. The two sides differ in `TunedHCE` only. The match runs on the unmerged commit of this change (`--unmerged`), and the M3b gate accepts that, provided that the engine that merges has the same sources, bench total, table hash and options as the one that played. **Not played yet.** If H0 is accepted or the cap is reached, the tables, the option and the new bench total are taken out again, and this entry keeps the record.
+Decision, match: `sprt/configs/11-tuned-hce.conf`, bounds [0, 10], 25,000 nodes per move, at most 20,000 pairs, openings 220,001 to 240,000, which no earlier match used. The two sides differ in `TunedHCE` only. The match runs on the unmerged commit of this change (`--unmerged`), and the M3b gate accepts that, provided that the engine that merges has the same sources, bench total, table hash and options as the one that played. Fixed before the match: if H0 is accepted or the cap is reached, the tables, the option and the new bench total are taken out again, and this entry keeps the record.
+
+Verdict (2026-12-31): H1 accepted at bounds [0, 10], LLR 2.96 over 223 complete pairs, footer valid (`sprt/results/2026-12-31-11-tuned-hce.txt`), so the tuned tables stay the default. The result says that the data favour +10 over 0 Elo at 25,000 nodes per move; it is not an estimate of a gain, and it says nothing about play on a clock. Datagen output changes with the default, so shards generated before it can be replayed only with the binary named in their run file.
 
 Rules of D-019 that the tuned tables do not keep. That entry's formulas, its formula test, the tests of its rules and of the symmetry between the wings go, as it foresaw. Its other decisions stand.
 
@@ -933,16 +937,27 @@ Decision, tests that depended on the former tables:
 - `SearchLegal`: the node limits tried go up from 1,000 to 1,500, since two of the searches no longer end within 1,000.
 - `DatagenGame`: a new golden hash, and a new position for the depth-1 fallback, since depth 1 of the old one now fits into the node budget.
 
-Known change, mates: the promise of INV-S2 holds. Without pruning and reductions every mate of the suite is found at its depth. With everything on, the extra depths under the HCE change:
+Known change, mates: the promise of INV-S2 holds. Without pruning and reductions every mate of the suite is found at its depth. With everything on, the extra depths under the HCE change (`bench/results/2026-12-31-tuned-mate-suites.txt`):
 
 - `bishop_queen_knight` and `bishop_rook` need no extra depth, before 2 and 3 to 4.
 - `knight_queen` with the table off is found with 4 extra plies, before not at all.
-- `mate3_black` needs 1 instead of 0. `mate4_promotion` with a table needs 1 instead of 0, and so does its child position with a filled table.
-- **`three_rooks_bishop` is no longer found within the limit, with and without a table, before 2.** The search ends with a mate in four instead of the mate in three, as D-045 describes for material.
+- `mate3_black` needs 1 instead of 0. `mate4_promotion` with a table needs 1 instead of 0. Its child position with a filled table still needs 0. Part 5 of the tuning evidence gives 1 for the child, because there the parent had filled the table at the former pinned depth, one ply less.
+- **`three_rooks_bishop` is no longer found within the limit, with and without a table, before 2.** The search ends with a mate in four, score 31993, instead of the mate in three, 31995: at depth 8 with the table off and at depth 7 with it on. The game is won either way.
 
 Without the aspiration windows two more numbers change that are the same with them: `mate4_rook_cut` with a table needs 1 instead of 2, and `queen_rook_knight` with the table off 2 instead of 1.
 
-The pins of the three suites and the numbers in INV-S2 still describe the former tables. They change only if the match accepts H1, in a commit that touches nothing under `src/`. Until then these 15 oracle runs fail on this branch, and no others. The limit of 4 is not raised.
+Cause for `three_rooks_bishop`, measured by a traced copy of the search (part 2 of that file). It is not the one that D-045 found for material, where the key move `f6f2` is rejected by a null move cutoff right after it. Here `f6f2` is the best move for a while, but with an ordinary score:
+
+- After `f6f2` and each of Black's replies in the trace, the moves that mate in two are quiet moves of the bishop on h2, by the exhaustive prover. They come late in the move order, so they are reduced. They are tested against an ordinary score, and a null move cutoff for Black rejects them.
+- Table off: depth 7 ends inside the window (1521, 1671) with `f6f2` at 1588. At depth 8 it scores 1757 in the last search, then `a6a2` scores a mate in four and the search ends.
+- Table on: `f6f2` scores 1588 in the second search of depth 7. In the third `a6a2` goes first and scores the mate in four. `f6f2` is then tested against a mate score, where no null move is tried, but the table answers with what the second search stored. Exact entries one ply and two plies after `f6f2` both hold the 1588, and either one is enough. With both ignored in that last test, the mate in three is found at depth 7.
+- It takes null move pruning and late move reductions together. With either one off after `f6f2`, the mate in three is found at depth 7, with the table off and on.
+- Without the windows it is found at depth 7. In the traced run with the table off, another second move scores a mate in four first, so the bishop move is tested against a mate score, where no null move is tried (D-040).
+- The order of the root moves, which mattered in D-045, does not here: with the previous best move first in the repeated searches the mate is lost all the same.
+
+One position is no reason to change the search, as in D-045.
+
+The pins of the three suites and the numbers in INV-S2 were changed only after the verdict, and nothing under `src/` was changed with them. Until then these 15 oracle runs failed, and no others. The limit of 4 is not raised.
 
 | Suite | Runs | Cases |
 | :- | :- | :- |
@@ -954,10 +969,12 @@ The pins of the three suites and the numbers in INV-S2 still describe the former
 | Late quiet move | Null move and reductions | `queen_rook_knight` |
 | Late quiet move | Everything on | `three_rooks_bishop` |
 
+Spec edit (2026-12-31): INV-S2 now names the evaluations that its promise and its numbers cover: material, and the HCE with its default tables, which are the tuned ones. The suites do not run the former tables behind `TunedHCE=false`. The zugzwang numbers are now given for each evaluator: where the defender also has a piece, 2 to 4 by material as before, and 0 to 4 by the HCE. `knight_queen` is no longer named, since it is found. `three_rooks_bishop` is now also not found by the HCE. The other numbers are the same. Reason: the tuned tables are the default since the verdict above.
+
 Consequence for the tuner: it starts from `pst_tables.hpp`, so a new run is pulled towards the tuned tables. To repeat this run, use the commit named in the header, with `--fit-only`.
 
 Supersedes: in D-019, the formulas, the values, the symmetry between the wings and the formula test; in D-046, that the engine offers `Hash` and `Evaluator` only, until `TunedHCE` is removed.
 
 Rejected: a wider prior after seeing that 300 won; a second tuning run with other settings; editing single entries that look odd; adopting the tables on the prediction result alone.
 
-Revisit when: the match is decided, the small term set of D-002 is added, or the training data is regenerated.
+Revisit when: `TunedHCE` and the former tables are removed, the small term set of D-002 is added, or the training data is regenerated.
