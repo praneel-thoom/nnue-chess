@@ -973,8 +973,16 @@ Spec edit (2026-12-31): INV-S2 now names the evaluations that its promise and it
 
 Consequence for the tuner: it starts from `pst_tables.hpp`, so a new run is pulled towards the tuned tables. To repeat this run, use the commit named in the header, with `--fit-only`.
 
-Supersedes: in D-019, the formulas, the values, the symmetry between the wings and the formula test; in D-046, that the engine offers `Hash` and `Evaluator` only, until `TunedHCE` is removed.
+Removal (2027-01-01): the match is decided, so the option `TunedHCE`, `Evaluator::kUntunedHce` and `untuned_tables.hpp` are removed, as the option decision above says. The paragraphs above describe the engine that played the match.
+
+- The engine offers `Hash` and `Evaluator` only, as in D-046. `TunedHCE` is an unknown option like the names removed there: one `info string error`, and the engine plays the tuned tables (`UciText.TunedHceIsAnUnknownOption`, `UciLoop.TunedHceIsUnknownAndChangesNothing`).
+- The tuned tables, their hash test `HceTables.TunedValuesAreFrozen` and the `bench` total 2353560 do not change.
+- Removed tests: `HceTables.UntunedValuesAreFrozen`, `Hce.UntunedLiterals`, `Bench.TheUntunedTablesKeepTheFormerTotal`, and the tests of the option. The tests that ran with both sets of tables run with the tuned ones. The symmetry oracle covers material and the HCE, as before the option.
+- Spec edit: INV-S2 loses the sentence that the former tables are not covered. Its promise and its numbers do not change.
+- `sprt/configs/11-tuned-hce.conf` stays as it was played, by the rule for old configs in D-046. To repeat the match, use the engine commit in its results file.
+
+Supersedes: in D-019, the formulas, the values, the symmetry between the wings and the formula test.
 
 Rejected: a wider prior after seeing that 300 won; a second tuning run with other settings; editing single entries that look odd; adopting the tables on the prediction result alone.
 
-Revisit when: `TunedHCE` and the former tables are removed, the small term set of D-002 is added, or the training data is regenerated.
+Revisit when: the small term set of D-002 is added, or the training data is regenerated.
