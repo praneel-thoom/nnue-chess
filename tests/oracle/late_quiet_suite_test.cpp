@@ -67,7 +67,7 @@ const std::vector<LateQuietCase>& cases() {
        "g3h3",
        "g1f1",
        {"e2g2", "e2h2"},
-       {1, 4, 1, 4},
+       {1, 4, 2, 4},
        {3, 4, 3, 4}},
       {"three_rooks_bishop",
        "n7/5R2/R1b1PR2/2pP2Kb/4P3/3p3k/7B/8 w - - 0 1",
@@ -79,9 +79,13 @@ const std::vector<LateQuietCase>& cases() {
        // found at depth 7 and ends the search (the stop rule of D-015), so the mate in three is
        // not found at any depth limit. The move that failed high goes first in the last search of
        // that depth, so the key move is tested against an ordinary score, where a null move
-       // cutoff rejects it, and not against a mate score, where none is tried (D-045). An
-       // expectation like the others, not a skip.
-       {testing::kNotFound, 4, 2, 2}},
+       // cutoff rejects it, and not against a mate score, where none is tried (D-045).
+       //
+       // By the HCE, with and without a table, a mate in four ends the search as well. There the
+       // key move is the best one for a while, but with an ordinary score: the quiet second moves
+       // that mate are reduced, and a null move cutoff rejects them (D-048). Expectations like the
+       // others, not skips.
+       {testing::kNotFound, 4, testing::kNotFound, testing::kNotFound}},
   };
   return kCases;
 }
