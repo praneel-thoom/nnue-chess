@@ -978,7 +978,7 @@ Removal (2027-01-01): the match is decided, so the option `TunedHCE`, `Evaluator
 - The engine offers `Hash` and `Evaluator` only, as in D-046. `TunedHCE` is an unknown option like the names removed there: one `info string error`, and the engine plays the tuned tables (`UciText.TunedHceIsAnUnknownOption`, `UciLoop.TunedHceIsUnknownAndChangesNothing`).
 - The tuned tables, their hash test `HceTables.TunedValuesAreFrozen` and the `bench` total 2353560 do not change.
 - Removed tests: `HceTables.UntunedValuesAreFrozen`, `Hce.UntunedLiterals`, `Bench.TheUntunedTablesKeepTheFormerTotal`, and the tests of the option. The tests that ran with both sets of tables run with the tuned ones. The symmetry oracle covers material and the HCE, as before the option.
-- Spec edit: INV-S2 loses the sentence that the former tables are not covered. Its promise and its numbers do not change.
+- Spec edit: INV-S2 loses the sentence that the former tables are not covered. Its promise and its numbers do not change. Since only one set of tables is left, INV-S2 now says "the HCE with the tuned tables of D-048" instead of "the HCE with its default tables, the tuned ones of D-048".
 - `sprt/configs/11-tuned-hce.conf` stays as it was played, by the rule for old configs in D-046. The tag `sprt-11-tuned-hce` names the engine that played the match, commit 0f28031, which is not on `main`. Use it to repeat the match.
 - In `bench/results/2026-12-31-texel-tuning.txt`, the commands that read the former tables (part 2), run the removed test (part 4) or run the mate suites with their former pins (part 5) need that commit too. The tuning runs in part 1 need 04cf986, where the tuner still starts from the former tables.
 
