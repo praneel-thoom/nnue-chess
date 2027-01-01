@@ -1,0 +1,1162 @@
+# date: 2026-12-31T19:40:11-0500
+# run id: 20261231-194004-0f28031-run
+# engine commit: 0f280312b6d3395a80ab5c4a4dbfbf354dae3ea6
+# clean tree: yes
+# branch state: unmerged commit (--unmerged)
+# local origin/main: 04cf986e068881482308afca03208473bee97600
+# machine: sprt/results/2026-12-23-machine.txt; Mac17,9 Apple M5 Pro; macOS 27.0 (26A428)
+# compiler: Apple clang version 21.0.0 (clang-2100.5.3.3) (/usr/bin/c++)
+# configure: cmake -S . -B build-match -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNUE_WERROR=ON -DNNUE_BUILD_TESTS=OFF
+# bench: 2353560; HEAD's Bench: line 2353560
+# binary SHA-256: fe6410f9ca7fd6e54fe4b9876682ecdf3eb82d05115cdcb1028f04e7d367a429
+# engine uci options: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material | option name TunedHCE type check default true
+# engine Threads option: not offered
+# compliance: pass (2026-12-31); fastchess alpha 1.8.3 20261107-d7b47e8
+# fastchess pin: v1.8.3-alpha d7b47e8dec6b564aaf4cbb2922ab37e6c6761e75
+# book: UHO_Lichess_4852_v1.epd https://github.com/official-stockfish/books/raw/37751b08db745aa02babfa74056dd1168b9da803/UHO_Lichess_4852_v1.epd.zip SHA-256 7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a, 2632036 lines
+# shuffle seed: 20261223; shuffled SHA-256 d09b06330d3adbc9b4a8388f52a5e761c9c20f7f09233fe6d9731261d3d59a2e
+# config: sprt/configs/11-tuned-hce.conf
+#   test_id=11-tuned-hce
+#   engine1_name=tuned
+#   engine1_options="Evaluator=HCE Hash=16 TunedHCE=true"
+#   engine2_name=base
+#   engine2_options="Evaluator=HCE Hash=16 TunedHCE=false"
+#   limit="nodes=25000"
+#   tc=
+#   concurrency=4
+#   pairs_max=20000
+#   book_order=sequential
+#   book_start=220001
+#   sprt="elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic"
+#   adjudication="maxmoves=300"
+# command: ~/tools/fastchess/v1.8.3-alpha/fastchess -engine cmd=build-match/engine name=tuned option.Evaluator=HCE option.Hash=16 option.TunedHCE=true -engine cmd=build-match/engine name=base option.Evaluator=HCE option.Hash=16 option.TunedHCE=false -each proto=uci nodes=25000 -openings file=~/tools/books/UHO_Lichess_4852_v1.shuffled-20261223.epd format=epd order=sequential start=220001 -games 2 -rounds 20000 -repeat -concurrency 4 -maxmoves 300 -sprt elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic -report penta=true -ratinginterval 10 -pgnout file=~/nnue-chess-runs/20261231-194004-0f28031-run/games.pgn -log file=~/nnue-chess-runs/20261231-194004-0f28031-run/engines.log level=info engine=true
+# run directory: ~/nnue-chess-runs/20261231-194004-0f28031-run
+# caffeinate: caffeinate -i -w <fastchess pid>
+# watchdog: 300 s without growth of the PGN or the runner output
+# start: 2026-12-31T19:40:11-0500
+# status: running (if this is the last line, the run was interrupted; the runner output is in the run directory)
+# end: 2026-12-31T19:40:41-0500
+# wall time: 30 s
+# runner output follows, verbatim
+Started game 1 of 40000 (tuned vs base)
+Started game 4 of 40000 (base vs tuned)
+Started game 3 of 40000 (tuned vs base)
+Started game 2 of 40000 (base vs tuned)
+Finished game 2 (base vs tuned): 1-0 {White mates}
+Started game 5 of 40000 (tuned vs base)
+Finished game 1 (tuned vs base): 1-0 {White mates}
+Started game 6 of 40000 (base vs tuned)
+Finished game 4 (base vs tuned): 0-1 {Black mates}
+Finished game 5 (tuned vs base): 0-1 {Black mates}
+Started game 8 of 40000 (base vs tuned)
+Started game 7 of 40000 (tuned vs base)
+Finished game 7 (tuned vs base): 0-1 {Black mates}
+Started game 9 of 40000 (tuned vs base)
+Finished game 3 (tuned vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 10 of 40000 (base vs tuned)
+Finished game 6 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 11 of 40000 (tuned vs base)
+Finished game 8 (base vs tuned): 1-0 {White mates}
+Started game 12 of 40000 (base vs tuned)
+Finished game 9 (tuned vs base): 1-0 {White mates}
+Started game 13 of 40000 (tuned vs base)
+Finished game 10 (base vs tuned): 1-0 {White mates}
+Started game 14 of 40000 (base vs tuned)
+Finished game 11 (tuned vs base): 0-1 {Black mates}
+Started game 15 of 40000 (tuned vs base)
+Finished game 13 (tuned vs base): 1-0 {White mates}
+Started game 16 of 40000 (base vs tuned)
+Finished game 14 (base vs tuned): 1-0 {White mates}
+Started game 17 of 40000 (tuned vs base)
+Finished game 12 (base vs tuned): 0-1 {Black mates}
+Started game 18 of 40000 (base vs tuned)
+Finished game 15 (tuned vs base): 1-0 {White mates}
+Started game 19 of 40000 (tuned vs base)
+Finished game 18 (base vs tuned): 0-1 {Black mates}
+Started game 20 of 40000 (base vs tuned)
+Finished game 17 (tuned vs base): 1-0 {White mates}
+Started game 21 of 40000 (tuned vs base)
+Finished game 19 (tuned vs base): 1-0 {White mates}
+Started game 22 of 40000 (base vs tuned)
+Finished game 20 (base vs tuned): 0-1 {Black mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 38.76 +/- 150.05, nElo: 44.48 +/- 160.50
+LOS: 70.65 %, DrawRatio: 44.44 %, PairsRatio: 1.50
+Games: 18, Wins: 9, Losses: 7, Draws: 2, Points: 10.0 (55.56 %)
+Ptnml(0-2): [1, 1, 4, 1, 2], WL/DD Ratio: inf
+LLR: 0.07 (2.2%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 23 of 40000 (tuned vs base)
+Finished game 16 (base vs tuned): 0-1 {Black mates}
+Started game 24 of 40000 (base vs tuned)
+Finished game 21 (tuned vs base): 1-0 {White mates}
+Started game 25 of 40000 (tuned vs base)
+Finished game 23 (tuned vs base): 0-1 {Black mates}
+Started game 26 of 40000 (base vs tuned)
+Finished game 24 (base vs tuned): 0-1 {Black mates}
+Started game 27 of 40000 (tuned vs base)
+Finished game 22 (base vs tuned): 1-0 {White mates}
+Started game 28 of 40000 (base vs tuned)
+Finished game 28 (base vs tuned): 0-1 {Black mates}
+Started game 29 of 40000 (tuned vs base)
+Finished game 26 (base vs tuned): 1-0 {White mates}
+Started game 30 of 40000 (base vs tuned)
+Finished game 25 (tuned vs base): 1-0 {White mates}
+Started game 31 of 40000 (tuned vs base)
+Finished game 31 (tuned vs base): 1-0 {White mates}
+Started game 32 of 40000 (base vs tuned)
+Finished game 27 (tuned vs base): 1-0 {White mates}
+Started game 33 of 40000 (tuned vs base)
+Finished game 32 (base vs tuned): 1-0 {White mates}
+Started game 34 of 40000 (base vs tuned)
+Finished game 30 (base vs tuned): 1-0 {White mates}
+Started game 35 of 40000 (tuned vs base)
+Finished game 29 (tuned vs base): 1-0 {White mates}
+Started game 36 of 40000 (base vs tuned)
+Finished game 36 (base vs tuned): 0-1 {Black mates}
+Started game 37 of 40000 (tuned vs base)
+Finished game 34 (base vs tuned): 1-0 {White mates}
+Started game 38 of 40000 (base vs tuned)
+Finished game 33 (tuned vs base): 1-0 {White mates}
+Started game 39 of 40000 (tuned vs base)
+Finished game 38 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 40 of 40000 (base vs tuned)
+Finished game 37 (tuned vs base): 1-0 {White mates}
+Started game 41 of 40000 (tuned vs base)
+Finished game 39 (tuned vs base): 1-0 {White mates}
+Started game 42 of 40000 (base vs tuned)
+Finished game 35 (tuned vs base): 1-0 {White mates}
+Started game 43 of 40000 (tuned vs base)
+Finished game 41 (tuned vs base): 1-0 {White mates}
+Started game 44 of 40000 (base vs tuned)
+Finished game 42 (base vs tuned): 0-1 {Black mates}
+Started game 45 of 40000 (tuned vs base)
+Finished game 43 (tuned vs base): 1-0 {White mates}
+Started game 46 of 40000 (base vs tuned)
+Finished game 40 (base vs tuned): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 93.17 +/- 89.81, nElo: 117.39 +/- 105.07
+LOS: 98.57 %, DrawRatio: 52.38 %, PairsRatio: 4.00
+Games: 42, Wins: 25, Losses: 14, Draws: 3, Points: 26.5 (63.10 %)
+Ptnml(0-2): [1, 1, 11, 2, 6], WL/DD Ratio: inf
+LLR: 0.41 (14.0%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 47 of 40000 (tuned vs base)
+Finished game 44 (base vs tuned): 0-1 {Black mates}
+Started game 48 of 40000 (base vs tuned)
+Finished game 46 (base vs tuned): 0-1 {Black mates}
+Started game 49 of 40000 (tuned vs base)
+Finished game 47 (tuned vs base): 1-0 {White mates}
+Started game 50 of 40000 (base vs tuned)
+Finished game 49 (tuned vs base): 1-0 {White mates}
+Started game 51 of 40000 (tuned vs base)
+Finished game 51 (tuned vs base): 1-0 {White mates}
+Started game 52 of 40000 (base vs tuned)
+Finished game 45 (tuned vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 53 of 40000 (tuned vs base)
+Finished game 50 (base vs tuned): 0-1 {Black mates}
+Started game 54 of 40000 (base vs tuned)
+Finished game 53 (tuned vs base): 1-0 {White mates}
+Started game 55 of 40000 (tuned vs base)
+Finished game 54 (base vs tuned): 0-1 {Black mates}
+Started game 56 of 40000 (base vs tuned)
+Finished game 52 (base vs tuned): 0-1 {Black mates}
+Started game 57 of 40000 (tuned vs base)
+Finished game 48 (base vs tuned): 1/2-1/2 {Draw by fifty moves rule}
+Started game 58 of 40000 (base vs tuned)
+Finished game 55 (tuned vs base): 0-1 {Black mates}
+Started game 59 of 40000 (tuned vs base)
+Finished game 56 (base vs tuned): 1-0 {White mates}
+Started game 60 of 40000 (base vs tuned)
+Finished game 58 (base vs tuned): 0-1 {Black mates}
+Started game 61 of 40000 (tuned vs base)
+Finished game 57 (tuned vs base): 1-0 {White mates}
+Started game 62 of 40000 (base vs tuned)
+Finished game 61 (tuned vs base): 0-1 {Black mates}
+Started game 63 of 40000 (tuned vs base)
+Finished game 59 (tuned vs base): 0-1 {Black mates}
+Started game 64 of 40000 (base vs tuned)
+Finished game 60 (base vs tuned): 0-1 {Black mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 126.97 +/- 86.51, nElo: 144.83 +/- 87.91
+LOS: 99.94 %, DrawRatio: 40.00 %, PairsRatio: 5.00
+Games: 60, Wins: 38, Losses: 17, Draws: 5, Points: 40.5 (67.50 %)
+Ptnml(0-2): [2, 1, 12, 4, 11], WL/DD Ratio: inf
+LLR: 0.60 (20.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 65 of 40000 (tuned vs base)
+Finished game 62 (base vs tuned): 0-1 {Black mates}
+Started game 66 of 40000 (base vs tuned)
+Finished game 64 (base vs tuned): 0-1 {Black mates}
+Started game 67 of 40000 (tuned vs base)
+Finished game 63 (tuned vs base): 0-1 {Black mates}
+Started game 68 of 40000 (base vs tuned)
+Finished game 68 (base vs tuned): 0-1 {Black mates}
+Started game 69 of 40000 (tuned vs base)
+Finished game 67 (tuned vs base): 0-1 {Black mates}
+Started game 70 of 40000 (base vs tuned)
+Finished game 65 (tuned vs base): 1-0 {White mates}
+Started game 71 of 40000 (tuned vs base)
+Finished game 70 (base vs tuned): 0-1 {Black mates}
+Started game 72 of 40000 (base vs tuned)
+Finished game 66 (base vs tuned): 0-1 {Black mates}
+Started game 73 of 40000 (tuned vs base)
+Finished game 71 (tuned vs base): 0-1 {Black mates}
+Started game 74 of 40000 (base vs tuned)
+Finished game 73 (tuned vs base): 1-0 {White mates}
+Started game 75 of 40000 (tuned vs base)
+Finished game 72 (base vs tuned): 0-1 {Black mates}
+Started game 76 of 40000 (base vs tuned)
+Finished game 74 (base vs tuned): 1-0 {White mates}
+Started game 77 of 40000 (tuned vs base)
+Finished game 69 (tuned vs base): 1-0 {White mates}
+Started game 78 of 40000 (base vs tuned)
+Finished game 77 (tuned vs base): 1-0 {White mates}
+Started game 79 of 40000 (tuned vs base)
+Finished game 76 (base vs tuned): 1-0 {White mates}
+Started game 80 of 40000 (base vs tuned)
+Finished game 78 (base vs tuned): 0-1 {Black mates}
+Started game 81 of 40000 (tuned vs base)
+Finished game 75 (tuned vs base): 0-1 {Black mates}
+Started game 82 of 40000 (base vs tuned)
+Finished game 79 (tuned vs base): 0-1 {Black mates}
+Started game 83 of 40000 (tuned vs base)
+Finished game 80 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 107.54 +/- 73.59, nElo: 120.76 +/- 76.13
+LOS: 99.91 %, DrawRatio: 42.50 %, PairsRatio: 3.60
+Games: 80, Wins: 49, Losses: 25, Draws: 6, Points: 52.0 (65.00 %)
+Ptnml(0-2): [3, 2, 17, 4, 14], WL/DD Ratio: inf
+LLR: 0.72 (24.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 84 of 40000 (base vs tuned)
+Finished game 81 (tuned vs base): 0-1 {Black mates}
+Started game 85 of 40000 (tuned vs base)
+Finished game 82 (base vs tuned): 0-1 {Black mates}
+Started game 86 of 40000 (base vs tuned)
+Finished game 84 (base vs tuned): 0-1 {Black mates}
+Started game 87 of 40000 (tuned vs base)
+Finished game 85 (tuned vs base): 1-0 {White mates}
+Started game 88 of 40000 (base vs tuned)
+Finished game 83 (tuned vs base): 0-1 {Black mates}
+Started game 89 of 40000 (tuned vs base)
+Finished game 86 (base vs tuned): 1-0 {White mates}
+Started game 90 of 40000 (base vs tuned)
+Finished game 87 (tuned vs base): 1-0 {White mates}
+Started game 91 of 40000 (tuned vs base)
+Finished game 90 (base vs tuned): 0-1 {Black mates}
+Started game 92 of 40000 (base vs tuned)
+Finished game 89 (tuned vs base): 0-1 {Black mates}
+Started game 93 of 40000 (tuned vs base)
+Finished game 88 (base vs tuned): 0-1 {Black mates}
+Started game 94 of 40000 (base vs tuned)
+Finished game 93 (tuned vs base): 0-1 {Black mates}
+Started game 95 of 40000 (tuned vs base)
+Finished game 91 (tuned vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 96 of 40000 (base vs tuned)
+Finished game 92 (base vs tuned): 0-1 {Black mates}
+Started game 97 of 40000 (tuned vs base)
+Finished game 94 (base vs tuned): 1-0 {White mates}
+Started game 98 of 40000 (base vs tuned)
+Finished game 95 (tuned vs base): 0-1 {Black mates}
+Started game 99 of 40000 (tuned vs base)
+Finished game 97 (tuned vs base): 1-0 {White mates}
+Started game 100 of 40000 (base vs tuned)
+Finished game 99 (tuned vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 101 of 40000 (tuned vs base)
+Finished game 96 (base vs tuned): 0-1 {Black mates}
+Started game 102 of 40000 (base vs tuned)
+Finished game 98 (base vs tuned): 1-0 {White mates}
+Started game 103 of 40000 (tuned vs base)
+Finished game 100 (base vs tuned): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 85.04 +/- 62.29, nElo: 97.94 +/- 68.10
+LOS: 99.76 %, DrawRatio: 46.00 %, PairsRatio: 2.86
+Games: 100, Wins: 58, Losses: 34, Draws: 8, Points: 62.0 (62.00 %)
+Ptnml(0-2): [4, 3, 23, 5, 15], WL/DD Ratio: inf
+LLR: 0.78 (26.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 104 of 40000 (base vs tuned)
+Finished game 102 (base vs tuned): 1-0 {White mates}
+Started game 105 of 40000 (tuned vs base)
+Finished game 101 (tuned vs base): 1-0 {White mates}
+Started game 106 of 40000 (base vs tuned)
+Finished game 104 (base vs tuned): 1-0 {White mates}
+Started game 107 of 40000 (tuned vs base)
+Finished game 103 (tuned vs base): 1-0 {White mates}
+Started game 108 of 40000 (base vs tuned)
+Finished game 106 (base vs tuned): 0-1 {Black mates}
+Started game 109 of 40000 (tuned vs base)
+Finished game 107 (tuned vs base): 1-0 {White mates}
+Started game 110 of 40000 (base vs tuned)
+Finished game 108 (base vs tuned): 1-0 {White mates}
+Started game 111 of 40000 (tuned vs base)
+Finished game 105 (tuned vs base): 0-1 {Black mates}
+Started game 112 of 40000 (base vs tuned)
+Finished game 109 (tuned vs base): 1-0 {White mates}
+Started game 113 of 40000 (tuned vs base)
+Finished game 111 (tuned vs base): 1-0 {White mates}
+Started game 114 of 40000 (base vs tuned)
+Finished game 110 (base vs tuned): 1-0 {White mates}
+Started game 115 of 40000 (tuned vs base)
+Finished game 113 (tuned vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 116 of 40000 (base vs tuned)
+Finished game 114 (base vs tuned): 0-1 {Black mates}
+Started game 117 of 40000 (tuned vs base)
+Finished game 112 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 118 of 40000 (base vs tuned)
+Finished game 115 (tuned vs base): 0-1 {Black mates}
+Started game 119 of 40000 (tuned vs base)
+Finished game 116 (base vs tuned): 0-1 {Black mates}
+Started game 120 of 40000 (base vs tuned)
+Finished game 117 (tuned vs base): 1-0 {White mates}
+Started game 121 of 40000 (tuned vs base)
+Finished game 118 (base vs tuned): 0-1 {Black mates}
+Started game 122 of 40000 (base vs tuned)
+Finished game 119 (tuned vs base): 1-0 {White mates}
+Started game 123 of 40000 (tuned vs base)
+Finished game 120 (base vs tuned): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 82.59 +/- 53.12, nElo: 101.25 +/- 62.16
+LOS: 99.93 %, DrawRatio: 50.00 %, PairsRatio: 3.29
+Games: 120, Wins: 69, Losses: 41, Draws: 10, Points: 74.0 (61.67 %)
+Ptnml(0-2): [4, 3, 30, 7, 16], WL/DD Ratio: inf
+LLR: 1.01 (34.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 124 of 40000 (base vs tuned)
+Finished game 123 (tuned vs base): 1-0 {White mates}
+Started game 125 of 40000 (tuned vs base)
+Finished game 122 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 126 of 40000 (base vs tuned)
+Finished game 121 (tuned vs base): 1-0 {White mates}
+Started game 127 of 40000 (tuned vs base)
+Finished game 124 (base vs tuned): 1-0 {White mates}
+Started game 128 of 40000 (base vs tuned)
+Finished game 125 (tuned vs base): 1-0 {White mates}
+Started game 129 of 40000 (tuned vs base)
+Finished game 126 (base vs tuned): 0-1 {Black mates}
+Started game 130 of 40000 (base vs tuned)
+Finished game 127 (tuned vs base): 1/2-1/2 {Draw by insufficient mating material}
+Started game 131 of 40000 (tuned vs base)
+Finished game 128 (base vs tuned): 0-1 {Black mates}
+Started game 132 of 40000 (base vs tuned)
+Finished game 130 (base vs tuned): 0-1 {Black mates}
+Started game 133 of 40000 (tuned vs base)
+Finished game 131 (tuned vs base): 0-1 {Black mates}
+Started game 134 of 40000 (base vs tuned)
+Finished game 129 (tuned vs base): 1-0 {White mates}
+Started game 135 of 40000 (tuned vs base)
+Finished game 133 (tuned vs base): 0-1 {Black mates}
+Started game 136 of 40000 (base vs tuned)
+Finished game 135 (tuned vs base): 1-0 {White mates}
+Started game 137 of 40000 (tuned vs base)
+Finished game 132 (base vs tuned): 0-1 {Black mates}
+Started game 138 of 40000 (base vs tuned)
+Finished game 136 (base vs tuned): 0-1 {Black mates}
+Started game 139 of 40000 (tuned vs base)
+Finished game 134 (base vs tuned): 1-0 {White mates}
+Started game 140 of 40000 (base vs tuned)
+Finished game 137 (tuned vs base): 1-0 {White mates}
+Started game 141 of 40000 (tuned vs base)
+Finished game 138 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 142 of 40000 (base vs tuned)
+Finished game 140 (base vs tuned): 0-1 {Black mates}
+Started game 143 of 40000 (tuned vs base)
+Finished game 141 (tuned vs base): 0-1 {Black mates}
+Started game 144 of 40000 (base vs tuned)
+Finished game 139 (tuned vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 94.05 +/- 50.99, nElo: 112.39 +/- 57.55
+LOS: 99.99 %, DrawRatio: 45.71 %, PairsRatio: 3.75
+Games: 140, Wins: 82, Losses: 45, Draws: 13, Points: 88.5 (63.21 %)
+Ptnml(0-2): [5, 3, 32, 10, 20], WL/DD Ratio: inf
+LLR: 1.23 (41.8%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 145 of 40000 (tuned vs base)
+Finished game 143 (tuned vs base): 0-1 {Black mates}
+Started game 146 of 40000 (base vs tuned)
+Finished game 142 (base vs tuned): 1-0 {White mates}
+Started game 147 of 40000 (tuned vs base)
+Finished game 145 (tuned vs base): 0-1 {Black mates}
+Started game 148 of 40000 (base vs tuned)
+Finished game 147 (tuned vs base): 1-0 {White mates}
+Started game 149 of 40000 (tuned vs base)
+Finished game 148 (base vs tuned): 1-0 {White mates}
+Started game 150 of 40000 (base vs tuned)
+Finished game 149 (tuned vs base): 0-1 {Black mates}
+Started game 151 of 40000 (tuned vs base)
+Finished game 144 (base vs tuned): 1/2-1/2 {Draw by fifty moves rule}
+Started game 152 of 40000 (base vs tuned)
+Finished game 150 (base vs tuned): 1-0 {White mates}
+Started game 153 of 40000 (tuned vs base)
+Finished game 151 (tuned vs base): 1-0 {White mates}
+Started game 154 of 40000 (base vs tuned)
+Finished game 146 (base vs tuned): 1/2-1/2 {Draw by fifty moves rule}
+Started game 155 of 40000 (tuned vs base)
+Finished game 153 (tuned vs base): 0-1 {Black mates}
+Started game 156 of 40000 (base vs tuned)
+Finished game 152 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 157 of 40000 (tuned vs base)
+Finished game 154 (base vs tuned): 1-0 {White mates}
+Started game 158 of 40000 (base vs tuned)
+Finished game 155 (tuned vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 159 of 40000 (tuned vs base)
+Finished game 157 (tuned vs base): 1-0 {White mates}
+Started game 160 of 40000 (base vs tuned)
+Finished game 156 (base vs tuned): 1-0 {White mates}
+Started game 161 of 40000 (tuned vs base)
+Finished game 158 (base vs tuned): 0-1 {Black mates}
+Started game 162 of 40000 (base vs tuned)
+Finished game 162 (base vs tuned): 0-1 {Black mates}
+Started game 163 of 40000 (tuned vs base)
+Finished game 160 (base vs tuned): 1-0 {White mates}
+Started game 164 of 40000 (base vs tuned)
+Finished game 163 (tuned vs base): 1-0 {White mates}
+Started game 165 of 40000 (tuned vs base)
+Finished game 161 (tuned vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 166 of 40000 (base vs tuned)
+Finished game 166 (base vs tuned): 0-1 {Black mates}
+Started game 167 of 40000 (tuned vs base)
+Finished game 164 (base vs tuned): 1-0 {White mates}
+Started game 168 of 40000 (base vs tuned)
+Finished game 168 (base vs tuned): 0-1 {Black mates}
+Started game 169 of 40000 (tuned vs base)
+Finished game 159 (tuned vs base): 1/2-1/2 {Draw by fifty moves rule}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 66.47 +/- 48.15, nElo: 75.75 +/- 53.17
+LOS: 99.74 %, DrawRatio: 41.46 %, PairsRatio: 2.20
+Games: 164, Wins: 88, Losses: 57, Draws: 19, Points: 97.5 (59.45 %)
+Ptnml(0-2): [8, 7, 34, 12, 21], WL/DD Ratio: inf
+LLR: 1.01 (34.2%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 170 of 40000 (base vs tuned)
+Finished game 165 (tuned vs base): 0-1 {Black mates}
+Started game 171 of 40000 (tuned vs base)
+Finished game 171 (tuned vs base): 1-0 {White mates}
+Started game 172 of 40000 (base vs tuned)
+Finished game 167 (tuned vs base): 0-1 {Black mates}
+Started game 173 of 40000 (tuned vs base)
+Finished game 170 (base vs tuned): 1-0 {White mates}
+Started game 174 of 40000 (base vs tuned)
+Finished game 169 (tuned vs base): 1-0 {White mates}
+Started game 175 of 40000 (tuned vs base)
+Finished game 174 (base vs tuned): 1-0 {White mates}
+Started game 176 of 40000 (base vs tuned)
+Finished game 173 (tuned vs base): 1-0 {White mates}
+Started game 177 of 40000 (tuned vs base)
+Finished game 172 (base vs tuned): 1-0 {White mates}
+Started game 178 of 40000 (base vs tuned)
+Finished game 175 (tuned vs base): 1-0 {White mates}
+Started game 179 of 40000 (tuned vs base)
+Finished game 176 (base vs tuned): 1-0 {White mates}
+Started game 180 of 40000 (base vs tuned)
+Finished game 177 (tuned vs base): 1-0 {White mates}
+Started game 181 of 40000 (tuned vs base)
+Finished game 178 (base vs tuned): 0-1 {Black mates}
+Started game 182 of 40000 (base vs tuned)
+Finished game 179 (tuned vs base): 0-1 {Black mates}
+Started game 183 of 40000 (tuned vs base)
+Finished game 180 (base vs tuned): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 60.44 +/- 45.12, nElo: 69.79 +/- 50.76
+LOS: 99.65 %, DrawRatio: 44.44 %, PairsRatio: 2.12
+Games: 180, Wins: 96, Losses: 65, Draws: 19, Points: 105.5 (58.61 %)
+Ptnml(0-2): [9, 7, 40, 12, 22], WL/DD Ratio: inf
+LLR: 1.03 (35.1%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 184 of 40000 (base vs tuned)
+Finished game 181 (tuned vs base): 1-0 {White mates}
+Started game 185 of 40000 (tuned vs base)
+Finished game 182 (base vs tuned): 1-0 {White mates}
+Started game 186 of 40000 (base vs tuned)
+Finished game 185 (tuned vs base): 1-0 {White mates}
+Started game 187 of 40000 (tuned vs base)
+Finished game 183 (tuned vs base): 0-1 {Black mates}
+Started game 188 of 40000 (base vs tuned)
+Finished game 184 (base vs tuned): 1-0 {White mates}
+Started game 189 of 40000 (tuned vs base)
+Finished game 186 (base vs tuned): 1-0 {White mates}
+Started game 190 of 40000 (base vs tuned)
+Finished game 188 (base vs tuned): 0-1 {Black mates}
+Started game 191 of 40000 (tuned vs base)
+Finished game 187 (tuned vs base): 0-1 {Black mates}
+Started game 192 of 40000 (base vs tuned)
+Finished game 189 (tuned vs base): 1-0 {White mates}
+Started game 193 of 40000 (tuned vs base)
+Finished game 191 (tuned vs base): 1-0 {White mates}
+Started game 194 of 40000 (base vs tuned)
+Finished game 190 (base vs tuned): 1-0 {White mates}
+Started game 195 of 40000 (tuned vs base)
+Finished game 192 (base vs tuned): 1-0 {White mates}
+Started game 196 of 40000 (base vs tuned)
+Finished game 196 (base vs tuned): 0-1 {Black mates}
+Started game 197 of 40000 (tuned vs base)
+Finished game 195 (tuned vs base): 0-1 {Black mates}
+Started game 198 of 40000 (base vs tuned)
+Finished game 197 (tuned vs base): 1-0 {White mates}
+Started game 199 of 40000 (tuned vs base)
+Finished game 194 (base vs tuned): 0-1 {Black mates}
+Started game 200 of 40000 (base vs tuned)
+Finished game 193 (tuned vs base): 0-1 {Black mates}
+Started game 201 of 40000 (tuned vs base)
+Finished game 200 (base vs tuned): 0-1 {Black mates}
+Started game 202 of 40000 (base vs tuned)
+Finished game 201 (tuned vs base): 1-0 {White mates}
+Started game 203 of 40000 (tuned vs base)
+Finished game 199 (tuned vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 54.85 +/- 42.13, nElo: 64.39 +/- 48.39
+LOS: 99.54 %, DrawRatio: 47.47 %, PairsRatio: 2.06
+Games: 198, Wins: 105, Losses: 74, Draws: 19, Points: 114.5 (57.83 %)
+Ptnml(0-2): [10, 7, 47, 12, 23], WL/DD Ratio: inf
+LLR: 1.07 (36.2%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 204 of 40000 (base vs tuned)
+Finished game 203 (tuned vs base): 1-0 {White mates}
+Started game 205 of 40000 (tuned vs base)
+Finished game 198 (base vs tuned): 0-1 {Black mates}
+Started game 206 of 40000 (base vs tuned)
+Finished game 202 (base vs tuned): 1-0 {White mates}
+Started game 207 of 40000 (tuned vs base)
+Finished game 206 (base vs tuned): 1-0 {White mates}
+Started game 208 of 40000 (base vs tuned)
+Finished game 207 (tuned vs base): 1-0 {White mates}
+Started game 209 of 40000 (tuned vs base)
+Finished game 204 (base vs tuned): 0-1 {Black mates}
+Started game 210 of 40000 (base vs tuned)
+Finished game 209 (tuned vs base): 1-0 {White mates}
+Started game 211 of 40000 (tuned vs base)
+Finished game 210 (base vs tuned): 1-0 {White mates}
+Started game 212 of 40000 (base vs tuned)
+Finished game 205 (tuned vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 213 of 40000 (tuned vs base)
+Finished game 208 (base vs tuned): 0-1 {Black mates}
+Started game 214 of 40000 (base vs tuned)
+Finished game 212 (base vs tuned): 0-1 {Black mates}
+Started game 215 of 40000 (tuned vs base)
+Finished game 213 (tuned vs base): 1-0 {White mates}
+Started game 216 of 40000 (base vs tuned)
+Finished game 211 (tuned vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 217 of 40000 (tuned vs base)
+Finished game 214 (base vs tuned): 0-1 {Black mates}
+Started game 218 of 40000 (base vs tuned)
+Finished game 215 (tuned vs base): 0-1 {Black mates}
+Started game 219 of 40000 (tuned vs base)
+Finished game 216 (base vs tuned): 0-1 {Black mates}
+Started game 220 of 40000 (base vs tuned)
+Finished game 218 (base vs tuned): 1-0 {White mates}
+Started game 221 of 40000 (tuned vs base)
+Finished game 217 (tuned vs base): 1-0 {White mates}
+Started game 222 of 40000 (base vs tuned)
+Finished game 219 (tuned vs base): 1-0 {White mates}
+Started game 223 of 40000 (tuned vs base)
+Finished game 220 (base vs tuned): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 62.25 +/- 40.00, nElo: 73.34 +/- 45.91
+LOS: 99.91 %, DrawRatio: 47.27 %, PairsRatio: 2.22
+Games: 220, Wins: 119, Losses: 80, Draws: 21, Points: 129.5 (58.86 %)
+Ptnml(0-2): [10, 8, 52, 13, 27], WL/DD Ratio: inf
+LLR: 1.35 (46.0%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 224 of 40000 (base vs tuned)
+Finished game 221 (tuned vs base): 0-1 {Black mates}
+Started game 225 of 40000 (tuned vs base)
+Finished game 223 (tuned vs base): 1-0 {White mates}
+Started game 226 of 40000 (base vs tuned)
+Finished game 222 (base vs tuned): 0-1 {Black mates}
+Started game 227 of 40000 (tuned vs base)
+Finished game 224 (base vs tuned): 1-0 {White mates}
+Started game 228 of 40000 (base vs tuned)
+Finished game 227 (tuned vs base): 1-0 {White mates}
+Started game 229 of 40000 (tuned vs base)
+Finished game 229 (tuned vs base): 1-0 {White mates}
+Started game 230 of 40000 (base vs tuned)
+Finished game 226 (base vs tuned): 0-1 {Black mates}
+Started game 231 of 40000 (tuned vs base)
+Finished game 225 (tuned vs base): 1-0 {White mates}
+Started game 232 of 40000 (base vs tuned)
+Finished game 231 (tuned vs base): 1-0 {White mates}
+Started game 233 of 40000 (tuned vs base)
+Finished game 228 (base vs tuned): 1-0 {White mates}
+Started game 234 of 40000 (base vs tuned)
+Finished game 232 (base vs tuned): 1-0 {White mates}
+Started game 235 of 40000 (tuned vs base)
+Finished game 234 (base vs tuned): 0-1 {Black mates}
+Started game 236 of 40000 (base vs tuned)
+Finished game 230 (base vs tuned): 1-0 {White mates}
+Started game 237 of 40000 (tuned vs base)
+Finished game 233 (tuned vs base): 1-0 {White mates}
+Started game 238 of 40000 (base vs tuned)
+Finished game 238 (base vs tuned): 0-1 {Black mates}
+Started game 239 of 40000 (tuned vs base)
+Finished game 235 (tuned vs base): 0-1 {Black mates}
+Started game 240 of 40000 (base vs tuned)
+Finished game 237 (tuned vs base): 0-1 {Black mates}
+Started game 241 of 40000 (tuned vs base)
+Finished game 240 (base vs tuned): 0-1 {Black mates}
+Started game 242 of 40000 (base vs tuned)
+Finished game 241 (tuned vs base): 0-1 {Black mates}
+Started game 243 of 40000 (tuned vs base)
+Finished game 236 (base vs tuned): 1-0 {White mates}
+Started game 244 of 40000 (base vs tuned)
+Finished game 243 (tuned vs base): 1-0 {White mates}
+Started game 245 of 40000 (tuned vs base)
+Finished game 239 (tuned vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 62.93 +/- 38.35, nElo: 74.05 +/- 43.96
+LOS: 99.95 %, DrawRatio: 48.33 %, PairsRatio: 2.26
+Games: 240, Wins: 131, Losses: 88, Draws: 21, Points: 141.5 (58.96 %)
+Ptnml(0-2): [11, 8, 58, 13, 30], WL/DD Ratio: inf
+LLR: 1.49 (50.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 246 of 40000 (base vs tuned)
+Finished game 245 (tuned vs base): 0-1 {Black mates}
+Started game 247 of 40000 (tuned vs base)
+Finished game 242 (base vs tuned): 0-1 {Black mates}
+Started game 248 of 40000 (base vs tuned)
+Finished game 244 (base vs tuned): 0-1 {Black mates}
+Started game 249 of 40000 (tuned vs base)
+Finished game 248 (base vs tuned): 1-0 {White mates}
+Started game 250 of 40000 (base vs tuned)
+Finished game 246 (base vs tuned): 1-0 {White mates}
+Started game 251 of 40000 (tuned vs base)
+Finished game 249 (tuned vs base): 1-0 {White mates}
+Started game 252 of 40000 (base vs tuned)
+Finished game 247 (tuned vs base): 1-0 {White mates}
+Started game 253 of 40000 (tuned vs base)
+Finished game 250 (base vs tuned): 0-1 {Black mates}
+Started game 254 of 40000 (base vs tuned)
+Finished game 252 (base vs tuned): 1-0 {White mates}
+Started game 255 of 40000 (tuned vs base)
+Finished game 253 (tuned vs base): 0-1 {Black mates}
+Started game 256 of 40000 (base vs tuned)
+Finished game 255 (tuned vs base): 1-0 {White mates}
+Started game 257 of 40000 (tuned vs base)
+Finished game 254 (base vs tuned): 0-1 {Black mates}
+Started game 258 of 40000 (base vs tuned)
+Finished game 251 (tuned vs base): 1-0 {White mates}
+Started game 259 of 40000 (tuned vs base)
+Finished game 257 (tuned vs base): 1-0 {White mates}
+Started game 260 of 40000 (base vs tuned)
+Finished game 256 (base vs tuned): 0-1 {Black mates}
+Started game 261 of 40000 (tuned vs base)
+Finished game 261 (tuned vs base): 1-0 {White mates}
+Started game 262 of 40000 (base vs tuned)
+Finished game 259 (tuned vs base): 1-0 {White mates}
+Started game 263 of 40000 (tuned vs base)
+Finished game 260 (base vs tuned): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 64.01 +/- 37.17, nElo: 74.97 +/- 42.39
+LOS: 99.97 %, DrawRatio: 48.84 %, PairsRatio: 2.30
+Games: 258, Wins: 142, Losses: 95, Draws: 21, Points: 152.5 (59.11 %)
+Ptnml(0-2): [12, 8, 63, 13, 33], WL/DD Ratio: inf
+LLR: 1.61 (54.8%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 264 of 40000 (base vs tuned)
+Finished game 262 (base vs tuned): 0-1 {Black mates}
+Started game 265 of 40000 (tuned vs base)
+Finished game 263 (tuned vs base): 1-0 {White mates}
+Started game 266 of 40000 (base vs tuned)
+Finished game 264 (base vs tuned): 0-1 {Black mates}
+Started game 267 of 40000 (tuned vs base)
+Finished game 258 (base vs tuned): 1/2-1/2 {Draw by fifty moves rule}
+Started game 268 of 40000 (base vs tuned)
+Finished game 266 (base vs tuned): 1-0 {White mates}
+Started game 269 of 40000 (tuned vs base)
+Finished game 265 (tuned vs base): 0-1 {Black mates}
+Started game 270 of 40000 (base vs tuned)
+Finished game 267 (tuned vs base): 1-0 {White mates}
+Started game 271 of 40000 (tuned vs base)
+Finished game 268 (base vs tuned): 0-1 {Black mates}
+Started game 272 of 40000 (base vs tuned)
+Finished game 269 (tuned vs base): 1-0 {White mates}
+Started game 273 of 40000 (tuned vs base)
+Finished game 270 (base vs tuned): 0-1 {Black mates}
+Started game 274 of 40000 (base vs tuned)
+Finished game 271 (tuned vs base): 1-0 {White mates}
+Started game 275 of 40000 (tuned vs base)
+Finished game 273 (tuned vs base): 1-0 {White mates}
+Started game 276 of 40000 (base vs tuned)
+Finished game 272 (base vs tuned): 1-0 {White mates}
+Started game 277 of 40000 (tuned vs base)
+Finished game 274 (base vs tuned): 0-1 {Black mates}
+Started game 278 of 40000 (base vs tuned)
+Finished game 276 (base vs tuned): 0-1 {Black mates}
+Started game 279 of 40000 (tuned vs base)
+Finished game 275 (tuned vs base): 0-1 {Black mates}
+Started game 280 of 40000 (base vs tuned)
+Finished game 279 (tuned vs base): 1-0 {White mates}
+Started game 281 of 40000 (tuned vs base)
+Finished game 278 (base vs tuned): 0-1 {Black mates}
+Started game 282 of 40000 (base vs tuned)
+Finished game 277 (tuned vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 283 of 40000 (tuned vs base)
+Finished game 280 (base vs tuned): 0-1 {Black mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 74.32 +/- 36.69, nElo: 85.32 +/- 40.70
+LOS: 100.00 %, DrawRatio: 46.43 %, PairsRatio: 2.57
+Games: 280, Wins: 158, Losses: 99, Draws: 23, Points: 169.5 (60.54 %)
+Ptnml(0-2): [13, 8, 65, 15, 39], WL/DD Ratio: inf
+LLR: 1.93 (65.5%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 284 of 40000 (base vs tuned)
+Finished game 281 (tuned vs base): 0-1 {Black mates}
+Started game 285 of 40000 (tuned vs base)
+Finished game 282 (base vs tuned): 1-0 {White mates}
+Started game 286 of 40000 (base vs tuned)
+Finished game 284 (base vs tuned): 0-1 {Black mates}
+Started game 287 of 40000 (tuned vs base)
+Finished game 283 (tuned vs base): 1-0 {White mates}
+Started game 288 of 40000 (base vs tuned)
+Finished game 287 (tuned vs base): 1-0 {White mates}
+Started game 289 of 40000 (tuned vs base)
+Finished game 285 (tuned vs base): 0-1 {Black mates}
+Started game 290 of 40000 (base vs tuned)
+Finished game 286 (base vs tuned): 0-1 {Black mates}
+Started game 291 of 40000 (tuned vs base)
+Finished game 289 (tuned vs base): 1-0 {White mates}
+Started game 292 of 40000 (base vs tuned)
+Finished game 290 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 293 of 40000 (tuned vs base)
+Finished game 291 (tuned vs base): 0-1 {Black mates}
+Started game 294 of 40000 (base vs tuned)
+Finished game 294 (base vs tuned): 0-1 {Black mates}
+Started game 295 of 40000 (tuned vs base)
+Finished game 288 (base vs tuned): 1/2-1/2 {Draw by fifty moves rule}
+Started game 296 of 40000 (base vs tuned)
+Finished game 292 (base vs tuned): 0-1 {Black mates}
+Started game 297 of 40000 (tuned vs base)
+Finished game 295 (tuned vs base): 0-1 {Black mates}
+Started game 298 of 40000 (base vs tuned)
+Finished game 297 (tuned vs base): 1-0 {White mates}
+Started game 299 of 40000 (tuned vs base)
+Finished game 293 (tuned vs base): 0-1 {Black mates}
+Started game 300 of 40000 (base vs tuned)
+Finished game 298 (base vs tuned): 0-1 {Black mates}
+Started game 301 of 40000 (tuned vs base)
+Finished game 296 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 302 of 40000 (base vs tuned)
+Finished game 300 (base vs tuned): 1-0 {White mates}
+Started game 303 of 40000 (tuned vs base)
+Finished game 299 (tuned vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 72.85 +/- 35.34, nElo: 83.78 +/- 39.32
+LOS: 100.00 %, DrawRatio: 46.00 %, PairsRatio: 2.52
+Games: 300, Wins: 168, Losses: 106, Draws: 26, Points: 181.0 (60.33 %)
+Ptnml(0-2): [14, 9, 69, 17, 41], WL/DD Ratio: inf
+LLR: 2.03 (69.1%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 304 of 40000 (base vs tuned)
+Finished game 304 (base vs tuned): 1-0 {White mates}
+Started game 305 of 40000 (tuned vs base)
+Finished game 302 (base vs tuned): 1-0 {White mates}
+Started game 306 of 40000 (base vs tuned)
+Finished game 301 (tuned vs base): 1-0 {White mates}
+Started game 307 of 40000 (tuned vs base)
+Finished game 303 (tuned vs base): 0-1 {Black mates}
+Started game 308 of 40000 (base vs tuned)
+Finished game 307 (tuned vs base): 0-1 {Black mates}
+Started game 309 of 40000 (tuned vs base)
+Finished game 305 (tuned vs base): 0-1 {Black mates}
+Started game 310 of 40000 (base vs tuned)
+Finished game 306 (base vs tuned): 1-0 {White mates}
+Started game 311 of 40000 (tuned vs base)
+Finished game 311 (tuned vs base): 0-1 {Black mates}
+Started game 312 of 40000 (base vs tuned)
+Finished game 308 (base vs tuned): 1-0 {White mates}
+Started game 313 of 40000 (tuned vs base)
+Finished game 309 (tuned vs base): 1-0 {White mates}
+Started game 314 of 40000 (base vs tuned)
+Finished game 310 (base vs tuned): 0-1 {Black mates}
+Started game 315 of 40000 (tuned vs base)
+Finished game 314 (base vs tuned): 0-1 {Black mates}
+Started game 316 of 40000 (base vs tuned)
+Finished game 312 (base vs tuned): 0-1 {Black mates}
+Started game 317 of 40000 (tuned vs base)
+Finished game 316 (base vs tuned): 0-1 {Black mates}
+Started game 318 of 40000 (base vs tuned)
+Finished game 318 (base vs tuned): 0-1 {Black mates}
+Started game 319 of 40000 (tuned vs base)
+Finished game 315 (tuned vs base): 1-0 {White mates}
+Started game 320 of 40000 (base vs tuned)
+Finished game 317 (tuned vs base): 0-1 {Black mates}
+Started game 321 of 40000 (tuned vs base)
+Finished game 313 (tuned vs base): 0-1 {Black mates}
+Started game 322 of 40000 (base vs tuned)
+Finished game 319 (tuned vs base): 0-1 {Black mates}
+Started game 323 of 40000 (tuned vs base)
+Finished game 321 (tuned vs base): 0-1 {Black mates}
+Started game 324 of 40000 (base vs tuned)
+Finished game 320 (base vs tuned): 0-1 {Black mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 65.92 +/- 34.54, nElo: 74.68 +/- 38.07
+LOS: 99.99 %, DrawRatio: 46.25 %, PairsRatio: 2.31
+Games: 320, Wins: 177, Losses: 117, Draws: 26, Points: 190.0 (59.38 %)
+Ptnml(0-2): [17, 9, 74, 17, 43], WL/DD Ratio: inf
+LLR: 1.92 (65.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 325 of 40000 (tuned vs base)
+Finished game 322 (base vs tuned): 0-1 {Black mates}
+Started game 326 of 40000 (base vs tuned)
+Finished game 323 (tuned vs base): 1-0 {White mates}
+Started game 327 of 40000 (tuned vs base)
+Finished game 324 (base vs tuned): 1-0 {White mates}
+Started game 328 of 40000 (base vs tuned)
+Finished game 326 (base vs tuned): 0-1 {Black mates}
+Started game 329 of 40000 (tuned vs base)
+Finished game 329 (tuned vs base): 1-0 {White mates}
+Started game 330 of 40000 (base vs tuned)
+Finished game 325 (tuned vs base): 1-0 {White mates}
+Started game 331 of 40000 (tuned vs base)
+Finished game 331 (tuned vs base): 1-0 {White mates}
+Started game 332 of 40000 (base vs tuned)
+Finished game 327 (tuned vs base): 1-0 {White mates}
+Started game 333 of 40000 (tuned vs base)
+Finished game 333 (tuned vs base): 1-0 {White mates}
+Started game 334 of 40000 (base vs tuned)
+Finished game 332 (base vs tuned): 1-0 {White mates}
+Started game 335 of 40000 (tuned vs base)
+Finished game 330 (base vs tuned): 1-0 {White mates}
+Started game 336 of 40000 (base vs tuned)
+Finished game 328 (base vs tuned): 1-0 {White mates}
+Started game 337 of 40000 (tuned vs base)
+Finished game 334 (base vs tuned): 0-1 {Black mates}
+Started game 338 of 40000 (base vs tuned)
+Finished game 338 (base vs tuned): 0-1 {Black mates}
+Started game 339 of 40000 (tuned vs base)
+Finished game 336 (base vs tuned): 0-1 {Black mates}
+Started game 340 of 40000 (base vs tuned)
+Finished game 335 (tuned vs base): 1-0 {White mates}
+Started game 341 of 40000 (tuned vs base)
+Finished game 337 (tuned vs base): 1-0 {White mates}
+Started game 342 of 40000 (base vs tuned)
+Finished game 340 (base vs tuned): 0-1 {Black mates}
+Started game 343 of 40000 (tuned vs base)
+Finished game 342 (base vs tuned): 0-1 {Black mates}
+Started game 344 of 40000 (base vs tuned)
+Finished game 343 (tuned vs base): 1-0 {White mates}
+Started game 345 of 40000 (tuned vs base)
+Finished game 341 (tuned vs base): 0-1 {Black mates}
+Started game 346 of 40000 (base vs tuned)
+Finished game 339 (tuned vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 72.13 +/- 33.45, nElo: 81.98 +/- 36.82
+LOS: 100.00 %, DrawRatio: 46.78 %, PairsRatio: 2.50
+Games: 342, Wins: 193, Losses: 123, Draws: 26, Points: 206.0 (60.23 %)
+Ptnml(0-2): [17, 9, 80, 17, 48], WL/DD Ratio: inf
+LLR: 2.25 (76.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 347 of 40000 (tuned vs base)
+Finished game 345 (tuned vs base): 1-0 {White mates}
+Started game 348 of 40000 (base vs tuned)
+Finished game 346 (base vs tuned): 1-0 {White mates}
+Started game 349 of 40000 (tuned vs base)
+Finished game 348 (base vs tuned): 0-1 {Black mates}
+Started game 350 of 40000 (base vs tuned)
+Finished game 347 (tuned vs base): 1-0 {White mates}
+Started game 351 of 40000 (tuned vs base)
+Finished game 349 (tuned vs base): 0-1 {Black mates}
+Started game 352 of 40000 (base vs tuned)
+Finished game 350 (base vs tuned): 0-1 {Black mates}
+Started game 353 of 40000 (tuned vs base)
+Finished game 353 (tuned vs base): 1-0 {White mates}
+Started game 354 of 40000 (base vs tuned)
+Finished game 354 (base vs tuned): 0-1 {Black mates}
+Started game 355 of 40000 (tuned vs base)
+Finished game 355 (tuned vs base): 1-0 {White mates}
+Started game 356 of 40000 (base vs tuned)
+Finished game 356 (base vs tuned): 1-0 {White mates}
+Started game 357 of 40000 (tuned vs base)
+Finished game 351 (tuned vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 358 of 40000 (base vs tuned)
+Finished game 352 (base vs tuned): 1-0 {White mates}
+Started game 359 of 40000 (tuned vs base)
+Finished game 359 (tuned vs base): 1-0 {White mates}
+Started game 360 of 40000 (base vs tuned)
+Finished game 358 (base vs tuned): 0-1 {Black mates}
+Started game 361 of 40000 (tuned vs base)
+Finished game 344 (base vs tuned): 1/2-1/2 {Draw by fifty moves rule}
+Started game 362 of 40000 (base vs tuned)
+Finished game 357 (tuned vs base): 0-1 {Black mates}
+Started game 363 of 40000 (tuned vs base)
+Finished game 361 (tuned vs base): 1-0 {White mates}
+Started game 364 of 40000 (base vs tuned)
+Finished game 360 (base vs tuned): 0-1 {Black mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 74.47 +/- 32.51, nElo: 85.02 +/- 35.89
+LOS: 100.00 %, DrawRatio: 46.67 %, PairsRatio: 2.56
+Games: 360, Wins: 204, Losses: 128, Draws: 28, Points: 218.0 (60.56 %)
+Ptnml(0-2): [17, 10, 84, 18, 51], WL/DD Ratio: inf
+LLR: 2.46 (83.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 365 of 40000 (tuned vs base)
+Finished game 362 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 366 of 40000 (base vs tuned)
+Finished game 364 (base vs tuned): 1-0 {White mates}
+Started game 367 of 40000 (tuned vs base)
+Finished game 365 (tuned vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 368 of 40000 (base vs tuned)
+Finished game 367 (tuned vs base): 1-0 {White mates}
+Started game 369 of 40000 (tuned vs base)
+Finished game 366 (base vs tuned): 1-0 {White mates}
+Started game 370 of 40000 (base vs tuned)
+Finished game 363 (tuned vs base): 1/2-1/2 {Draw by fifty moves rule}
+Started game 371 of 40000 (tuned vs base)
+Finished game 370 (base vs tuned): 1-0 {White mates}
+Started game 372 of 40000 (base vs tuned)
+Finished game 369 (tuned vs base): 1-0 {White mates}
+Started game 373 of 40000 (tuned vs base)
+Finished game 368 (base vs tuned): 1-0 {White mates}
+Started game 374 of 40000 (base vs tuned)
+Finished game 372 (base vs tuned): 0-1 {Black mates}
+Started game 375 of 40000 (tuned vs base)
+Finished game 371 (tuned vs base): 1-0 {White mates}
+Started game 376 of 40000 (base vs tuned)
+Finished game 373 (tuned vs base): 1-0 {White mates}
+Started game 377 of 40000 (tuned vs base)
+Finished game 374 (base vs tuned): 1-0 {White mates}
+Started game 378 of 40000 (base vs tuned)
+Finished game 375 (tuned vs base): 1-0 {White mates}
+Started game 379 of 40000 (tuned vs base)
+Finished game 376 (base vs tuned): 1-0 {White mates}
+Started game 380 of 40000 (base vs tuned)
+Finished game 378 (base vs tuned): 1-0 {White mates}
+Started game 381 of 40000 (tuned vs base)
+Finished game 380 (base vs tuned): 0-1 {Black mates}
+Started game 382 of 40000 (base vs tuned)
+Finished game 379 (tuned vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 73.70 +/- 31.50, nElo: 84.67 +/- 35.02
+LOS: 100.00 %, DrawRatio: 46.56 %, PairsRatio: 2.48
+Games: 378, Wins: 213, Losses: 134, Draws: 31, Points: 228.5 (60.45 %)
+Ptnml(0-2): [17, 12, 88, 19, 53], WL/DD Ratio: inf
+LLR: 2.60 (88.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 383 of 40000 (tuned vs base)
+Finished game 377 (tuned vs base): 0-1 {Black mates}
+Started game 384 of 40000 (base vs tuned)
+Finished game 381 (tuned vs base): 0-1 {Black mates}
+Started game 385 of 40000 (tuned vs base)
+Finished game 384 (base vs tuned): 0-1 {Black mates}
+Started game 386 of 40000 (base vs tuned)
+Finished game 383 (tuned vs base): 0-1 {Black mates}
+Started game 387 of 40000 (tuned vs base)
+Finished game 385 (tuned vs base): 1-0 {White mates}
+Started game 388 of 40000 (base vs tuned)
+Finished game 382 (base vs tuned): 0-1 {Black mates}
+Started game 389 of 40000 (tuned vs base)
+Finished game 387 (tuned vs base): 0-1 {Black mates}
+Started game 390 of 40000 (base vs tuned)
+Finished game 390 (base vs tuned): 0-1 {Black mates}
+Started game 391 of 40000 (tuned vs base)
+Finished game 388 (base vs tuned): 0-1 {Black mates}
+Started game 392 of 40000 (base vs tuned)
+Finished game 386 (base vs tuned): 0-1 {Black mates}
+Started game 393 of 40000 (tuned vs base)
+Finished game 389 (tuned vs base): 0-1 {Black mates}
+Started game 394 of 40000 (base vs tuned)
+Finished game 391 (tuned vs base): 1-0 {White mates}
+Started game 395 of 40000 (tuned vs base)
+Finished game 393 (tuned vs base): 1-0 {White mates}
+Started game 396 of 40000 (base vs tuned)
+Finished game 392 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 397 of 40000 (tuned vs base)
+Finished game 394 (base vs tuned): 1-0 {White mates}
+Started game 398 of 40000 (base vs tuned)
+Finished game 395 (tuned vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 399 of 40000 (tuned vs base)
+Finished game 397 (tuned vs base): 0-1 {Black mates}
+Started game 400 of 40000 (base vs tuned)
+Finished game 396 (base vs tuned): 0-1 {Black mates}
+Started game 401 of 40000 (tuned vs base)
+Finished game 398 (base vs tuned): 1-0 {White mates}
+Started game 402 of 40000 (base vs tuned)
+Finished game 400 (base vs tuned): 0-1 {Black mates}
+Started game 403 of 40000 (tuned vs base)
+Finished game 401 (tuned vs base): 1-0 {White mates}
+Started game 404 of 40000 (base vs tuned)
+Finished game 402 (base vs tuned): 0-1 {Black mates}
+Started game 405 of 40000 (tuned vs base)
+Finished game 404 (base vs tuned): 0-1 {Black mates}
+Started game 406 of 40000 (base vs tuned)
+Finished game 403 (tuned vs base): 1-0 {White mates}
+Started game 407 of 40000 (tuned vs base)
+Finished game 405 (tuned vs base): 1-0 {White mates}
+Started game 408 of 40000 (base vs tuned)
+Finished game 406 (base vs tuned): 1-0 {White mates}
+Started game 409 of 40000 (tuned vs base)
+Finished game 399 (tuned vs base): 1/2-1/2 {Draw by fifty moves rule}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 72.94 +/- 30.40, nElo: 83.73 +/- 33.80
+LOS: 100.00 %, DrawRatio: 46.31 %, PairsRatio: 2.52
+Games: 406, Wins: 228, Losses: 144, Draws: 34, Points: 245.0 (60.34 %)
+Ptnml(0-2): [19, 12, 94, 22, 56], WL/DD Ratio: inf
+LLR: 2.75 (93.4%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 410 of 40000 (base vs tuned)
+Finished game 407 (tuned vs base): 0-1 {Black mates}
+Started game 411 of 40000 (tuned vs base)
+Finished game 409 (tuned vs base): 0-1 {Black mates}
+Started game 412 of 40000 (base vs tuned)
+Finished game 411 (tuned vs base): 1-0 {White mates}
+Started game 413 of 40000 (tuned vs base)
+Finished game 410 (base vs tuned): 0-1 {Black mates}
+Started game 414 of 40000 (base vs tuned)
+Finished game 413 (tuned vs base): 0-1 {Black mates}
+Started game 415 of 40000 (tuned vs base)
+Finished game 408 (base vs tuned): 1/2-1/2 {Draw by fifty moves rule}
+Started game 416 of 40000 (base vs tuned)
+Finished game 414 (base vs tuned): 0-1 {Black mates}
+Started game 417 of 40000 (tuned vs base)
+Finished game 415 (tuned vs base): 0-1 {Black mates}
+Started game 418 of 40000 (base vs tuned)
+Finished game 416 (base vs tuned): 1-0 {White mates}
+Started game 419 of 40000 (tuned vs base)
+Finished game 418 (base vs tuned): 1-0 {White mates}
+Started game 420 of 40000 (base vs tuned)
+Finished game 412 (base vs tuned): 1/2-1/2 {Draw by fifty moves rule}
+Started game 421 of 40000 (tuned vs base)
+Finished game 417 (tuned vs base): 1-0 {White mates}
+Started game 422 of 40000 (base vs tuned)
+Finished game 419 (tuned vs base): 1-0 {White mates}
+Started game 423 of 40000 (tuned vs base)
+Finished game 420 (base vs tuned): 0-1 {Black mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 70.44 +/- 29.84, nElo: 80.83 +/- 33.23
+LOS: 100.00 %, DrawRatio: 46.19 %, PairsRatio: 2.42
+Games: 420, Wins: 234, Losses: 150, Draws: 36, Points: 252.0 (60.00 %)
+Ptnml(0-2): [20, 13, 97, 23, 57], WL/DD Ratio: inf
+LLR: 2.76 (93.6%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 424 of 40000 (base vs tuned)
+Finished game 421 (tuned vs base): 1-0 {White mates}
+Started game 425 of 40000 (tuned vs base)
+Finished game 422 (base vs tuned): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 426 of 40000 (base vs tuned)
+Finished game 423 (tuned vs base): 1-0 {White mates}
+Started game 427 of 40000 (tuned vs base)
+Finished game 424 (base vs tuned): 1-0 {White mates}
+Started game 428 of 40000 (base vs tuned)
+Finished game 425 (tuned vs base): 0-1 {Black mates}
+Started game 429 of 40000 (tuned vs base)
+Finished game 427 (tuned vs base): 1-0 {White mates}
+Started game 430 of 40000 (base vs tuned)
+Finished game 426 (base vs tuned): 1-0 {White mates}
+Started game 431 of 40000 (tuned vs base)
+Finished game 428 (base vs tuned): 1/2-1/2 {Draw by insufficient mating material}
+Started game 432 of 40000 (base vs tuned)
+Finished game 429 (tuned vs base): 0-1 {Black mates}
+Started game 433 of 40000 (tuned vs base)
+Finished game 430 (base vs tuned): 0-1 {Black mates}
+Started game 434 of 40000 (base vs tuned)
+Finished game 432 (base vs tuned): 1-0 {White mates}
+Started game 435 of 40000 (tuned vs base)
+Finished game 431 (tuned vs base): 1-0 {White mates}
+Started game 436 of 40000 (base vs tuned)
+Finished game 433 (tuned vs base): 1-0 {White mates}
+Started game 437 of 40000 (tuned vs base)
+Finished game 435 (tuned vs base): 0-1 {Black mates}
+Started game 438 of 40000 (base vs tuned)
+Finished game 436 (base vs tuned): 0-1 {Black mates}
+Started game 439 of 40000 (tuned vs base)
+Finished game 434 (base vs tuned): 1-0 {White mates}
+Started game 440 of 40000 (base vs tuned)
+Finished game 438 (base vs tuned): 0-1 {Black mates}
+Started game 441 of 40000 (tuned vs base)
+Finished game 441 (tuned vs base): 0-1 {Black mates}
+Started game 442 of 40000 (base vs tuned)
+Finished game 437 (tuned vs base): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 443 of 40000 (tuned vs base)
+Finished game 440 (base vs tuned): 1-0 {White mates}
+Started game 444 of 40000 (base vs tuned)
+Finished game 444 (base vs tuned): 0-1 {Black mates}
+Started game 445 of 40000 (tuned vs base)
+Finished game 439 (tuned vs base): 1-0 {White mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 67.97 +/- 28.75, nElo: 78.93 +/- 32.46
+LOS: 100.00 %, DrawRatio: 46.82 %, PairsRatio: 2.44
+Games: 440, Wins: 243, Losses: 158, Draws: 39, Points: 262.5 (59.66 %)
+Ptnml(0-2): [21, 13, 103, 26, 57], WL/DD Ratio: inf
+LLR: 2.84 (96.5%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+Started game 446 of 40000 (base vs tuned)
+Finished game 443 (tuned vs base): 1-0 {White mates}
+Started game 447 of 40000 (tuned vs base)
+Finished game 445 (tuned vs base): 0-1 {Black mates}
+Started game 448 of 40000 (base vs tuned)
+Finished game 446 (base vs tuned): 0-1 {Black mates}
+Started game 449 of 40000 (tuned vs base)
+Finished game 447 (tuned vs base): 1-0 {White mates}
+Started game 450 of 40000 (base vs tuned)
+Finished game 448 (base vs tuned): 0-1 {Black mates}
+--------------------------------------------------
+Results of tuned vs base (25000 nodes, NULL, 16MB, UHO_Lichess_4852_v1.shuffled-20261223.epd):
+Elo: 70.27 +/- 28.67, nElo: 81.41 +/- 32.24
+LOS: 100.00 %, DrawRatio: 46.64 %, PairsRatio: 2.50
+Games: 446, Wins: 248, Losses: 159, Draws: 39, Points: 267.5 (59.98 %)
+Ptnml(0-2): [21, 13, 104, 26, 59], WL/DD Ratio: inf
+LLR: 2.96 (100.5%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+SPRT ([0.00, 10.00]) completed - H1 was accepted
+Finished match
+Total Time: 00:00:28 (hours:minutes:seconds)
+
+# runner output ends
+# note: any Elo figure above is printed by the runner, biased by early stopping, and not an estimate
+# note: the runner prints 'H1 was accepted' whenever the last scheduled game ends inside the bounds; the verdict below comes from the LLR and the bounds
+# footer games in PGN: 447
+# footer terminations: normal 447
+# footer time forfeits: 0
+# footer illegal moves: 0
+# footer abandoned (disconnect or stall; fastchess counts crashes here): 0
+# footer unterminated in the PGN: 0
+# footer cap hits (maxmoves draws): 0
+# footer duplicate openings: 0
+# footer round to book line check: pass
+# footer population: first 223 complete pairs in completion order
+# footer pentanomial recount (LL, LD, WL, DD, WD, WW): 21, 13, 104, 0, 26, 59
+# footer pentanomial recount as Ptnml(0-2): [21, 13, 104, 26, 59]
+# footer runner Ptnml(0-2): [21, 13, 104, 26, 59]
+# footer recount equals runner counts: yes
+# footer complete pairs beyond the population: 0
+# footer complete games whose pair is incomplete, not counted: 1
+# footer   round 221 tuned-base: 0-1 (normal)
+# footer games started but not finished at the stop (not in the PGN): 3
+# footer   game 442 (base vs tuned), round 221
+# footer   game 449 (tuned vs base), round 225
+# footer   game 450 (base vs tuned), round 225
+# footer Finished game lines equal games in PGN: yes (447)
+# footer LLR bounds: (-2.9444, 2.9444)
+# footer independent LLR from runner counts: 2.958200
+# footer independent LLR from recount: 2.958200
+# footer LLR with theta solved exactly (information): 2.958199
+# footer runner LLR (printed): 2.96
+# footer uci options (engine log): base: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material | option name TunedHCE type check default true; tuned: option name Hash type spin default 16 min 1 max 1024 | option name Evaluator type combo default HCE var HCE var Material | option name TunedHCE type check default true
+# footer options sent (engine log): base: setoption name Evaluator value HCE x450, setoption name Hash value 16 x450, setoption name TunedHCE value false x450; tuned: setoption name Evaluator value HCE x450, setoption name Hash value 16 x450, setoption name TunedHCE value true x450
+# footer Threads sent: none
+# footer PGN SHA-256: cebe544844e62e8a4fbba08a1cf49bf8bcebb26cb8ee812636d724666f5eac6e
+# footer engine log SHA-256: fd4b053f9c39e3bfb2f17afe038d12b38a020e3e52c9aa7b742c384220930f95
+# footer verdict (from LLR and bounds): H1 accepted
+# footer status: valid
