@@ -83,8 +83,9 @@ const std::vector<LateQuietCase>& cases() {
        //
        // By the HCE, with and without a table, a mate in four ends the search as well. There the
        // key move is the best one for a while, but with an ordinary score: the quiet second moves
-       // that mate are reduced, and a null move cutoff rejects them (D-048). Expectations like the
-       // others, not skips.
+       // that mate are reduced, and a null move cutoff rejects them. With a table the key move is
+       // tested once more, against the mate in four, but the ordinary scores stored before answer
+       // (D-048). Expectations like the others, not skips.
        {testing::kNotFound, 4, testing::kNotFound, testing::kNotFound}},
   };
   return kCases;
