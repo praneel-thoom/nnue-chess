@@ -390,3 +390,36 @@ extra depth three_rooks_bishop base 5 material/off none material/table 4 hce/off
 # the promise of INV-S2 itself: no pruning, no reductions, aspiration windows off and on. Every case at the base depth
 # command: build/tests/mate_suite_test --gtest_filter='Suite/*:Aspiration/*WithoutPruning/*' | grep -E '\[  (PASSED|FAILED)  \]'
 [  PASSED  ] 34 tests.
+#
+# Part 6: node counts for the limits of SearchProperty.CutoffsKeepTheTreeSmall, rows under the HCE
+# throwaway program, not part of the repository: searches the four positions with the features of their rows, table off, node limit 20000000 (+: reached), against src of the measured commit with one fault added to src/search/search.cpp at a time
+# start4: main search, killers and history; quiescence1: quiescence; kiwipete2: window narrowed by beta; pvs5: PVS below the root
+# each limit is near the geometric mean of the correct count and the lowest one of a fault that its row must reveal: 6300, 580, 14400, 317000
+correct:                             start4 3343 quiescence1 289 kiwipete2 6915 pvs5 234497
+no cutoff in the main search:        start4 227477 quiescence1 289 kiwipete2 9101 pvs5 20000000+
+no killers and history:              start4 11769 quiescence1 289 kiwipete2 6915 pvs5 236400
+child window not narrowed by beta:   start4 4449 quiescence1 289 kiwipete2 30092 pvs5 7429507
+zero windows only at the root:       start4 3343 quiescence1 289 kiwipete2 6915 pvs5 429277
+no zero windows:                     start4 3343 quiescence1 289 kiwipete2 6915 pvs5 488311
+no cutoff in quiescence:             start4 3929 quiescence1 27381 kiwipete2 20000000+ pvs5 20000000+
+alpha not raised after stand pat:    start4 3369 quiescence1 1167 kiwipete2 13442 pvs5 243809
+captures in no order:                start4 15452 quiescence1 18872 kiwipete2 11963550 pvs5 9550671
+#
+# Part 7: how the replaced test positions were found, and why. Throwaway programs, not part of the repository; src as in the measured commit
+# fails low, then high: random positions, index i with std::mt19937_64 seed 20261231 + i, both kings and 0 to 3 pieces and 0 to 4 pawns for each side; taken if at depth 5, with late move reductions and aspiration windows and no null move, the search fails low once and then high twice. Both found in 40 s; the first was used
+LTH index 69720 5R2/1p4q1/6K1/1nQ2p2/6k1/8/5qp1/8 w - - 0 1 nodes 6459
+LTH index 88079 8/4N3/n7/7p/2K1R3/7P/1p2r2n/4k3 w - - 0 1 nodes 6569
+# depth-1 fallback: selfplay games with the settings of the test, 5000 nodes, run seed 20261231, games from 0. OLD: depth 1 of the former position. The last position of the list was used, the one furthest above 5000 nodes
+OLD depth-one nodes 2198
+FB game 60 r1bqkb1r/p1pnpppp/7n/1p1p4/1P1PP3/5P1P/P1P3P1/RNBQKBNR b KQkq - 0 5 nodes 5131 first d5e4 move e7e5
+FB game 60 r1bqkb1r/p1pn1ppp/7n/1p1pp3/1P1PP3/5P1P/P1P3P1/RNBQKBNR w KQkq - 0 6 nodes 5197 first e1d2 move d4e5
+FB game 60 r1b1kb1r/p1pn1ppp/7n/1p1pP3/1P2P2q/5P1P/P1PK2P1/RNBQ1BNR b kq - 2 7 nodes 6274 first e8e7 move h4f4
+FB game 60 r1b1kb1r/p1pn1ppp/7n/1p1pP3/1P2Pq2/5P1P/P1P3P1/RNBQKBNR b kq - 4 8 nodes 5292 first e8e7 move f4g3
+FB game 60 r1b1kb1r/p4ppp/2p4n/1B1pn3/1P2P3/5PqP/P1PK2P1/RNBQ2NR w kq - 0 11 nodes 11610 first d2e2 move b5f1
+# clock 95, both sides may pass, depth 5: score with null move pruning (on), without (off) and of the plain search; ev0 tuned HCE, ev1 material, ev2 untuned HCE; nodes with and without the pruning
+CLK 4k1n1/8/8/8/8/8/4P3/4K1N1 w - - 95 80         ev1 on 100 off 100 plain 100 nodes 489/1606
+CLK 4k1n1/8/8/8/8/8/4P3/4K1N1 w - - 95 80         ev0 on 112 off 105 plain 105 nodes 1909/2645 DIFF
+CLK 4k1n1/8/8/8/8/8/4P3/4K1N1 w - - 95 80         ev2 on 127 off 127 plain 127 nodes 914/1642
+CLK 4k1n1/8/8/8/8/8/3P4/4K1N1 w - - 95 80         ev1 on 100 off 100 plain 100 nodes 542/1862
+CLK 4k1n1/8/8/8/8/8/3P4/4K1N1 w - - 95 80         ev0 on 127 off 127 plain 127 nodes 1917/2079
+CLK 4k1n1/8/8/8/8/8/3P4/4K1N1 w - - 95 80         ev2 on 116 off 116 plain 116 nodes 1838/2339

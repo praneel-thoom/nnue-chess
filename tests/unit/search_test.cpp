@@ -630,20 +630,20 @@ TEST(SearchProperty, CutoffsKeepTheTreeSmall) {
       {"quiescence, Kiwipete", Evaluator::kMaterial,
        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 1, 890},
       // Under the HCE the start position also shows a search without killers and history, whose
-      // count is 14 times the correct one; that is the smallest fault this case must reveal.
+      // count is 3.5 times the correct one; that is the smallest fault this case must reveal.
       {"main search, killers and history", Evaluator::kHce,
-       "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 4, 9300},
+       "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 4, 6300},
       {"quiescence", Evaluator::kHce,
-       "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", 1, 950},
+       "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", 1, 580},
       // A child searched with an open upper end, instead of one narrowed by beta.
       {"window narrowed by beta, Kiwipete", Evaluator::kHce,
-       "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 2, 32500},
-      // Zero windows only at the root, or none at all, which is the smaller count here.
+       "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 2, 14400},
+      // Zero windows only at the root, which is the smaller count here, or none at all.
       {"PVS below the root, Kiwipete",
        Evaluator::kHce,
        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
        5,
-       457000,
+       317000,
        {.pvs = true, .null_move = false, .lmr = false, .aspiration = false}},
   };
   for (const Case& c : cases) {
@@ -860,8 +860,9 @@ TEST(SearchNullMove, AMateAfterAPassIsNotClaimed) {
 
 // The state that a pass touches: the repetition history, the halfmove clock and the en passant
 // square. The plain search has no null move and counts repetitions on its own, so it gives the true
-// score. Null move pruning need not reach it everywhere; these are positions where it must, since
-// the material or the rules leave no close decision.
+// score. Null move pruning need not reach it everywhere. In these positions it does, mostly since
+// the material or the rules leave no close decision. The row where both sides may pass was chosen
+// by trying: with the pawn on e2 the pruning misses the exact score under the HCE (D-048).
 TEST(SearchNullMove, KeepsTheDrawRulesAndEnPassant) {
   constexpr const char* kRook = "4k3/8/8/8/8/8/8/K2R4 w - - 0 1";
   const std::vector<ComparedCase> cases = {
